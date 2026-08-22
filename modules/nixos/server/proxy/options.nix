@@ -27,6 +27,7 @@ let
 in
 {
   options.server.proxy = {
+
     extensions = mkOption {
       description = "Registry of proxy extensions. Each extension provides config functions that are injected into vhost Caddy blocks, sorted by priority.";
       default = { };
