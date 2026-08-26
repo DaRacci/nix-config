@@ -9,6 +9,7 @@ let
   inherit (builtins)
     attrValues
     filter
+    hasAttr
     ;
   inherit (lib)
     types
@@ -44,11 +45,19 @@ let
 
   getPrimaryHostConfig =
     primaryHost:
-    if isThisPrimaryHost primaryHost then config else self.nixosConfigurations.${primaryHost}.config;
+    if primaryHost == null || !(hasAttr primaryHost self.nixosConfigurations) then
+      null
+    else if isThisPrimaryHost primaryHost then
+      config
+    else
+      self.nixosConfigurations.${primaryHost}.config;
 
   getPrimaryHostAttr =
     primaryHost: attrPath:
-    attrByPath (splitString "." attrPath) null (getPrimaryHostConfig primaryHost);
+    let
+      primaryConfig = getPrimaryHostConfig primaryHost;
+    in
+    if primaryConfig == null then null else attrByPath (splitString "." attrPath) null primaryConfig;
 
   # IO primary helpers (delegating to generic helpers)
   isIOPrimaryHost = isPrimaryHost config.server.ioPrimaryHost;
