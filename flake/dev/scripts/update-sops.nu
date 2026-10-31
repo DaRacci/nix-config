@@ -25,6 +25,7 @@ def main [
   let hosts = discover-hosts
   let users = discover-users
   let homes = discover-home-keys $users
+  let allocations = get-allocations
   let age_keys = {
     deployer: $DEPLOYER_AGE_KEY
     homes: $homes
@@ -32,7 +33,7 @@ def main [
   }
   let always_present_age_keys = get-always-present-age-keys $homes
   let rendered_keys = render-age-keys $age_keys
-  let rendered_sops = render-config $hosts $users $always_present_age_keys
+  let rendered_sops = render-config $hosts $users $always_present_age_keys $allocations
   let keys_path = ($env.GIT_ROOT | path join $AGE_KEYS_FILE)
   let sops_path = ($env.GIT_ROOT | path join $SOPS_FILE)
   let current_keys = if ($keys_path | path exists) { open --raw $keys_path } else { "" }
@@ -129,6 +130,22 @@ def get-personal-age-key [homes] {
   $personal | get recipient | first
 }
 
+# Read primary-host allocations from any server configuration.
+def get-allocations [] {
+  try {
+    flake-eval r#'
+      let
+        cfgs = flake.nixosConfigurations;
+        host = builtins.head (builtins.attrNames cfgs);
+        cfg = cfgs.${host}.config;
+      in { io = cfg.server.ioPrimaryHost; storage = cfg.server.storagePrimaryHost; }
+    '# --json | from json
+  } catch {|err|
+    log warning $"Could not read primary-host allocations; skipping storage TLS rule: ($err.msg)"
+    { io: null, storage: null }
+  }
+}
+
 def discover-sops-files [] {
   cd $env.GIT_ROOT
   let candidates = ((glob "hosts/**") ++ (glob "home/**"))
@@ -202,6 +219,7 @@ def render-config [
   hosts: list<record<type: string, name: string, recipient: string>>
   users: list<string>
   always_present_age_keys: list<record<name: string, recipient: string>>
+  allocations
 ] {
   let always_present_recipients = $always_present_age_keys | get recipient
   let all_host_keys = $hosts | get recipient
@@ -213,6 +231,18 @@ def render-config [
 
   for user in $users {
     $rules = $rules | append (render-rule $"home/($user)/secrets.yaml$" $always_present_recipients)
+  }
+
+  # Caddy runs on the IO primary and reads the storage primary's SeaweedFS TLS material.
+  if $allocations.storage != null and $allocations.io != null {
+    let storage_host = $hosts | where name == $allocations.storage | get -o 0
+    let io_host = $hosts | where name == $allocations.io | get -o 0
+    if $storage_host != null and $io_host != null {
+      let rule = render-rule $"hosts/($storage_host.type)/($storage_host.name)/seaweedfs-tls/" (
+        $always_present_recipients ++ [ $storage_host.recipient $io_host.recipient ]
+      )
+      $rules = $rules | append $rule
+    }
   }
 
   for host in $hosts {

@@ -120,10 +120,9 @@ Fleet mTLS Root CA
     └── master, volume, filer, admin, client, worker leaves
 ```
 
-`SEAWEEDFS/TLS/CA` is a PEM trust bundle that every component trusts.
-It predates the Fleet rollout, so it carries the original flat `SeaweedFS CA` alongside the `Fleet mTLS Root CA`.
-`--force-ca` reissues it as the Fleet root plus the SeaweedFS intermediate.
-TLS material is stored as binary SOPS files under `hosts/server/nixio/seaweedfs-tls/`: `CA`, `<SERVICE>_CRT`, and `<SERVICE>_KEY`.
+`SEAWEEDFS/TLS/CA` is a PEM trust bundle.
+TLS material is stored as binary SOPS files under `hosts/server/nixstor/seaweedfs-tls/`: `CA`, `<SERVICE>_CRT`, and `<SERVICE>_KEY`.
+The IO primary also declares these TLS secrets so Caddy can terminate the gRPC TLS; the SOPS rule for this directory therefore includes both the storage primary and IO primary age recipients.
 Each `SEAWEEDFS/TLS/<SERVICE>_CRT` value is a chain ordered leaf first, then the SeaweedFS intermediate.
 Leaves use both `serverAuth` and `clientAuth` because the same component certificate is used as a gRPC server and client certificate.
 The root and intermediate private keys are kept offline.
