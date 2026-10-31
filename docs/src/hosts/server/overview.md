@@ -10,6 +10,7 @@ Documentation of the individual server host machines managed by this repository.
 
 - [NixAI](nixai.md): AI agent and inference host
 - [NixArr](nixarr.md): Media management and playback host
+- [NixAuth](nixauth.md): Identity host, OAuth2/OIDC/SSO and user management
 - [NixCloud](nixcloud.md): Application host, user-facing cloud services
 - [NixDev](nixdev.md): Development, CI, and registry host
 - [NixIO](nixio.md): Ingress host, reverse proxy, and network gateway

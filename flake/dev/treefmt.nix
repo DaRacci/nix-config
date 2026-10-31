@@ -50,8 +50,8 @@
           "openspec/**"
           "**/secrets.yaml"
           "**/ssh_host_ed25519_key.pub"
-          "hosts/server/nixcloud/provisioning.json"
-          "data/redis/mappings.json"
+          "hosts/server/nixauth/provisioning.json"
+          "hosts/server/nixdb/redis-mappings.json"
           # "modules/home-manager/purpose/diy/freecad/macros/**"
           "hosts/server/nixio/tunnel/credentials.json"
         ];

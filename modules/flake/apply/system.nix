@@ -19,6 +19,7 @@ mkMerge [
     server = {
       ioPrimaryHost = allocations.server.ioPrimaryCoordinator;
       monitoringPrimaryHost = allocations.server.monitoringPrimaryHost;
+      authPrimaryHost = allocations.server.authPrimaryHost;
       distributedBuilds.builders = allocations.server.distributedBuilders;
     };
   })

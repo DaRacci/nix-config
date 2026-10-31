@@ -179,11 +179,11 @@ in
 {
   imports = [
     (importModule ./database { })
-    (importModule ./dashboard.nix { })
-    (importModule ./fail2ban.nix { })
+    (importModule ./identity { })
     (importModule ./monitoring { })
     (importModule ./proxy { })
-
+    (importModule ./dashboard.nix { })
+    (importModule ./fail2ban.nix { })
     ./ssh-shell
     ./storage
     ./atuin.nix
@@ -215,6 +215,17 @@ in
 
         This host will run Prometheus, Loki, Grafana, and Alertmanager
         for centralized observability of the entire server cluster.
+      '';
+    };
+
+    authPrimaryHost = mkOption {
+      type = nullOr str;
+      default = null;
+      description = ''
+        Which host is the primary coordinator for authentication in the cluster.
+
+        This host will run the primary authentication and authorization services
+        for centralized identity management across the cluster.
       '';
     };
   };
