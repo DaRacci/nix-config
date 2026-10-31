@@ -42,6 +42,7 @@ let
   allocations = {
     server = {
       authPrimaryHost = "nixauth";
+      databasePrimaryHost = "nixdb";
       ioPrimaryCoordinator = "nixio";
       monitoringPrimaryHost = "nixmon";
       distributedBuilders = [ "nixserv" ];

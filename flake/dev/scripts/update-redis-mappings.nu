@@ -75,7 +75,7 @@ def get_services [] {
       gatherAllInstances =
         attrPath:
         lib.pipe serverConfigurations [
-          (builtins.filter (cfg: cfg.host.name != "nixio"))
+          (builtins.filter (cfg: cfg.host.name != cfg.server.databasePrimaryHost))
           (map (cfg: lib.attrsets.attrByPath (lib.splitString "." attrPath) null cfg))
           (builtins.filter (
             item:

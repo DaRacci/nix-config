@@ -147,6 +147,16 @@ in
         '';
       };
 
+      databasePrimaryHost = mkOption {
+        type = serverHostnamesEnum;
+        description = ''
+          Designate a server to act as the primary database host.
+
+          This host will run PostgreSQL and related database services
+          for the entire server cluster.
+        '';
+      };
+
       authPrimaryHost = mkOption {
         type = serverHostnamesEnum;
         description = ''

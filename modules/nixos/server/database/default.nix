@@ -1,5 +1,5 @@
 {
-  isThisIOPrimaryHost,
+  isThisPrimaryHost,
   importModule,
   ...
 }:
@@ -21,8 +21,11 @@ let
   cfg = config.server.database;
 
   clusterDomain = self.data.network.cluster.domain;
-  ioHostAddress =
-    if isThisIOPrimaryHost then "localhost" else "${config.server.ioPrimaryHost}.${clusterDomain}";
+  databaseHostAddress =
+    if isThisPrimaryHost config.server.databasePrimaryHost then
+      "localhost"
+    else
+      "${config.server.databasePrimaryHost}.${clusterDomain}";
 in
 {
   imports = [
@@ -34,9 +37,9 @@ in
   options.server.database = {
     host = mkOption {
       type = str;
-      default = ioHostAddress;
+      default = databaseHostAddress;
       defaultText = literalExpression ''
-        if isThisIOPrimaryHost then "localhost" else "''${config.server.ioPrimaryHost}.''${clusterDomain}"
+        if isThisPrimaryHost config.server.databasePrimaryHost then "localhost" else "''${config.server.databasePrimaryHost}.''${clusterDomain}"
       '';
       description = ''
         The hostname or IP address to use when connecting to managed databases.

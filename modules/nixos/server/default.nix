@@ -6,6 +6,10 @@
   ...
 }:
 let
+  inherit (builtins)
+    attrValues
+    filter
+    ;
   inherit (lib)
     types
     splitString
@@ -13,9 +17,14 @@ let
     isAttrs
     filterEmpty
     joinItems
+    mkAfter
     mkIf
     mkOption
     mkEnableOption
+    ;
+  inherit (pkgs)
+    coreutils
+    systemd
     ;
   inherit (types)
     str
@@ -23,15 +32,34 @@ let
     ;
 
   #region Helper functions for working with the server cluster
-  isIOPrimaryHost =
-    value:
+  # Generic helpers parameterized by a primary-host option value
+  isPrimaryHost =
+    primaryHost: value:
     let
       cmp = if isAttrs value then value.host.name else value;
     in
-    config.server.ioPrimaryHost == cmp;
+    primaryHost == cmp;
 
-  isThisIOPrimaryHost = isIOPrimaryHost config;
+  isThisPrimaryHost = primaryHost: isPrimaryHost primaryHost config;
 
+  getPrimaryHostConfig =
+    primaryHost:
+    if isThisPrimaryHost primaryHost then config else self.nixosConfigurations.${primaryHost}.config;
+
+  getPrimaryHostAttr =
+    primaryHost: attrPath:
+    attrByPath (splitString "." attrPath) null (getPrimaryHostConfig primaryHost);
+
+  # IO primary helpers (delegating to generic helpers)
+  isIOPrimaryHost = isPrimaryHost config.server.ioPrimaryHost;
+
+  isThisIOPrimaryHost = isThisPrimaryHost config.server.ioPrimaryHost;
+
+  primaryIOHostConfig = getPrimaryHostConfig config.server.ioPrimaryHost;
+
+  getIOPrimaryHostAttr = getPrimaryHostAttr config.server.ioPrimaryHost;
+
+  # Monitoring primary helpers (still inline)
   isMonitoringPrimaryHost =
     value:
     let
@@ -41,18 +69,10 @@ let
 
   isThisMonitoringPrimaryHost = isMonitoringPrimaryHost config;
 
-  primaryIOHostConfig =
-    if isThisIOPrimaryHost then
-      config
-    else
-      self.nixosConfigurations.${config.server.ioPrimaryHost}.config;
-
-  getIOPrimaryHostAttr = attrPath: attrByPath (splitString "." attrPath) null primaryIOHostConfig;
-
   serverConfigurations =
-    builtins.attrValues self.nixosConfigurations
+    attrValues self.nixosConfigurations
     |> map (host: host.config)
-    |> builtins.filter (cfg: cfg.host.device.role == "server");
+    |> filter (cfg: cfg.host.device.role == "server");
 
   /*
     Get attributes from all server configurations.
@@ -81,7 +101,7 @@ let
   getOtherAttrs =
     attrPath:
     serverConfigurations
-    |> builtins.filter (cfg: cfg.host.name != config.host.name)
+    |> filter (cfg: cfg.host.name != config.host.name)
     |> map (cfg: attrByPath (splitString "." attrPath) null cfg)
     |> filterEmpty;
 
@@ -92,7 +112,7 @@ let
   getOtherAttrsFunc =
     attrPath: func:
     serverConfigurations
-    |> builtins.filter (cfg: cfg.host.name != config.host.name)
+    |> filter (cfg: cfg.host.name != config.host.name)
     |> map (cfg: func (attrByPath (splitString "." attrPath) null cfg) cfg)
     |> filterEmpty;
 
@@ -125,13 +145,16 @@ let
   */
   collectOtherAttrsFunc = attrPath: func: getOtherAttrsFunc attrPath func |> joinItems;
 
-  # Returns a list of server hostnames where the function returns true.
-  getOthersWhere =
-    func:
+  # Returns a list of server hostnames where the function returns true,
+  # excluding the given primary host.
+  getOthersWhereExcept =
+    primaryHost: func:
     serverConfigurations
-    |> builtins.filter (cfg: !(isIOPrimaryHost cfg))
-    |> builtins.filter func
+    |> filter (cfg: !(isPrimaryHost primaryHost cfg))
+    |> filter func
     |> map (cfg: cfg.host.name);
+
+  getOthersWhere = getOthersWhereExcept config.server.ioPrimaryHost;
   #endregion
 
   # Journald configuration limits — defined once to prevent drift between
@@ -157,6 +180,12 @@ let
           isThisMonitoringPrimaryHost
           primaryIOHostConfig
           getIOPrimaryHostAttr
+
+          isPrimaryHost
+          isThisPrimaryHost
+          getPrimaryHostConfig
+          getPrimaryHostAttr
+          getOthersWhereExcept
 
           getAllAttrs
           getAllAttrsFunc
@@ -218,6 +247,17 @@ in
       '';
     };
 
+    databasePrimaryHost = mkOption {
+      type = nullOr str;
+      default = null;
+      description = ''
+        Which host is the primary coordinator for databases in the cluster.
+
+        This host will run the primary database instances
+        for centralized data persistence across the cluster.
+      '';
+    };
+
     authPrimaryHost = mkOption {
       type = nullOr str;
       default = null;
@@ -247,8 +287,9 @@ in
     # Vacuum existing journals on activation so the limits take effect immediately.
     # Without this, journald only enforces SystemMaxUse/SystemMaxFileSize/MaxRetentionSec
     # as new logs are written — existing oversized files are left untouched.
-    system.activationScripts.journald-vacuum = lib.mkAfter ''
-      ${pkgs.systemd}/bin/journalctl --vacuum-size=${journalVacuumSize} --vacuum-time=${journalRetentionSec} 2>&1 | ${pkgs.coreutils}/bin/cat
+    system.activationScripts.journald-vacuum = mkAfter ''
+      ${systemd}/bin/journalctl --vacuum-size=${journalVacuumSize} --vacuum-time=${journalRetentionSec} 2>&1 | ${coreutils}/bin/cat
     '';
+
   };
 }

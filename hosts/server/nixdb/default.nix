@@ -1,26 +1,50 @@
-{ fromAllServers, ... }:
 {
+  self,
   config,
   pkgs,
   lib,
-  self,
   ...
 }:
 let
-  inherit (lib)
-    mergeAttrsList
-    mapAttrs
-    filterAttrs
+  inherit (builtins)
+    attrNames
+    attrValues
+    concatMap
     concatStringsSep
-    optionalString
-    optional
-    unique
-    listToAttrs
-    nameValuePair
-    strings
+    filter
+    mapAttrs
+    removeAttrs
     ;
-  inherit (strings) hasPrefix hasSuffix;
-  inherit (builtins) attrNames attrValues concatMap;
+  inherit (lib)
+    filterAttrs
+    listToAttrs
+    mergeAttrsList
+    nameValuePair
+    optional
+    optionalString
+    pipe
+    unique
+    ;
+  inherit (lib.strings)
+    hasPrefix
+    hasSuffix
+    ;
+  inherit (pkgs) postgresql_17;
+
+  fromAllServers =
+    runPipe:
+    pipe self.nixosConfigurations (
+      [
+        # Exclude the current host
+        (filterAttrs (name: _: name != config.system.name))
+        # Extract the config from each host
+        attrValues
+        (map (host: host.config))
+        # Filter to only servers
+        (filter (config: config.host.device.role == "server"))
+      ]
+      ++ runPipe
+    );
 
   clusterPostgresDatabases =
     fromAllServers [
@@ -37,7 +61,6 @@ let
 
   databasePorts = [
     config.services.postgresql.settings.port
-    config.services.couchdb.port
   ];
 
   postgresSources =
@@ -58,27 +81,78 @@ let
   );
 in
 {
-  # For backups to be placed in the minio data directory.
-  users.users.postgres.extraGroups = [ "minio" ];
+  core.sops.hostSecretsFile = ./secrets.yaml;
+
+  server = {
+    database.postgres.postgres = { };
+    dashboard.items.pgadmin = {
+      title = "pgAdmin";
+      icon = "mdi-database";
+      url = "https://pgadmin.${self.data.site.domain}/";
+    };
+
+    proxy.virtualHosts.pgadmin.extraConfig = ''
+      reverse_proxy http://localhost:${toString config.services.pgadmin.port}
+    '';
+  };
+
+  services = {
+    postgresql = {
+      enable = true;
+      package = postgresql_17;
+      enableJIT = true;
+      enableTCPIP = true;
+
+      extensions = ps: [ ps.system_stats ];
+
+      authentication = ''
+        # TYPE  DATABASE  USER  ADDRESS   AUTH-METHOD   [AUTH-OPTIONS]
+        local   all       all             peer
+      ''
+      + optionalString (clusterPostgresRules != [ ]) (
+        "\n" + concatStringsSep "\n" clusterPostgresRules + "\n"
+      );
+
+      settings = {
+        password_encryption = "scram-sha-256";
+        search_path = "\"$user\", public, vectors";
+      };
+    };
+
+    postgresqlBackup = {
+      enable = true;
+      compression = "zstd";
+      compressionLevel = 12;
+      startAt = "*-*-* 03:00:00";
+      location = "/var/lib/postgresql/backup";
+      databases = config.services.postgresql.ensureDatabases;
+    };
+
+    pgadmin = {
+      enable = true;
+      initialEmail = self.data.site.adminEmail;
+      initialPasswordFile = config.sops.secrets."PGADMIN_PASSWORD".path;
+      settings = {
+        DEFAULT_BINARY_PATHS = {
+          pg-17 = "${postgresql_17}/bin";
+        };
+      };
+    };
+  };
 
   sops.secrets = {
-    # COUCHDB_SETTINGS = {
-    #   owner = config.users.users.couchdb.name;
-    #   group = config.users.groups.couchdb.name;
-    #   restartUnits = [ "couchdb.service" ];
-    # };
-
     PGADMIN_PASSWORD = {
       owner = config.users.users.pgadmin.name;
       group = config.users.groups.pgadmin.name;
+      mode = "0400";
       restartUnits = [ "pgadmin.service" ];
     };
 
     "POSTGRES/POSTGRES_PASSWORD" = {
       owner = config.users.users.postgres.name;
       group = config.users.groups.postgres.name;
+      mode = "0400";
       restartUnits = [ "postgresql.service" ];
-      mode = "0440";
     };
   }
   // fromAllServers [
@@ -89,90 +163,19 @@ in
     ))
     (mapAttrs (
       _: value:
-      (removeAttrs value [ "sopsFileHash" ])
+      (removeAttrs value [
+        "sopsFile"
+        "sopsFileHash"
+      ])
       // {
         sopsFile = config.sops.defaultSopsFile;
-        # Update owner and groups because it will always be only postgres on this server.
         owner = config.users.users.postgres.name;
         group = config.users.groups.postgres.name;
-        # TODO - do i need to clean up the reload services?
+        mode = "0400";
         restartUnits = [ "postgresql.service" ];
       }
     ))
   ];
-
-  server = {
-    database.postgres.postgres = { };
-    dashboard.items.pgadmin.title = "pgAdmin";
-
-    proxy.virtualHosts.pgadmin.extraConfig = ''
-      reverse_proxy http://localhost:${toString config.services.pgadmin.port}
-    '';
-  };
-
-  services = {
-    couchdb = {
-      enable = false;
-      package = pkgs.couchdb3;
-      bindAddress = "::";
-      extraConfigFiles = [
-        config.sops.secrets."COUCHDB_SETTINGS".path
-      ];
-    };
-
-    postgresql = {
-      enable = true;
-      package = pkgs.postgresql_17;
-      enableJIT = true;
-      enableTCPIP = true;
-
-      extensions =
-        ps:
-        let
-          inherit (ps) system_stats;
-        in
-        [ system_stats ];
-
-      authentication = ''
-        # TYPE  DATABASE  USER  ADDRESS   AUTH-METHOD   [AUTH-OPTIONS]
-        local   all       all             peer
-        local   all       all             trust
-        local   all       all             scram-sha-256
-      ''
-      + optionalString (clusterPostgresRules != [ ]) (
-        "\n" + concatStringsSep "\n" clusterPostgresRules + "\n"
-      );
-
-      settings = {
-        password_encryption = "scram-sha-256";
-
-        # IDK how this works so just copying over it from immich for now.
-        search_path = "\"$user\", public, vectors";
-      };
-    };
-
-    postgresqlBackup = {
-      enable = true;
-      compression = "zstd";
-      compressionLevel = 12;
-      startAt = "*-*-* 03:00:00";
-      location = "/var/lib/minio/data/psql-backup";
-      databases = config.services.postgresql.ensureDatabases;
-    };
-
-    # TODO - can i predefine 2fa?
-    # TODO - can i integrate this with the backup service?
-    pgadmin = {
-      enable = true;
-      initialEmail = self.data.site.adminEmail;
-      initialPasswordFile = config.sops.secrets."PGADMIN_PASSWORD".path;
-      settings = {
-        DEFAULT_BINARY_PATHS = {
-          pg-16 = "${pkgs.postgresql_16}/bin";
-        };
-      };
-    };
-  };
 
   server.network.openPortsForSources = listToAttrs (
     map (host: nameValuePair host { tcp = databasePorts; }) declaringHosts
