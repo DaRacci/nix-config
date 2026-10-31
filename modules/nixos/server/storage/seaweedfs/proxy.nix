@@ -21,6 +21,7 @@ let
   };
 
   cfg = config.services.seaweedfs;
+  isIOPrimary = config.server.ioPrimaryHost == config.networking.hostName;
 
   mkProxyEntry =
     {
@@ -149,14 +150,16 @@ let
   hasAnyGrpcVhosts = proxyEntries |> attrsToList |> builtins.any (entry: entry.value.withGrpc);
 in
 {
-  config = mkIf swLib.isEnabled (mkMerge [
-    {
+  config = mkMerge [
+    (mkIf (swLib.isEnabled || (isIOPrimary && config.server.storagePrimaryHost != null)) {
       server.proxy.kanidmContexts.seaweedfs = {
         allowGroups = [ "sysadmin@auth.racci.dev" ];
         sharedPortal = true;
         cookieDomain = "seaweedfs.${self.data.site.domain}";
       };
+    })
 
+    (mkIf swLib.isEnabled {
       server.proxy.virtualHosts =
         proxyEntries
         |> attrsToList
@@ -171,10 +174,10 @@ in
         )
         |> flatten
         |> builtins.listToAttrs;
-    }
+    })
 
-    (mkIf hasAnyGrpcVhosts {
+    (mkIf (hasAnyGrpcVhosts || (isIOPrimary && config.server.storagePrimaryHost != null)) {
       networking.firewall.allowedTCPPorts = [ 10443 ];
     })
-  ]);
+  ];
 }

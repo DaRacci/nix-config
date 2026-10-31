@@ -157,6 +157,16 @@ in
         '';
       };
 
+      storagePrimaryHost = mkOption {
+        type = serverHostnamesEnum;
+        description = ''
+          Designate a server to act as the primary storage host.
+
+          This host will run SeaweedFS and related storage services
+          for the entire server cluster.
+        '';
+      };
+
       authPrimaryHost = mkOption {
         type = serverHostnamesEnum;
         description = ''

@@ -34,7 +34,7 @@ in
   ];
 
   config = mkMerge [
-    (mkIf swLib.isIOPrimary {
+    (mkIf swLib.isStoragePrimary {
       services.seaweedfs = {
         enable = true;
 

@@ -45,6 +45,7 @@ let
       databasePrimaryHost = "nixdb";
       ioPrimaryCoordinator = "nixio";
       monitoringPrimaryHost = "nixmon";
+      storagePrimaryHost = "nixstor";
       distributedBuilders = [ "nixserv" ];
     };
   };

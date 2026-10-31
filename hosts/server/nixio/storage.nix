@@ -6,10 +6,12 @@ _:
   ...
 }:
 let
+  inherit (pkgs) stdenv;
+
   # Upstream nixpkgs removed both the MinIO package and its NixOS module.
   # Until storage moves to SeaweedFS, build MinIO from the pinned pre-removal
   # nixpkgs revision and run it with the module's service definition inlined.
-  minioPkgs = inputs.nixpkgs-minio.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+  minioPkgs = inputs.nixpkgs-minio.legacyPackages.${stdenv.hostPlatform.system};
   # TEMPORARY: Strip knownVulnerabilities from minio to unblock build.
   # TODO: Remove once migrated off MinIO (SeaweedFS evaluation in progress).
   minio' = minioPkgs.minio.overrideAttrs (old: {
@@ -33,6 +35,9 @@ in
     };
     groups.minio.gid = config.ids.uids.minio;
   };
+
+  # Caddy group has access to certs, and minio needs access to its own certs.
+  users.users.minio.extraGroups = [ "caddy" ];
 
   sops.secrets = {
     MINIO_ROOT_CREDENTIALS = {

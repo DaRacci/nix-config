@@ -16,6 +16,8 @@ Documentation of the individual server host machines managed by this repository.
 - [NixDev](nixdev.md): Development, CI, and registry host
 - [NixIO](nixio.md): Ingress host, reverse proxy, and network gateway
 - [NixMon](nixmon.md): Monitoring and observability host
+- [NixServ](nixserv.md): Binary cache and distributed build host
+- [NixStor](nixstor.md): Storage host, SeaweedFS evaluation
 
 ### Configuration Structure
 

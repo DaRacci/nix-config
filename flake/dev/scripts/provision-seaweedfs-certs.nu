@@ -15,7 +15,7 @@ const VAULT_INTERMEDIATE_ENTRY = "intermediate/seaweedfs/SeaweedFS Intermediate 
 const VAULT_INTERMEDIATE_COMMON_NAME = "SeaweedFS Intermediate CA"
 const VAULT_CERT_ATTACHMENT = "cert.pem"
 const VAULT_KEY_ATTACHMENT = "key.pem"
-const TLS_PATH = "hosts/server/nixio/seaweedfs-tls"
+const TLS_PATH = "hosts/server/nixstor/seaweedfs-tls"
 const SERIAL_NAME = "seaweedfs-intermediate"
 
 # Component names double as gRPC common names, so they match `allowed_commonNames` in security.toml.

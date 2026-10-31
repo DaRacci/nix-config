@@ -258,6 +258,17 @@ in
       '';
     };
 
+    storagePrimaryHost = mkOption {
+      type = nullOr str;
+      default = null;
+      description = ''
+        Which host is the primary coordinator for storage in the cluster.
+
+        This host will run the primary file and block storage services
+        for centralized data serving across the cluster.
+      '';
+    };
+
     authPrimaryHost = mkOption {
       type = nullOr str;
       default = null;
