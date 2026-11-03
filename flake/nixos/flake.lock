@@ -431,6 +431,7 @@
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-minio": "nixpkgs-minio",
         "rust-overlay": "rust-overlay",
+        "systemd-service-guardian": "systemd-service-guardian",
         "trafilatura-scrape": "trafilatura-scrape",
         "ucodenix": "ucodenix",
         "vpnconfinement": "vpnconfinement"
@@ -454,6 +455,27 @@
         "owner": "oxalica",
         "repo": "rust-overlay",
         "type": "github"
+      }
+    },
+    "systemd-service-guardian": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "treefmt-nix": []
+      },
+      "locked": {
+        "lastModified": 1793690665,
+        "narHash": "sha256-1rl4mCBvKigNmVi1bvWg1oXCXbP5EIBmbKV4PTCeSZk=",
+        "ref": "refs/heads/master",
+        "rev": "e2d5c59647cfa570dff9c105dc3c12a9d1e2b200",
+        "revCount": 17,
+        "type": "git",
+        "url": "https://codeberg.org/Racci/systemd-service-guardian"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://codeberg.org/Racci/systemd-service-guardian"
       }
     },
     "systems": {

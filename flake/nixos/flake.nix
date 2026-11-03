@@ -48,7 +48,11 @@
       inputs.vpnconfinement.follows = "vpnconfinement";
       inputs.website-builder.follows = "";
     };
-
+    systemd-service-guardian = {
+      url = "git+https://codeberg.org/Racci/systemd-service-guardian";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.treefmt-nix.follows = "";
+    };
     trafilatura-scrape = {
       url = "git+https://codeberg.org/Racci/trafilatura_scrape";
       inputs.nixpkgs.follows = "nixpkgs";
