@@ -5,6 +5,11 @@
   ...
 }:
 let
+  inherit (lib)
+    getExe
+    toShellVars
+    ;
+
   cfg = config.services.ai-agent;
 in
 {
@@ -16,7 +21,7 @@ in
       "AI_AGENT/API_SERVER_TOKEN" = { };
     };
 
-    templates."HERMES_ENV".content = lib.toShellVars {
+    templates."HERMES_ENV".content = toShellVars {
       OPENROUTER_API_KEY = config.sops.placeholder."AI_AGENT/OPENROUTER_API_KEY";
       OPENCODE_GO_API_KEY = config.sops.placeholder."AI_AGENT/OPENCODE_GO_API_KEY";
       SEARXNG_URL = "https://search.racci.dev";
@@ -153,6 +158,63 @@ in
         openspec.enable = true;
         rtk-rewrite.enable = true;
       };
+
+      profileSync = {
+        enable = true;
+        interval = "3h";
+
+        defaults = {
+          env = { };
+
+          settings = { };
+
+          lock = {
+            env = [ ];
+            settings = [
+              "sessions.auto_archive"
+              "web.search_backend"
+              "web.extract_backend"
+            ];
+          };
+        };
+
+        links = {
+          default =
+            let
+              mkHomeLink = target: {
+                inherit target;
+                source = "/home/hermes/${target}";
+              };
+            in
+            [
+              {
+                target = "scripts";
+                source = "/data/srv/scripts";
+                root = "profile";
+              }
+            ]
+            ++ (
+              [
+                ".gitconfig"
+                ".config/git"
+                ".config/jj/config.toml"
+                ".config/gh"
+                ".config/tea"
+                ".cargo"
+                ".rustup"
+                ".cache/uv"
+                ".cache/pip"
+                ".cache/nix"
+                ".local/share/uv/python"
+                ".cache/ms-playwright"
+                ".npm"
+                ".npm-prefix"
+                ".local/bin"
+              ]
+              |> map mkHomeLink
+            );
+        };
+      };
     };
 
     hermes-agent = {
@@ -221,7 +283,7 @@ in
 
     # Hermes requires a more up to date version than the ubuntu image provides.
     ''
-      ln -sfn ${lib.getExe pkgs.gh} /usr/local/bin/gh
+      ln -sfn ${getExe pkgs.gh} /usr/local/bin/gh
     ''
   ];
 
