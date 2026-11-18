@@ -1,11 +1,15 @@
 { lib }:
 let
+  inherit (builtins)
+    mapAttrs
+    ;
   inherit (lib)
     foldl'
     mkOption
     recursiveUpdate
+    types
     ;
-  inherit (lib.types)
+  inherit (types)
     attrsOf
     nullOr
     str
@@ -82,8 +86,8 @@ in
   compile = cfg: {
     version = 1;
     defaults = compileLayer cfg.defaults;
-    classes = builtins.mapAttrs (_: compileLayer) cfg.classes;
-    profiles = builtins.mapAttrs (_: compileLayer) cfg.profiles;
+    classes = mapAttrs (_: compileLayer) cfg.classes;
+    profiles = mapAttrs (_: compileLayer) cfg.profiles;
     links = linksArea.compile cfg;
   };
 }

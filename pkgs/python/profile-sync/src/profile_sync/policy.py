@@ -1,8 +1,7 @@
 """The policy manifest and its per-profile resolution.
 
-The manifest declares three kinds of layer: `defaults`, `classes` and `profiles`. Each
-has the same shape, and a key resolves down the chain defaults -> class chain -> profile,
-with the runtime override applied last.
+The manifest declares three kinds of layer: `defaults`, `classes` and `profiles`.
+Each has the same shape, and a key resolves down the chain defaults -> class chain -> profile, with the runtime override applied last.
 """
 
 from __future__ import annotations
@@ -16,8 +15,7 @@ from typing import Any
 
 MANIFEST_VERSION = 1
 
-# A value that must never reach the store or the manifest. `{"secret": path}` is the
-# only sanctioned way to carry a credential, and it carries a path, not a value.
+# A value that must never reach the store or the manifest.
 _CREDENTIAL_PATTERNS = (
     re.compile(r"^eyJ[A-Za-z0-9_-]{8,}\."),  # JWT
     re.compile(r"^sk-[A-Za-z0-9_-]{16,}$"),  # OpenAI-style key
@@ -113,6 +111,11 @@ class Layer:
 class LinkSpec:
     target: str
     source: str
+    root: str = "home"
+
+    @property
+    def display(self) -> str:
+        return self.target if self.root == "home" else f"{self.root}/{self.target}"
 
 
 @dataclass(frozen=True)
@@ -141,15 +144,15 @@ class LinkPolicy:
     def for_profile(self, name: str, cls: str | None) -> LinkSet:
         """The default list split into what this profile keeps and drops.
 
-        `exclude` drops entries by target or glob, `include` puts a dropped entry
-        back, so a profile can override its class. Inclusion names entries of the
-        default list; a link that is not declared there does not exist.
+        `exclude` drops entries by target, display path or glob, `include` puts a
+        dropped entry back, so a profile can override its class. Inclusion names
+        entries of the default list; a link that is not declared there does not exist.
 
         A dropped entry is not merely forgotten: an existing link at its target is
         unlinked, which is what makes a class exclusion a lane separation.
         """
-        specs = {spec.target: spec for spec in self.default}
-        dropped: set[str] = set()
+        specs = list(self.default)
+        dropped: set[tuple[str, str]] = set()
         for scope in (self.classes.get(cls or ""), self.profiles.get(name)):
             if scope is None:
                 continue
@@ -159,13 +162,18 @@ class LinkPolicy:
             for pattern in include:
                 dropped -= set(_match_targets(specs, pattern))
         return LinkSet(
-            managed=[spec for target, spec in specs.items() if target not in dropped],
-            excluded=[spec for target, spec in specs.items() if target in dropped],
+            managed=[spec for spec in specs if (spec.root, spec.target) not in dropped],
+            excluded=[spec for spec in specs if (spec.root, spec.target) in dropped],
         )
 
 
-def _match_targets(specs: dict[str, LinkSpec], pattern: str) -> list[str]:
-    return [target for target in specs if fnmatch.fnmatchcase(target, pattern)]
+def _match_targets(specs: list[LinkSpec], pattern: str) -> list[tuple[str, str]]:
+    return [
+        (spec.root, spec.target)
+        for spec in specs
+        if fnmatch.fnmatchcase(spec.target, pattern)
+        or fnmatch.fnmatchcase(spec.display, pattern)
+    ]
 
 
 def flatten(node: Any, prefix: str = "") -> dict[str, Any]:
@@ -417,13 +425,20 @@ def _link_policy(raw: Any) -> LinkPolicy:
         ):
             raise PolicyError(f"{where} must be an object with target and source")
         target, source = entry["target"], entry["source"]
+        root = entry.get("root", "home")
         if not isinstance(target, str) or not isinstance(source, str):
             raise PolicyError(f"{where} target and source must be strings")
-        if target.startswith("/"):
-            raise PolicyError(f"{where}.target must be relative to the profile home")
+        if root not in {"home", "profile"}:
+            raise PolicyError(f"{where}.root must be 'home' or 'profile'")
+        if not target or target.startswith("/"):
+            raise PolicyError(f"{where}.target must be relative to its root")
+        if ".." in Path(target).parts:
+            raise PolicyError(f"{where}.target must not escape its root")
+        if root == "profile" and target in {"config.yaml", ".env"}:
+            raise PolicyError(f"{where}.target must not be a managed profile file")
         if not source.startswith("/"):
             raise PolicyError(f"{where}.source must be an absolute path")
-        return LinkSpec(target=target, source=source)
+        return LinkSpec(target=target, source=source, root=root)
 
     def deltas(
         raw: Any, where: str

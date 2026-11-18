@@ -19,6 +19,48 @@ def test_links_are_created_under_the_profile_home(home, src, capsys):
     assert not os.path.lexists(profile / ".gitconfig")
 
 
+def test_profile_root_link_lands_at_the_profile_root(home, src, capsys):
+    write_policy(
+        home,
+        links={
+            "default": [
+                {"target": "skills", "source": "<SRC>/skills", "root": "profile"},
+            ]
+        },
+        classes={},
+        profiles={},
+    )
+    (src / "skills").mkdir()
+    (src / "skills" / "note.md").write_text("note\n")
+    profile = make_profile(home, "alpha", CONFIG)
+
+    assert run_sync(home, verbose=True) == 0
+
+    assert os.readlink(profile / "skills") == str(src / "skills")
+    assert not os.path.lexists(profile / "home" / "skills")
+
+
+def test_profile_root_link_can_be_excluded(home, src, capsys):
+    write_policy(
+        home,
+        links={
+            "default": [
+                {"target": "skills", "source": "<SRC>/skills", "root": "profile"},
+            ],
+            "classes": {"restricted": {"exclude": ["profile/skills"]}},
+        },
+        profiles={"gamma": {"class": "restricted"}},
+    )
+    (src / "skills").mkdir()
+    profile = make_profile(home, "gamma", CONFIG)
+    os.symlink(src / "skills", profile / "skills")
+
+    assert run_sync(home, profile="gamma") == 0
+
+    assert "\tREMOVED\tprofile/skills" in capsys.readouterr().out
+    assert not os.path.lexists(profile / "skills")
+
+
 def test_new_links_are_created_and_a_dangling_source_warns(home, src, capsys):
     write_policy(
         home,

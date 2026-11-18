@@ -1,10 +1,12 @@
-"""Link reconciliation for profile homes.
+"""Link reconciliation for profile homes and profile roots.
 
 Every status is decided from the filesystem: the source has to exist, and the target's
 resolved path decides between a fresh link, a repoint, a replacement and a conflict.
-A real file or directory is replaced only when its content is identical to the source
-(MATCH), or with `--force` after the original is moved into the backup root (CONFLICT).
-An excluded spec unlinks the symlink that resolves to its own source.
+
+A real file or directory is replaced only when its content is identical to the source,
+or with `--force` after the original is moved into the backup root.
+
+An excluded spec unlinks a symlink that resolves to its own source.
 """
 
 from __future__ import annotations
@@ -19,8 +21,7 @@ from pathlib import Path
 from .policy import LinkSpec
 from .status import Status
 
-# Above either budget a tree is reported as CONFLICT instead of compared, so --force can
-# move it into place without a full read.
+# Above either budget a tree is reported as CONFLICT instead of compared so --force can move it into place without a full read.
 MAX_COMPARE_FILES = 20000
 MAX_COMPARE_BYTES = 1024 * 1024 * 1024
 _CHUNK = 1024 * 1024
@@ -76,8 +77,7 @@ def _manifest(root: Path) -> list[tuple[str, str]] | None:
 
 
 def identical(target: Path, source: Path) -> bool | None:
-    """True when both paths hold the same content, False when they differ, None when the
-    tree is larger than the compare budget."""
+    """True when both paths hold the same content, False when they differ, None when the tree is larger than the compare budget."""
     if target.is_symlink() or source.is_symlink():
         return os.path.realpath(target) == os.path.realpath(source)
 
@@ -112,8 +112,13 @@ def _link(source: Path, target: Path) -> None:
     os.symlink(source, target)
 
 
+def _base(profile_root: Path, spec: LinkSpec) -> Path:
+    """The directory a spec's target is relative to."""
+    return profile_root / "home" if spec.root == "home" else profile_root
+
+
 def reconcile_links(
-    profile_home: Path,
+    profile_root: Path,
     specs: Iterable[LinkSpec],
     *,
     excluded: Iterable[LinkSpec] = (),
@@ -121,20 +126,22 @@ def reconcile_links(
     backup: Callable[[str, Path], Path] | None = None,
     dry_run: bool = False,
 ) -> list[LinkResult]:
-    """Reconcile one profile home against a link list.
+    """Reconcile one profile against a link list.
+
+    Each spec resolves against its own root: the profile's shell home by default, or
+    the profile root when `root` is `profile`.
 
     `excluded` are specs the policy drops for this profile: an existing link to their
     source is unlinked.
 
-    `backup` is called only for a `--force` conversion and must move the original
-    path out of the way before returning.
+    `backup` is called only for a `--force` conversion and must move the original path out of the way before returning.
     """
     results = [
-        _reconcile_one(profile_home, spec, force=force, backup=backup, dry_run=dry_run)
+        _reconcile_one(profile_root, spec, force=force, backup=backup, dry_run=dry_run)
         for spec in specs
     ]
     for spec in excluded:
-        result = _unlink_excluded(profile_home, spec, dry_run=dry_run)
+        result = _unlink_excluded(profile_root, spec, dry_run=dry_run)
         if result is not None:
             results.append(result)
     return results
@@ -148,68 +155,69 @@ def _inside(path: Path, root: Path) -> bool:
 
 
 def _unlink_excluded(
-    profile_home: Path, spec: LinkSpec, *, dry_run: bool
+    profile_root: Path, spec: LinkSpec, *, dry_run: bool
 ) -> LinkResult | None:
     """Unlink a spec the profile excludes, or explain why it is left alone.
-
-    Only a symlink resolving to the spec's own source is removed. A real file is the
-    profile's own data, and a link to somewhere else belongs to someone else: both are
-    reported and untouched.
+    Only a symlink resolving to the spec's own source is removed.
     """
-    target = profile_home / spec.target
+    base = _base(profile_root, spec)
+    target = base / spec.target
+    display = spec.display
     if not os.path.lexists(target):
         return None
 
-    if not _inside(target.parent, profile_home):
+    if not _inside(target.parent, base):
         return LinkResult(
-            spec.target,
+            display,
             Status.CONFLICT,
-            "excluded, but resolves outside the profile home; not removing",
+            "excluded, but resolves outside its root; not removing",
         )
     if not target.is_symlink():
         return LinkResult(
-            spec.target, Status.WARN, "excluded, but not a link; left in place"
+            display, Status.WARN, "excluded, but not a link; left in place"
         )
 
     source = Path(spec.source)
     direct = os.readlink(target)
     if direct != str(source) and os.path.realpath(target) != os.path.realpath(source):
         return LinkResult(
-            spec.target,
+            display,
             Status.WARN,
             "excluded, but the link points elsewhere; left in place",
         )
 
     if dry_run:
-        return LinkResult(spec.target, Status.REMOVED, "dry-run: would unlink")
+        return LinkResult(display, Status.REMOVED, "dry-run: would unlink")
     target.unlink()
-    return LinkResult(spec.target, Status.REMOVED)
+    return LinkResult(display, Status.REMOVED)
 
 
 def _reconcile_one(
-    profile_home: Path,
+    profile_root: Path,
     spec: LinkSpec,
     *,
     force: bool,
     backup: Callable[[str, Path], Path] | None,
     dry_run: bool,
 ) -> LinkResult:
-    target = profile_home / spec.target
+    base = _base(profile_root, spec)
+    target = base / spec.target
     source = Path(spec.source)
+    display = spec.display
 
     if not os.path.exists(source):
-        return LinkResult(spec.target, Status.WARN, "source missing")
+        return LinkResult(display, Status.WARN, "source missing")
 
     if not os.path.lexists(target):
         if not dry_run:
             _link(source, target)
-        return LinkResult(spec.target, Status.NEW)
+        return LinkResult(display, Status.NEW)
 
     # A parent that resolves into the source makes the leaf a file of the source tree, so
     # unlinking it would delete the canonical copy.
-    if not _inside(target.parent, profile_home):
+    if not _inside(target.parent, base):
         return LinkResult(
-            spec.target,
+            display,
             Status.CONFLICT,
             "resolves into the source through a parent link; not converting",
         )
@@ -217,30 +225,30 @@ def _reconcile_one(
     if target.is_symlink():
         direct = os.readlink(target)
         if direct == str(source):
-            return LinkResult(spec.target, Status.OK)
+            return LinkResult(display, Status.OK)
         if os.path.realpath(target) == os.path.realpath(source):
-            # Same file, different spelling of the path. The leaf is a link inside the
-            # profile home, so replacing it loses nothing.
+            # Same file, different spelling of the path.
+            # The leaf is a link inside the root, so replacing it loses nothing.
             if not dry_run:
                 target.unlink()
                 _link(source, target)
-            return LinkResult(spec.target, Status.ALIAS)
+            return LinkResult(display, Status.ALIAS)
         if not dry_run:
             target.unlink()
             _link(source, target)
-        return LinkResult(spec.target, Status.RELINK)
+        return LinkResult(display, Status.RELINK)
 
     same = identical(target, source)
     if same is True:
         if not dry_run:
             _remove(target)
             _link(source, target)
-        return LinkResult(spec.target, Status.MATCH)
+        return LinkResult(display, Status.MATCH)
 
     detail = "too large to compare" if same is None else "content differs"
     if not force or backup is None:
-        return LinkResult(spec.target, Status.CONFLICT, f"{detail}; use --force")
+        return LinkResult(display, Status.CONFLICT, f"{detail}; use --force")
     if not dry_run:
-        backup(spec.target, target)
+        backup(display, target)
         _link(source, target)
-    return LinkResult(spec.target, Status.CONFLICT, f"{detail}; converted with --force")
+    return LinkResult(display, Status.CONFLICT, f"{detail}; converted with --force")

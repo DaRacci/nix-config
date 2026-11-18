@@ -23,19 +23,30 @@ Precedence is override > profile > class > defaults, and a key no layer mentions
 
 ## Links
 
-`links.default` reconciles the symlink matrix in each profile's shell home, `profiles/<name>/home/`, so every `target` stays relative to that home.
+`links.default` reconciles the symlink matrix in each profile's shell home, `profiles/<name>/home/`, so every `target` stays relative to that home by default.
+A spec with `root = "profile"` resolves its `target` against the profile root instead, which is the escape hatch for profile-level paths such as `skills`.
+A profile-root target may not name `config.yaml` or `.env`, and no target may escape its root.
 
 An `exclude` is a deletion: an existing link to the excluded spec's own source is unlinked and reported as `REMOVED`, while a real file or a link to another source stays put.
 `--dry-run` reports the removal and writes nothing.
 
-Statuses: `NEW` (link created), `RELINK` (link repointed), `ALIAS` (link repointed to the canonical spelling), `MATCH` (identical real file replaced by the link), `OK` (already converged), `REMOVED` (excluded link unlinked), `CONFLICT` (divergent real file left alone), `WARN` (nothing changed).
+| Status Label | Meanning |
+| --- | --- |
+| `NEW` | link created |
+| `RELINK` | link repointed |
+| `ALIAS` | link repointed to the canonical spelling |
+| `MATCH` | identical real file replaced by the link |
+| `OK` | already converged |
+| `REMOVED` | excluded link unlinked |
+| `CONFLICT` | divergent real file left alone |
+| `WARN` | nothing changed |
 
 ## Flags
 
 ```text
 --dry-run        print a unified diff and write nothing
 --profile NAME   restrict to one profile (repeatable)
---force          convert a divergent real file into a link (backed up first)
+--force          convert a divergent real file into a link
 --json           print the run report as JSON
 --quiet          print nothing unless a run fails
 --verbose        also report OK / KEPT / REDUNDANT outcomes

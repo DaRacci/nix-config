@@ -5,6 +5,7 @@
   ...
 }:
 let
+  inherit (builtins) hasAttr toJSON;
   inherit (lib)
     attrNames
     concatMap
@@ -17,10 +18,16 @@ let
     mkOption
     optional
     unique
+    types
     ;
-  inherit (lib.types) str;
-  inherit (builtins) hasAttr;
-  inherit (pkgs) docker;
+  inherit (types)
+    str
+    ;
+  inherit (pkgs)
+    docker
+    profile-sync
+    writeText
+    ;
 
   helpers = import ./profile-sync/lib.nix { inherit lib; };
   settingsArea = import ./profile-sync/settings.nix { inherit lib; };
@@ -35,32 +42,39 @@ let
   containerName = "hermes-agent";
   hermesHomeInContainer = "/data/.hermes";
 
-  reconciler = pkgs.profile-sync;
-
+  reconciler = profile-sync;
   policy = policyModule.compile cfg;
 
-  policyJson = builtins.toJSON policy;
-  policyFile = pkgs.writeText "hermes-profile-sync-policy.json" policyJson;
+  policyJson = toJSON policy;
+  policyFile = writeText "hermes-profile-sync-policy.json" policyJson;
 
-  brokenChains = filter (
-    name:
-    length (helpers.classChain cfg.classes name)
-    != length (unique (helpers.classChain cfg.classes name))
-  ) (attrNames cfg.classes);
+  brokenChains =
+    attrNames cfg.classes
+    |> filter (
+      name:
+      length (helpers.classChain cfg.classes name)
+      != length (unique (helpers.classChain cfg.classes name))
+    );
 
   missingReferences =
-    concatMap (
-      name:
-      optional (
-        cfg.profiles.${name}.class != null && !(hasAttr cfg.profiles.${name}.class cfg.classes)
-      ) "profiles.${name}.class = ${cfg.profiles.${name}.class}"
-    ) (attrNames cfg.profiles)
-    ++ concatMap (
-      name:
-      optional (
-        cfg.classes.${name}.inherits != null && !(hasAttr cfg.classes.${name}.inherits cfg.classes)
-      ) "classes.${name}.inherits = ${cfg.classes.${name}.inherits}"
-    ) (attrNames cfg.classes);
+    (
+      attrNames cfg.profiles
+      |> concatMap (
+        name:
+        optional (
+          cfg.profiles.${name}.class != null && !(hasAttr cfg.profiles.${name}.class cfg.classes)
+        ) "profiles.${name}.class = ${cfg.profiles.${name}.class}"
+      )
+    )
+    ++ (
+      attrNames cfg.classes
+      |> concatMap (
+        name:
+        optional (
+          cfg.classes.${name}.inherits != null && !(hasAttr cfg.classes.${name}.inherits cfg.classes)
+        ) "classes.${name}.inherits = ${cfg.classes.${name}.inherits}"
+      )
+    );
 
   lockConflicts = concatMap (
     name:

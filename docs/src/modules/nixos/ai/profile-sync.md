@@ -57,7 +57,9 @@ The override is skipped, the rest of the override applies, and the run exits `2`
 
 `links` reconciles the profile-home symlink matrix in the same run, through the same binary and timer: a fleet-wide `default` list plus per-class and per-profile `include`/`exclude` deltas.
 
-Links land in `profiles/<name>/home/`, the shell home the profile's shell and toolchains read, and every `target` is relative to it.
+Links land in `profiles/<name>/home/`, the shell home the profile's shell and toolchains read, and every `target` is relative to it by default.
+Set `root = "profile"` on a link to resolve its `target` against the profile root instead, which is the escape hatch for profile-level paths such as `skills`.
+A profile-root target may not name a reconciler-managed file, and no target may escape its root.
 
 - Every status is decided from `test -e` on the source and on the target's resolved path.
 - `MATCH` replaces a real file or directory whose content is identical to the source.
@@ -65,7 +67,7 @@ Links land in `profiles/<name>/home/`, the shell home the profile's shell and to
 - No path that resolves into the link source is ever modified, so a directory-level link cannot delete the canonical file.
 - An `exclude` is a deletion.
   A link that resolves to that spec's own source is unlinked and reported as `REMOVED`.
-  A real file, or a link to another source, is `WARN` and left in place, and nothing outside the profile home is touched.
+  A real file, or a link to another source, is `WARN` and left in place, and nothing outside the link's root is touched.
   `--dry-run` reports the removal and writes nothing.
 
 ### What it never touches
@@ -132,6 +134,11 @@ a key equal to one of the roots below, or anywhere beneath it, fails the asserti
         {
           target = ".example";
           source = "/home/hermes/.example";
+        }
+        {
+          target = "skills";
+          source = "/home/hermes/skills";
+          root = "profile";
         }
       ];
       classes.scoped.exclude = [ ".exampleconfig" ];

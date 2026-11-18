@@ -2,12 +2,15 @@
 let
   inherit (lib)
     concatMap
+    elem
     hasPrefix
     mkOption
     optional
+    splitString
     ;
   inherit (lib.types)
     attrsOf
+    enum
     listOf
     str
     submodule
@@ -17,11 +20,19 @@ let
     options = {
       target = mkOption {
         type = str;
-        description = "Path inside the profile home, relative.";
+        description = "Path inside the link root, relative.";
       };
       source = mkOption {
         type = str;
         description = "Absolute path inside the container to link to.";
+      };
+      root = mkOption {
+        type = enum [
+          "home"
+          "profile"
+        ];
+        default = "home";
+        description = "Base directory the target is relative to: the profile's shell home or the profile root.";
       };
     };
   };
@@ -46,7 +57,7 @@ in
     default = mkOption {
       type = listOf linkType;
       default = [ ];
-      description = "The fleet-wide link list.";
+      description = "Symlinks that should be present inside all profiles.";
     };
 
     classes = mkOption {
@@ -71,6 +82,7 @@ in
     concatMap (
       link:
       optional (hasPrefix "/" link.target) "links: target ${link.target} must be relative"
+      ++ optional (elem ".." (splitString "/" link.target)) "links: target ${link.target} must not escape its root"
       ++ optional (!hasPrefix "/" link.source) "links: source ${link.source} must be absolute"
     ) cfg.links.default;
 }

@@ -197,3 +197,44 @@ def test_link_targets_must_be_relative_and_sources_absolute():
         build(links={"default": [{"target": "/etc/x", "source": "/src/x"}]})
     with pytest.raises(PolicyError, match="absolute"):
         build(links={"default": [{"target": ".x", "source": "src/x"}]})
+
+
+def test_link_root_must_be_home_or_profile():
+    with pytest.raises(PolicyError, match="root"):
+        build(links={"default": [{"target": ".x", "source": "/src/x", "root": "nope"}]})
+
+
+def test_link_target_cannot_escape_its_root():
+    with pytest.raises(PolicyError, match="escape"):
+        build(links={"default": [{"target": "../x", "source": "/src/x"}]})
+
+
+def test_profile_root_link_cannot_target_a_managed_file():
+    with pytest.raises(PolicyError, match="managed"):
+        build(
+            links={
+                "default": [
+                    {"target": "config.yaml", "source": "/src/x", "root": "profile"}
+                ]
+            }
+        )
+
+
+def test_link_policy_keeps_the_same_target_in_both_roots():
+    policy = build(
+        links={
+            "default": [
+                {"target": "skills", "source": "/src/home-skills"},
+                {
+                    "target": "skills",
+                    "source": "/src/profile-skills",
+                    "root": "profile",
+                },
+            ]
+        }
+    )
+    links = policy.links.for_profile("alpha", "base")
+    assert [(spec.root, spec.target) for spec in links.managed] == [
+        ("home", "skills"),
+        ("profile", "skills"),
+    ]

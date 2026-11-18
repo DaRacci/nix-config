@@ -29,6 +29,7 @@ rec {
     else
       [ prefix ];
 
+  # Covers settings that are only configurable on the default profile or otherwise shouldnt set here.
   forbiddenRoots = [
     "_config_version"
     "command_allowlist"

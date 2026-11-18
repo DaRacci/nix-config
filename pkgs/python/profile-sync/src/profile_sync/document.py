@@ -1,7 +1,7 @@
 """Round-trip editing of a profile `config.yaml` at dot-path granularity.
 
 The file is hand-maintained and Hermes writes it too, so comments, key order, quoting and
-YAML 1.1 booleans survive an edit the reconciler did not author.
+YAML 1.1 booleans need to be kept during reconciler writes.
 """
 
 from __future__ import annotations
@@ -17,8 +17,7 @@ from ruamel.yaml.comments import CommentedMap
 from .policy import get_path
 
 YAML_VERSION = (1, 1)
-# Below this width ruamel re-wraps long plain scalars, rewriting lines the policy never
-# mentioned.
+# Below this width ruamel re-wraps long plain scalars, rewriting lines the policy never mentioned.
 YAML_WIDTH = 4096
 # Upstream uses these for formatting.
 MAPPING_INDENT = 2
@@ -69,8 +68,9 @@ class ConfigDocument:
         for part in parents:
             child = node.get(part) if isinstance(node, dict) else None
             if not isinstance(child, dict):
-                # A scalar where the policy wants a mapping. Replacing it is the only
-                # way to satisfy the policy, and the whole file is backed up first.
+                # A scalar where the policy wants a mapping.
+                # Replacing it is the only way to satisfy the policy,
+                # and the whole file is backed up first.
                 child = CommentedMap()
                 node[part] = child
             node = child

@@ -189,7 +189,7 @@ class Reconciler:
                 self.report.add(name, Status.REDUNDANT, path)
 
         self._commit(name, home, document, env)
-        self._reconcile_links(name, home / "home", entry)
+        self._reconcile_links(name, home, entry)
 
     def _load_override(self, name: str) -> Layer | None:
         path = (
@@ -333,13 +333,13 @@ class Reconciler:
         env.set(key, value)
 
     def _reconcile_links(
-        self, name: str, profile_home: Path, entry: Layer | None
+        self, name: str, profile_root: Path, entry: Layer | None
     ) -> None:
         links = self.policy.links.for_profile(name, entry.cls if entry else None)
         if not links:
             return
         for result in reconcile_links(
-            profile_home,
+            profile_root,
             links.managed,
             excluded=links.excluded,
             force=self.force,

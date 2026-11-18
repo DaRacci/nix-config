@@ -6,7 +6,7 @@
   pytestCheckHook,
 }:
 let
-  pyproject = (builtins.fromTOML (builtins.readFile ./profile-sync/pyproject.toml)).project;
+  pyproject = (fromTOML (builtins.readFile ./profile-sync/pyproject.toml)).project;
 in
 buildPythonApplication {
   pname = pyproject.name;

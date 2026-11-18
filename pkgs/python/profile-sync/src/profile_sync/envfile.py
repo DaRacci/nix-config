@@ -1,9 +1,8 @@
 """Line-oriented editing of a profile `.env`.
 
-The file is a shell-style key/value list with comments, blank separators and, in
-practice, duplicate keys. Rewriting it through a dict would drop the comments and
-reorder everything, so the reconciler edits lines and leaves every line it did not
-have to touch byte-identical.
+The file is a shell-style key/value list with comments, blank separators and, in practice, duplicate keys.
+Rewriting it through a dict would drop the comments and reorder everything,
+so the reconciler edits lines and leaves every line it did not have to touch byte-identical.
 """
 
 from __future__ import annotations
@@ -46,9 +45,8 @@ class EnvFile:
     def set(self, key: str, value: str) -> None:
         """Write one key, collapsing any duplicate definitions of it.
 
-        Only the key being written is normalised. Leaving a stale duplicate behind
-        would make the value depend on the reader's precedence rule, and rewriting
-        every other line would break the byte-identical guarantee for the rest.
+        Only the key being written is normalised.
+        Leaving a stale duplicate behind would make the value depend on the reader's precedence rule.
         """
         if "\n" in value:
             raise ValueError(f"{key}: a .env value cannot contain a newline")
