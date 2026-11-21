@@ -26,12 +26,13 @@ and the primary IO host to ensure ports are open and traffic is correctly routed
 
 ### File Layout
 
-- **`default.nix`** - Logic and helpers: resolving OAuth contexts and mapping local addresses to backend hostnames.
+- **`default.nix`** - Logic and helpers for resolving OAuth contexts and mapping local addresses to backend hostnames.
 - **`options.nix`** - Option definitions for virtual hosts and shared contexts.
-- **`config.nix`** - Caddy integration: generation of `services.caddy.virtualHosts` and ACME certificate requests.
-  L4 TCP/UDP forwarding is handled by the `l4` extension, not by `config.nix`.
+- **`config.nix`** - Caddy integration for generation of `services.caddy.virtualHosts` and ACME certificate requests.
+  L4 TCP/UDP forwarding is handled by the `l4` extension.
+  L4 listeners bind all addresses allowing firewall rules decide which sources can reach them.
 - **`kanidm.nix`** - Authentication security, which generates the Caddy `security` block, including identity providers, portals, and authorisation policies.
-- **`extensions.nix`** - System integration that connects the proxy to the dashboard and Cloudflared tunnels, and automates Kanidm client provisioning.
+- **`extensions.nix`** - System integration that connects the proxy to the dashboard, Cloudflared tunnels, and automates Kanidm client provisioning.
 
 ### Extension System
 
