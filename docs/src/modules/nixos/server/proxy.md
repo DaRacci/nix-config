@@ -31,7 +31,7 @@ and the primary IO host to ensure ports are open and traffic is correctly routed
 - **`options.nix`** - Option definitions for virtual hosts and shared contexts.
 - **`config.nix`** - Caddy integration for generation of `services.caddy.virtualHosts` and ACME certificate requests.
   L4 TCP/UDP forwarding is handled by the `l4` extension.
-  L4 listeners bind all addresses allowing firewall rules decide which sources can reach them.
+  L4 listeners bind all addresses, and `openPortsForSources.lan` opens their ports so only LAN sources can reach them.
 - **`kanidm.nix`** - Authentication security, which generates the Caddy `security` block, including identity providers, portals, and authorisation policies.
 - **`extensions.nix`** - System integration that connects the proxy to the dashboard, Cloudflared tunnels, and automates Kanidm client provisioning.
 
