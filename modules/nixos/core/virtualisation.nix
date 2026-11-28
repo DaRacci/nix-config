@@ -188,12 +188,7 @@ in
 
           libvirtd-config.script =
             let
-              ovmfPackage =
-                (pkgs.OVMFFull.override {
-                  secureBoot = true;
-                  tpmSupport = true;
-                  msVarsTemplate = true;
-                }).fd;
+              ovmfPackage = pkgs.OVMFFull.fd;
             in
             config.systemd.services.libvirtd.script
             + ''
