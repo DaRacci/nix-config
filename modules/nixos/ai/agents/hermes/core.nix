@@ -1,6 +1,5 @@
 {
   self,
-  inputs,
   config,
   lib,
   pkgs,
@@ -35,7 +34,7 @@ in
     services = {
       hermes-agent = {
         enable = true;
-        package = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        package = pkgs.hermes-agent;
         container.enable = true;
 
         extraDependencyGroups = [

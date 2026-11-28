@@ -52,29 +52,39 @@ in
         buildInputs = oldAttrs.buildInputs |> (lib.remove prev.perl);
       });
 
-      fastembed-hermes =
-        inputs.hermes-agent.packages.${final.stdenv.hostPlatform.system}.default.python.pkgs.fastembed.overridePythonAttrs
-          (old: {
-            dependencies = builtins.filter (
-              dep:
-              let
-                name = lib.getName dep;
-              in
-              # Hermes uv2nix env already has these deps and complains about collisions.
-              !(builtins.any (n: lib.hasInfix n name) [
-                "huggingface-hub"
-                "numpy"
-                "onnxruntime"
-                "pillow"
-                "requests"
-                "snowballstemmer"
-                "tokenizers"
-                "tqdm"
-              ])
-            ) old.dependencies;
-            dontCheckRuntimeDeps = true;
-            pythonImportsCheck = [ ];
-          });
+      fastembed-hermes = final.hermes-agent.python.pkgs.fastembed.overridePythonAttrs (old: {
+        dependencies = builtins.filter (
+          dep:
+          let
+            name = lib.getName dep;
+          in
+          # Hermes uv2nix env already has these deps and complains about collisions.
+          !(builtins.any (n: lib.hasInfix n name) [
+            "huggingface-hub"
+            "numpy"
+            "onnxruntime"
+            "pillow"
+            "requests"
+            "snowballstemmer"
+            "tokenizers"
+            "tqdm"
+          ])
+        ) old.dependencies;
+        dontCheckRuntimeDeps = true;
+        pythonImportsCheck = [ ];
+      });
+
+      # pm-packages.nix patches a 0.19.2 regression that 0.15.2 predates.
+      # Stay on nixpkgs' 0.15.2 and skip that patch.
+      hermes-agent = inputs.hermes-agent.packages.${final.stdenv.hostPlatform.system}.default.override {
+        pmPackages = final.lib.filterAttrs (_: final.lib.isDerivation) (
+          final.callPackage "${inputs.hermes-agent}/nix/pm-packages.nix" {
+            patchelf = final.patchelf.overrideAttrs (_: {
+              dontPatch = true;
+            });
+          }
+        );
+      };
     };
 
   modifications = final: prev: {

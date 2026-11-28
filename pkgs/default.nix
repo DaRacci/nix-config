@@ -8,8 +8,7 @@ let
   # Hermes requires plugins to be compiled in the same python version.
   # hermes-agent exposes the interpreter it was built with (pm/lock.json), so
   # take the plugin packages from that set rather than a hardcoded python3NNPackages.
-  hermesPythonVersion =
-    inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default.python.pkgs;
+  hermesPythonVersion = pkgs.hermes-agent.python.pkgs;
 in
 {
   # VR Stuff

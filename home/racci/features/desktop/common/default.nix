@@ -1,5 +1,4 @@
 {
-  inputs,
   pkgs,
   ...
 }:
@@ -35,7 +34,7 @@ in
       fragments
       gnome-online-accounts-gtk
       picard
-      inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.desktop
+      pkgs.hermes-agent.hermesDesktop
     ];
   };
 

@@ -26,7 +26,9 @@ Overlays themselves don't typically have "knobs," but they affect the available 
   Provides a newer force-feedback kernel module driver than the version bundled in the current nixpkgs release.
 - **`discord`**: Overridden to enable OpenASAR, with Vencord disabled until
   [`nixpkgs#584169`](https://github.com/NixOS/nixpkgs/pull/584169) lands.
-- **`fastembed-hermes`**: Overrides `fastembed` from `hermes-agent.packages.<system>.default.python.pkgs` to strip Python deps already bundled
+- **`hermes-agent`**: Rebuilt from the hermes flake against our `pkgs`, with `pm-packages` handed the default `patchelf` 0.15.2.
+  Its upstream patch targets a 0.19.2 regression that 0.15.2 predates, so the patch is skipped.
+- **`fastembed-hermes`**: Overrides `fastembed` from `pkgs.hermes-agent.python.pkgs` to strip Python deps already bundled
   in the Hermes sealed uv2nix environment (e.g. `snowballstemmer`).
   Avoids plugin/core package collision checks during Hermes plugin builds like `nixai`.
   Taking the package from the interpreter hermes-agent itself was built with keeps the plugin builds on the same Python version as Hermes.
