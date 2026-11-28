@@ -78,6 +78,19 @@ in
     };
 
   modifications = final: prev: {
+    hyprlandPlugins = prev.hyprlandPlugins // {
+      #TODO:https://github.com/NixOS/nixpkgs/pull/581650
+      hypr-dynamic-cursors = prev.hyprlandPlugins.hypr-dynamic-cursors.overrideAttrs (_: {
+        version = "0-unstable-2026-10-05";
+        src = prev.fetchFromGitHub {
+          owner = "VirtCode";
+          repo = "hypr-dynamic-cursors";
+          rev = "2a8d0b735328d874a78ca93b2f201649f712a74a";
+          hash = "sha256-PSt/SRtemvsoGYNFJ7YLiXGxT8EJe3AhmGwt5Vt79aA=";
+        };
+      });
+    };
+
     nautilus = prev.nautilus.overrideAttrs (oldAttrs: {
       buildInputs = oldAttrs.buildInputs ++ [
         final.gst_all_1.gst-plugins-good
