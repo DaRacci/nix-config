@@ -6,7 +6,6 @@ let
   inherit (pkgs.home-assistant-custom-lovelace-modules)
     auto-entities
     bubble-card
-    card-mod
     clock-weather-card
     decluttering-card
     hourly-weather
@@ -22,10 +21,13 @@ let
 in
 {
   services.home-assistant = rec {
+    customComponents = [
+      pkgs.home-assistant-custom-components.uix
+    ];
+
     customLovelaceModules = [
       auto-entities
       bubble-card
-      card-mod
       clock-weather-card
       decluttering-card
       hourly-weather
