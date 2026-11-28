@@ -74,8 +74,7 @@ in
         pythonImportsCheck = [ ];
       });
 
-      # pm-packages.nix patches a 0.19.2 regression that 0.15.2 predates.
-      # Stay on nixpkgs' 0.15.2 and skip that patch.
+      # pm-packages.nix patches a 0.19.2 regression, 0.19.2 was reverted by nixpkgs so its back on 0.15.2.
       hermes-agent = inputs.hermes-agent.packages.${final.stdenv.hostPlatform.system}.default.override {
         pmPackages = final.lib.filterAttrs (_: final.lib.isDerivation) (
           final.callPackage "${inputs.hermes-agent}/nix/pm-packages.nix" {
