@@ -136,7 +136,7 @@
                 "MD080" # heading anchors must be unique
               ];
 
-              exclude = config.treefmt.settings.global.excludes;
+              exclude = config.treefmt.settings.excludes;
             };
 
             # mdBook generates the search page at build time,
@@ -149,7 +149,7 @@
 
           git-hooks = {
             package = pkgs.prek;
-            excludes = map globToRegex config.treefmt.settings.global.excludes;
+            excludes = map globToRegex config.treefmt.settings.excludes;
             hooks = {
               check-added-large-files.enable = true;
               check-case-conflicts.enable = true;

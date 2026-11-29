@@ -45,7 +45,7 @@
           shellcheck.excludes = [ ".envrc" ];
           prettier.includes = inputs.nixpkgs.lib.mkForce [ "*.{yaml,yml}" ];
         };
-        global.excludes = [
+        excludes = [
           ".agents/**"
           "openspec/**"
           "**/secrets.yaml"
