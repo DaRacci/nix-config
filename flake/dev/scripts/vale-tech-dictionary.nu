@@ -21,7 +21,7 @@ const WORDLISTS = [
 
 # A cspell update that moves these files should fail loudly rather than
 # silently produce a smaller dictionary.
-const EXPECTED_WORDLISTS = 11
+const EXPECTED_WORDLISTS = 13
 
 # US spellings that must keep failing, paired with their Australian forms. The
 # base dictionary rejects the left-hand side, so only the right-hand side is
@@ -74,11 +74,10 @@ const SUFFIX_RULES = [
   { us: "yze", au: "yse" }
 ]
 
-# cspell keeps each wordlist under a pnpm directory named after the package and
-# its version, so the path is assembled rather than written out.
+# cspell exposes each bundled wordlist directly under its own node_modules,
+# so the path can be assembled from the package name.
 def wordlist_files [cspell: string, wordlist: record] {
-  let pnpm_dir = ($wordlist.package | str replace "@cspell/" "@cspell+")
-  glob $"($cspell)/lib/node_modules/cspell/node_modules/.pnpm/($pnpm_dir)@*/node_modules/($wordlist.package)/($wordlist.path)"
+  glob $"($cspell)/lib/node_modules/cspell/node_modules/($wordlist.package)/($wordlist.path)"
 }
 
 def wordlist_lines [file: string] {
