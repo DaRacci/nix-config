@@ -182,6 +182,10 @@ Substitution is per-file — only placeholders actually present in this template
 
 Add custom placeholders by extending `custom-settings.lua.variables`.
 
+Mouse gesture binds use a press handler that returns `request_release`,
+which re-runs the same callback on release so the end handler can run.
+Hyprland rejects `release` (and `click` / `drag`) on `mouse` binds.
+
 ### `noctalia.nix`
 
 Integrates the [Noctalia](https://github.com/noctaliawm/noctalia) desktop shell as a Hyprland companion.

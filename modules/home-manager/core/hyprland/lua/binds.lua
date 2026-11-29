@@ -50,12 +50,28 @@ hl.bind(mod .. " + ALT + RIGHT", hl.dsp.workspace.move({ monitor = "+1" }))
 -- Hyprland requires mods to still match on release,
 -- so releasing SUPER first would leave the session stuck.
 -- They consume only their own session.
-hl.bind(mod .. " + " .. mouse.left, SplitTree.beginMouseDrag, { mouse = true })
-hl.bind(mod .. " + " .. mouse.left, SplitTree.endMouseDrag, { mouse = true, release = true, ignore_mods = true, auto_consuming = true })
-hl.bind(mod .. " + " .. mouse.right, SplitTree.beginMouseResize, { mouse = true })
-hl.bind(mod .. " + " .. mouse.right, SplitTree.endMouseResize, { mouse = true, release = true, ignore_mods = true, auto_consuming = true })
-hl.bind(mouse.left, SplitTree.beginBorderResize, { auto_consuming = true, mouse = true })
-hl.bind(mouse.left, SplitTree.endBorderResize, { auto_consuming = true, mouse = true, release = true })
+local function mouseGesture(beginHandler, endHandler)
+  local active = false
+
+  return function()
+    if active then
+      active = false
+      return endHandler()
+    end
+
+    local result = beginHandler()
+    if result and result.ok then
+      active = true
+      return { ok = true, request_release = true }
+    end
+
+    return result
+  end
+end
+
+hl.bind(mod .. " + " .. mouse.left, mouseGesture(SplitTree.beginMouseDrag, SplitTree.endMouseDrag), { mouse = true })
+hl.bind(mod .. " + " .. mouse.right, mouseGesture(SplitTree.beginMouseResize, SplitTree.endMouseResize), { mouse = true })
+hl.bind(mouse.left, mouseGesture(SplitTree.beginBorderResize, SplitTree.endBorderResize), { auto_consuming = true, mouse = true })
 
 -- ---------------------------------------------------------------------------
 -- Submap: Resize
