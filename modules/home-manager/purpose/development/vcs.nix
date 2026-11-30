@@ -193,9 +193,9 @@ in
 
       programs.jujutsu.settings = {
         ui.show-cryptographic-signatures = true;
-        git.sign-on-push = true;
+        revsets.git-sign-on-push = "~signed() & mine()";
         signing = {
-          behavior = "drop"; # Lazyily sign commits at push time only via `git.sign-on-push`
+          behavior = "drop"; # Lazyily sign commits at push time only.
           backend = "ssh";
           backends.ssh.allowed-signers = allowedSignersFile;
           key = cfg.user.publicKey;
