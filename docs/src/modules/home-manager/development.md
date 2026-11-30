@@ -99,7 +99,9 @@ so modules only declare `languages = [ "csharp" ]`, never `"C#"` and `"c-sharp"`
 - **`user.publicKey`** defaults to the contents of `core.profile.identity.publicKey`; when that file is missing the option stays `null` and signing is skipped instead of failing the build.
 - **`primaryVCS`** selects the installed tool set: `jujutsu` (the default) adds `jjui`, `jj-pre-push`, `watchman` and uses `meld` as the diff and merge editor, while `git` adds `gitui`.
   Both variants install `gh`, `gh-dash` and `delta`.
-- **Signing** — when a key is available, git signs by default with the SSH key and verifies against a generated allowed-signers file; Jujutsu signs at push time only (`git.sign-on-push`) with the same key and the same allowed-signers file.
+- **Signing** — when a key is available, git signs by default with the SSH key and verifies against a generated allowed-signers file;
+  Jujutsu signs at push time only, with the same key and the same allowed-signers file, choosing commits with
+  `revsets.git-sign-on-push = "~signed() & mine()"` (your own commits that are not signed yet).
 - **`enableJJDescWrapper`** installs a `jj-desc` wrapper using `ai.aliases.singleTurn`.
   `jj-desc` is a single-turn, non-agentic LLM consumer: one request, no repeated turns over generated output.
   Its API-key secret is declared from the provider registry.
