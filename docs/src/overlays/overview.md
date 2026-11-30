@@ -24,8 +24,7 @@ Overlays themselves don't typically have "knobs," but they affect the available 
 - **`kernelPackages.universal-pidff`**: Pinned to upstream commit
   [`595c65bb`](https://github.com/JacKeTUs/universal-pidff/commit/595c65bb23ad824cb6d8dedb1d74123f622de1cc) from `main`.
   Provides a newer force-feedback kernel module driver than the version bundled in the current nixpkgs release.
-- **`discord`**: Overridden to enable OpenASAR, with Vencord disabled until
-  [`nixpkgs#584169`](https://github.com/NixOS/nixpkgs/pull/584169) lands.
+- **`discord`**: Overridden to enable OpenASAR and Vencord.
 - **`hermes-agent`**: Rebuilt from the hermes flake against our `pkgs`, with `pm-packages` handed the default `patchelf` 0.15.2.
   Its upstream patch targets a 0.19.2 regression that 0.15.2 predates, so the patch is skipped.
 - **`fastembed-hermes`**: Overrides `fastembed` from `pkgs.hermes-agent.python.pkgs` to strip Python deps already bundled
