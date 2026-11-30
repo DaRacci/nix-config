@@ -110,8 +110,7 @@ in
 
     discord = prev.discord.override {
       withOpenASAR = true;
-      #TODO:https://github.com/NixOS/nixpkgs/pull/584169
-      withVencord = false;
+      withVencord = true;
     };
 
     bottles = prev.bottles.override {
