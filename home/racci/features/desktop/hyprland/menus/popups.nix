@@ -11,7 +11,7 @@ in
     {
       bind = "SUPER+b";
       exec = getExe pkgs.bitwarden-desktop;
-      class = "Bitwarden";
+      class = "bitwarden";
       position = "top";
       extProp = {
         unfocus = "hide";

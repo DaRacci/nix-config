@@ -1,0 +1,200 @@
+diff -ruN a/pyprland/adapters/hyprland.py b/pyprland/adapters/hyprland.py
+--- a/pyprland/adapters/hyprland.py	1970-01-01 10:00:01.000000000 +1000
++++ b/pyprland/adapters/hyprland.py	2026-12-01 15:50:22.249756468 +1100
+@@ -9,7 +9,7 @@
+ from typing import Any, cast
+ 
+ from ..ipc import get_response, hyprctl_connection, retry_on_reset
+-from ..models import ClientInfo, MonitorInfo
++from ..models import ClientInfo, MonitorInfo, workspace_identifier
+ from .backend import EnvironmentBackend
+ from .lua_translate import dispatch_to_lua_call, keyword_to_lua_code
+ from .notifier import HyprlandNotifier, Notifier
+@@ -139,8 +139,8 @@
+             client
+             for client in cast("list[ClientInfo]", await self.execute_json("clients", log=log))
+             if (not mapped or client["mapped"])
+-            and (workspace is None or client["workspace"]["name"] == workspace)
+-            and (workspace_bl is None or client["workspace"]["name"] != workspace_bl)
++            and (workspace is None or workspace_identifier(client["workspace"]) == workspace)
++            and (workspace_bl is None or workspace_identifier(client["workspace"]) != workspace_bl)
+         ]
+ 
+     async def get_monitors(self, *, log: Logger, include_disabled: bool = False) -> list[MonitorInfo]:
+diff -ruN a/pyprland/models.py b/pyprland/models.py
+--- a/pyprland/models.py	1970-01-01 10:00:01.000000000 +1000
++++ b/pyprland/models.py	2026-12-01 15:50:22.249683951 +1100
+@@ -15,7 +15,7 @@
+ 
+ from dataclasses import dataclass
+ from enum import Enum, IntEnum, StrEnum, auto
+-from typing import Any, TypedDict
++from typing import Any, NotRequired, TypedDict
+ 
+ PlainTypes = float | str | dict[str, "PlainTypes"] | list["PlainTypes"]
+ JSONResponse = dict[str, PlainTypes] | list[dict[str, PlainTypes]] | PlainTypes
+@@ -33,6 +33,23 @@
+ 
+     id: int
+     name: str
++    # Addressable identifier, reported separately by Hyprland 0.57+.
++    address: NotRequired[str]
++
++
++def workspace_identifier(workspace: WorkspaceDf) -> str:
++    """Return the value workspace selectors accept for a workspace.
++
++    Hyprland 0.57 moved the addressable identifier into `address` and kept
++    the human readable name in `name`; selectors resolve addresses.
++
++    Args:
++        workspace: Workspace definition from a JSON response
++
++    Returns:
++        The addressable workspace identifier
++    """
++    return workspace.get("address") or workspace["name"]
+ 
+ 
+ ClientInfo = TypedDict(
+diff -ruN a/pyprland/plugins/fetch_client_menu.py b/pyprland/plugins/fetch_client_menu.py
+--- a/pyprland/plugins/fetch_client_menu.py	1970-01-01 10:00:01.000000000 +1000
++++ b/pyprland/plugins/fetch_client_menu.py	2026-12-01 15:50:22.250114133 +1100
+@@ -2,7 +2,7 @@
+ 
+ from ..adapters.menus import MenuMixin
+ from ..common import is_rotated
+-from ..models import Environment, ReloadReason
++from ..models import Environment, ReloadReason, workspace_identifier
+ from ..validation import ConfigField, ConfigItems
+ from .interface import Plugin
+ 
+@@ -129,7 +129,7 @@
+         if choice:
+             num = int(choice.split(None, 1)[0]) - 1
+             addr = clients[num]["address"]
+-            self._windows_origins[addr] = clients[num]["workspace"]["name"]
++            self._windows_origins[addr] = workspace_identifier(clients[num]["workspace"])
+             await self.backend.move_window_to_workspace(addr, self.state.active_workspace, silent=False)
+ 
+             # Center the window on the focused monitor if configured
+diff -ruN a/pyprland/plugins/pyprland/hyprland_core.py b/pyprland/plugins/pyprland/hyprland_core.py
+--- a/pyprland/plugins/pyprland/hyprland_core.py	1970-01-01 10:00:01.000000000 +1000
++++ b/pyprland/plugins/pyprland/hyprland_core.py	2026-12-01 15:50:22.250075981 +1100
+@@ -5,7 +5,7 @@
+ from pathlib import Path
+ from typing import Any
+ 
+-from ...models import PyprError, VersionInfo
++from ...models import PyprError, VersionInfo, workspace_identifier
+ from ..mixins import StateMonitorTrackingMixin
+ 
+ DEFAULT_VERSION = VersionInfo(9, 9, 9)
+@@ -42,7 +42,7 @@
+             self.log.info("Lua config detected at %s", lua_config)
+ 
+         try:
+-            self.state.active_workspace = (await self.backend.execute_json("activeworkspace"))["name"]
++            self.state.active_workspace = workspace_identifier(await self.backend.execute_json("activeworkspace"))
+             monitors = await self.backend.get_monitors(include_disabled=True)
+             self.state.monitors = [mon["name"] for mon in monitors]
+             self.state.set_disabled_monitors({mon["name"] for mon in monitors if mon.get("disabled", False)})
+diff -ruN a/pyprland/plugins/scratchpads/events.py b/pyprland/plugins/scratchpads/events.py
+--- a/pyprland/plugins/scratchpads/events.py	1970-01-01 10:00:01.000000000 +1000
++++ b/pyprland/plugins/scratchpads/events.py	2026-12-01 15:50:22.249928222 +1100
+@@ -7,6 +7,7 @@
+ from typing import TYPE_CHECKING, cast
+ 
+ from ...common import MINIMUM_ADDR_LEN
++from ...models import workspace_identifier
+ from .common import HideFlavors
+ from .helpers import get_match_fn, mk_scratch_name
+ 
+@@ -159,7 +160,7 @@
+                 for client in clients:
+                     if client["address"] != scratch.full_address:
+                         continue
+-                    actual_workspace = client["workspace"]["name"]
++                    actual_workspace = workspace_identifier(client["workspace"])
+                     if actual_workspace != expected_workspace:
+                         self.log.warning(
+                             "Scratchpad %s displaced from %s to %s after monitor change, re-hiding",
+diff -ruN a/pyprland/plugins/scratchpads/helpers.py b/pyprland/plugins/scratchpads/helpers.py
+--- a/pyprland/plugins/scratchpads/helpers.py	1970-01-01 10:00:01.000000000 +1000
++++ b/pyprland/plugins/scratchpads/helpers.py	2026-12-01 15:50:22.249803847 +1100
+@@ -17,7 +17,7 @@
+ 
+ from ...common import SharedState, is_rotated
+ from ...config import ConfigValueType, SchemaAwareMixin
+-from ...models import MonitorInfo
++from ...models import MonitorInfo, workspace_identifier
+ from ...validation import ConfigItems
+ 
+ 
+@@ -81,7 +81,7 @@
+     Args:
+         monitors: List of active monitors
+     """
+-    return [(monitor["activeWorkspace"]["name"], monitor["name"]) for monitor in monitors]
++    return [(workspace_identifier(monitor["activeWorkspace"]), monitor["name"]) for monitor in monitors]
+ 
+ 
+ _match_fn_re_cache: dict[str, Callable[[Any, Any], bool]] = {}
+diff -ruN a/pyprland/plugins/scratchpads/__init__.py b/pyprland/plugins/scratchpads/__init__.py
+--- a/pyprland/plugins/scratchpads/__init__.py	1970-01-01 10:00:01.000000000 +1000
++++ b/pyprland/plugins/scratchpads/__init__.py	2026-12-01 15:50:22.250034432 +1100
+@@ -8,7 +8,7 @@
+ from ...adapters.units import convert_coords
+ from ...aioops import TaskManager
+ from ...common import MINIMUM_FULL_ADDR_LEN, is_rotated
+-from ...models import ClientInfo, Environment, MonitorInfo, ReloadReason, VersionInfo
++from ...models import ClientInfo, Environment, MonitorInfo, ReloadReason, VersionInfo, workspace_identifier
+ from ..interface import Plugin
+ from .animations import Placement
+ from .common import ONE_FRAME, FocusTracker, HideFlavors
+@@ -292,9 +292,9 @@
+             await self.backend.pin_window(address)
+         # If scratchpad is visible, move the attached window to same workspace
+         if scratch.visible and scratch.client_info is not None:
+-            workspace = scratch.client_info.get("workspace", {}).get("name", "")
++            workspace = scratch.client_info.get("workspace", {})
+             if workspace:
+-                await self.backend.move_window_to_workspace(address, workspace)
++                await self.backend.move_window_to_workspace(address, workspace_identifier(workspace))
+ 
+     async def run_attach(self) -> None:
+         """Attach the focused window to the last focused scratchpad."""
+@@ -631,7 +631,7 @@
+                 and scratch.have_address(active_window)
+                 and same_workspace
+                 and not scratch.have_address(tracker.prev_focused_window)
+-                and not client["workspace"]["name"].startswith("special")
++                and not workspace_identifier(client["workspace"]).startswith("special")
+             ):
+                 self.log.debug("Previous scratch: %s", self.scratches.get(addr=tracker.prev_focused_window))
+                 await self.backend.focus_window(tracker.prev_focused_window)
+diff -ruN a/pyprland/plugins/scratchpads/transitions.py b/pyprland/plugins/scratchpads/transitions.py
+--- a/pyprland/plugins/scratchpads/transitions.py	1970-01-01 10:00:01.000000000 +1000
++++ b/pyprland/plugins/scratchpads/transitions.py	2026-12-01 15:50:22.249857328 +1100
+@@ -8,6 +8,7 @@
+ 
+ from ...adapters.units import convert_coords, convert_monitor_dimension
+ from ...common import is_rotated
++from ...models import workspace_identifier
+ from .animations import AnimationTarget, Placement
+ from .common import ONE_FRAME, FocusTracker
+ from .helpers import apply_offset, mk_scratch_name
+@@ -147,10 +148,10 @@
+             was_alive: Whether the scratchpad was already alive
+         """
+         forbid_special = not scratch.conf.get_bool("allow_special_workspaces")
++        active_workspace = workspace_identifier(monitor["activeWorkspace"])
++        special_workspace = workspace_identifier(monitor["specialWorkspace"])
+         wrkspc = (
+-            monitor["activeWorkspace"]["name"]
+-            if forbid_special or not monitor["specialWorkspace"]["name"] or monitor["specialWorkspace"]["name"].startswith("special:S-")
+-            else monitor["specialWorkspace"]["name"]
++            active_workspace if forbid_special or not special_workspace or special_workspace.startswith("special:S-") else special_workspace
+         )
+         if self.previously_focused_window:
+             self.focused_window_tracking[scratch.uid] = FocusTracker(self.previously_focused_window, wrkspc)

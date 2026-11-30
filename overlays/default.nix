@@ -108,6 +108,14 @@ in
       ];
     });
 
+    # Hyprland 0.57 moved the addressable workspace identifier into `address` and left the display name in `name`.
+    # pyprland 3.4.6 assumes the 0.56 layout where `name` was the addressable identifier,
+    # so numbered workspaces with a `default_name` get recreated as phantom named workspaces, stealing focus when a scratchpad is shown.
+    pyprland = prev.pyprland.overrideAttrs (oldAttrs: {
+      patches = (oldAttrs.patches or [ ]) ++ [ ./patches/pyprland-0.57-workspace-address.patch ];
+      patchFlags = (oldAttrs.patchFlags or [ "-p1" ]) ++ [ "-F0" ];
+    });
+
     discord = prev.discord.override {
       withOpenASAR = true;
       withVencord = true;

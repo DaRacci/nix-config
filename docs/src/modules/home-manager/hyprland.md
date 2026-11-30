@@ -64,6 +64,7 @@ Architecture:
 
 - [**Nix module**](../../../../modules/home-manager/core/hyprland/slideIn.nix): generates `~/.config/pypr/config.toml`,
   registers `systemd.user.services.pyprland`, and allocates it to the UWSM background slice.
+  Scratchpad sections are named `slide-N`; the `name` key is not written into the TOML because pyprland rejects unknown options.
 - [**Lua module**](../../../../modules/home-manager/core/hyprland/lua/opt/slide_in.lua):
   registers `hl.bind(...)` calls that toggle the scratchpads and reloads the `pyprland` user service on `hyprland.start`.
   It uses `reload-or-restart` so a still-active-but-stale service (surviving a crashed session) is reloaded rather

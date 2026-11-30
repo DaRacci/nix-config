@@ -21,5 +21,6 @@ ci/vale/styles/AU-English/Terms.yml
 node_modules
 .workspaces/
 .sisyphus/*
+.tmp-*/
 __pycache__/
 .git/

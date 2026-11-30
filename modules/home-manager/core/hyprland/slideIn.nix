@@ -138,7 +138,6 @@ let
         nameValuePair e.name (
           {
             inherit (e)
-              name
               class
               animation
               ;

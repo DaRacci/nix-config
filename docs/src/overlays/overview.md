@@ -31,6 +31,10 @@ Overlays themselves don't typically have "knobs," but they affect the available 
   in the Hermes sealed uv2nix environment (e.g. `snowballstemmer`).
   Avoids plugin/core package collision checks during Hermes plugin builds like `nixai`.
   Taking the package from the interpreter hermes-agent itself was built with keeps the plugin builds on the same Python version as Hermes.
+- **`pyprland`**: Fixes pyrprland 3.4.6 to work with the Hyprland 0.57 workspace-address.
+  Hyprland moved the addressable workspace identifier to `address` and left the display name in `name`.
+  Without the fix, a numbered workspace with a `default_name` is recreated as a phantom named workspace,
+  which pulls focus off the current workspace when a scratchpad is shown.
 
 ### Common Workflows
 
