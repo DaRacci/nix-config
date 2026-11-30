@@ -177,11 +177,10 @@ in
       # Privilege separation
       getent passwd sshd >/dev/null 2>&1 || useradd -r -s /sbin/nologin -d /var/empty -M sshd
       mkdir -p /var/empty && chmod 755 /var/empty
+      mkdir -p /etc/ssh
 
-      # Host keys
       ${pkgs.openssh}/bin/ssh-keygen -A
 
-      # Config — reads directly from /home/hermes/.ssh/authorized_keys
       cat > /etc/ssh/sshd_config_hermes <<'SSHDCFG'
       Port 2222
       ListenAddress 0.0.0.0
