@@ -39,6 +39,7 @@ let
           usersWithPackage
           anyoneHasPackage
           anyoneHasOption
+          hmUserAttrs
           ;
       })
     ];
@@ -47,6 +48,7 @@ in
 {
   imports = [
     (importWithExtras ./1password.nix)
+    (importWithExtras ./freecad.nix)
     (importWithExtras ./kde-connect.nix)
     (importWithExtras ./mpv.nix)
     (importWithExtras ./nautilus.nix)

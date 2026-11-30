@@ -9,6 +9,7 @@ in
 {
   imports = [
     ./cad.nix
+    ./freecad
     ./printing.nix
   ];
 

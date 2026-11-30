@@ -1,0 +1,100 @@
+"""ThreadCut - launcher. The feature and its panel live in ThreadCut.py.
+
+Keep this file next to ThreadCut.py (your FreeCAD Macros folder): FreeCAD imports
+that module when a document with a ThreadCut feature is reopened, and the
+feature's view provider needs it to open the panel on a double-click.
+
+This file only bootstraps the import path, reloads the module so edits take
+effect without a restart, repairs any feature that came back without a proxy, and
+opens the panel.
+"""
+
+import glob
+import os
+import sys
+import traceback
+
+import FreeCAD as App
+import FreeCADGui as Gui
+
+
+def _bootstrap():
+    folders = []
+    try:
+        folders.append(os.path.dirname(os.path.abspath(__file__)))
+    except NameError:
+        pass
+    try:
+        folders.append(App.getUserMacroDir(True))
+    except Exception:
+        pass
+    for folder in folders:
+        if folder and folder not in sys.path:
+            sys.path.insert(0, folder)
+    return folders
+
+
+_FOLDERS = _bootstrap()
+
+
+def _alert(message):
+    App.Console.PrintError("ThreadCut: %s\n" % message)
+    if sys.exc_info()[0] is not None:
+        App.Console.PrintError(
+            "".join(traceback.format_exception(*sys.exc_info())))
+    try:
+        from PySide6 import QtWidgets
+    except ImportError:
+        from PySide2 import QtWidgets
+    try:
+        box = QtWidgets.QMessageBox()
+        box.setWindowTitle("ThreadCut")
+        box.setIcon(QtWidgets.QMessageBox.Critical)
+        box.setText(message)
+        if sys.exc_info()[0] is not None:
+            box.setDetailedText("".join(traceback.format_exception(*sys.exc_info())))
+        box.exec_()
+    except Exception:
+        pass
+
+
+def _fresh_import():
+    """Import the module, reloading it if this session already has an older one."""
+    import importlib
+    importlib.invalidate_caches()
+    if "ThreadCut" in sys.modules:
+        module = importlib.reload(sys.modules["ThreadCut"])
+    else:
+        module = importlib.import_module("ThreadCut")
+    folder = os.path.dirname(getattr(module, "__file__", "") or "")
+    if folder:
+        for stale in glob.glob(os.path.join(folder, "__pycache__", "ThreadCut.*.pyc")):
+            try:
+                os.remove(stale)
+            except OSError:
+                pass
+    return module
+
+
+try:
+    tc = _fresh_import()
+except Exception:
+    _alert("Cannot import/reload ThreadCut.py.\n\nLooked in:\n  "
+           + "\n  ".join(_FOLDERS)
+           + "\n\nPut ThreadCut.py next to this macro.")
+    tc = None
+
+
+if tc is not None:
+    try:
+        App.Console.PrintMessage("ThreadCut: starting (module %s)\n"
+                                 % getattr(tc, "__version__", "?"))
+        _doc = App.ActiveDocument
+        if _doc is not None:
+            _fixed = tc.repair(_doc)
+            if _fixed:
+                App.Console.PrintMessage(
+                    "ThreadCut: re-attached %s\n" % ", ".join(_fixed))
+        tc.show_panel()
+    except Exception:
+        _alert("ThreadCut failed to start.")

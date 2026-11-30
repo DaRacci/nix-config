@@ -29,6 +29,8 @@ in
   hypr-gamemode = pkgs.callPackage ./hypr-gamemode { };
   uvtools = pkgs.callPackage ./uvtools { };
   split-tree-overlay = pkgs.callPackage ./split-tree-overlay { };
+  freecad-fasteners = (pkgs.callPackage ./freecad-addons { }).fasteners;
+  freecad-mcp = (pkgs.callPackage ./freecad-addons { }).freecad-mcp;
 
   # Hermes Agent Python Plugins
   mnemosyne-memory = hermesPythonVersion.callPackage ./python/mnemosyne-memory.nix {

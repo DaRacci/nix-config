@@ -131,7 +131,43 @@
         };
       };
 
-      cad.enable = true;
+      cad = {
+        enable = true;
+
+        freecad = {
+          enable = true;
+
+          addons.fasteners = { };
+
+          macros = {
+            threadcut.files = {
+              "ThreadCut.FCMacro" = "${self}/modules/home-manager/purpose/diy/freecad/macros/ThreadCut.FCMacro";
+              "ThreadCut.py" = "${self}/modules/home-manager/purpose/diy/freecad/macros/ThreadCut.py";
+            };
+
+            ventfeature.files = {
+              "VentFeature.FCMacro" =
+                "${self}/modules/home-manager/purpose/diy/freecad/macros/VentFeature.FCMacro";
+              "VentFeature.py" = "${self}/modules/home-manager/purpose/diy/freecad/macros/VentFeature.py";
+            };
+          };
+
+          mcp = {
+            enable = true;
+            authTokenSecret = "FREECAD_MCP_TOKEN";
+
+            remote = {
+              enable = true;
+              allowedIPs = [
+                "127.0.0.1"
+                "192.168.2.0/24"
+                "100.64.0.0/10"
+              ];
+              openFirewall = true;
+            };
+          };
+        };
+      };
     };
   };
 

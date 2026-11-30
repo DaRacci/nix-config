@@ -285,6 +285,7 @@ let
 
   prefixOverrides = {
     "core.hyprland" = "wayland.windowManager.hyprland";
+    "purpose.diy.freecad" = "purpose.diy.cad.freecad";
   };
 
   flakeModules = discoverFlakeModules;

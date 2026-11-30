@@ -21,7 +21,7 @@ in
     ];
 
     home.packages = [
-      pkgs.freecad
+      cfg.cad.freecad.package
       pkgs.meshlab
       pkgs.kicad
     ];

@@ -1,0 +1,109 @@
+"""VentFeature - launcher. The feature and its panel live in VentFeature.py.
+
+Keep this file next to VentFeature.py (your FreeCAD Macros folder): FreeCAD
+imports that module when a document with a Vent feature is reopened, and the
+feature's view provider needs it to open the panel on a double-click.
+
+This file only bootstraps the import path, reloads the module so edits take
+effect without a restart, repairs any feature that came back without a proxy,
+and opens the panel.
+"""
+
+import glob
+import os
+import sys
+import traceback
+
+import FreeCAD as App
+import FreeCADGui as Gui
+
+
+def _bootstrap():
+    """Put every plausible folder holding VentFeature.py on sys.path."""
+    folders = []
+    try:                                    # defined when run as a file
+        folders.append(os.path.dirname(os.path.abspath(__file__)))
+    except NameError:                       # not defined when FreeCAD execs it
+        pass
+    try:
+        folders.append(App.getUserMacroDir(True))
+    except Exception:
+        pass
+    for folder in folders:
+        if folder and folder not in sys.path:
+            sys.path.insert(0, folder)
+    return folders
+
+
+_FOLDERS = _bootstrap()
+
+
+def _alert(message):
+    """Print it and put it on screen. Silence is the worst failure mode."""
+    App.Console.PrintError("VentFeature: %s\n" % message)
+    if sys.exc_info()[0] is not None:
+        App.Console.PrintError(
+            "".join(traceback.format_exception(*sys.exc_info())))
+    try:
+        from PySide6 import QtWidgets
+    except ImportError:
+        from PySide2 import QtWidgets
+    try:
+        box = QtWidgets.QMessageBox()
+        box.setWindowTitle("VentFeature")
+        box.setIcon(QtWidgets.QMessageBox.Critical)
+        box.setText(message)
+        if sys.exc_info()[0] is not None:
+            box.setDetailedText("".join(traceback.format_exception(
+                *sys.exc_info())))
+        box.exec_()
+    except Exception:
+        pass
+
+
+def _fresh_import():
+    """Import the module, reloading it if this session already has an older one.
+
+    Python caches imports, so editing VentFeature.py does nothing until FreeCAD
+    is restarted - which reads as "the file isn't changing behaviour".
+    """
+    import importlib
+    importlib.invalidate_caches()
+    if "VentFeature" in sys.modules:
+        module = importlib.reload(sys.modules["VentFeature"])
+    else:
+        module = importlib.import_module("VentFeature")
+    # A stale .pyc copied in with an old timestamp can shadow a newer .py.
+    folder = os.path.dirname(getattr(module, "__file__", "") or "")
+    if folder:
+        for stale in glob.glob(os.path.join(folder, "__pycache__",
+                                            "VentFeature.*.pyc")):
+            try:
+                os.remove(stale)
+            except OSError:
+                pass
+    return module
+
+
+try:
+    vf = _fresh_import()
+except Exception:
+    _alert("Cannot import/reload VentFeature.py.\n\nLooked in:\n  "
+           + "\n  ".join(_FOLDERS)
+           + "\n\nPut VentFeature.py next to this macro.")
+    vf = None
+
+
+if vf is not None:
+    try:
+        App.Console.PrintMessage("VentFeature: starting (module %s)\n"
+                                 % getattr(vf, "__version__", "?"))
+        _doc = App.ActiveDocument
+        if _doc is not None:
+            _fixed = vf.repair(_doc)
+            if _fixed:
+                App.Console.PrintMessage(
+                    "VentFeature: re-attached %s\n" % ", ".join(_fixed))
+        vf.show_panel()
+    except Exception:
+        _alert("VentFeature failed to start.")

@@ -52,6 +52,7 @@
           "**/ssh_host_ed25519_key.pub"
           "hosts/server/nixcloud/provisioning.json"
           "data/redis/mappings.json"
+          # "modules/home-manager/purpose/diy/freecad/macros/**"
           "hosts/server/nixio/tunnel/credentials.json"
         ];
       };

@@ -6,7 +6,8 @@ The `purpose.diy` Home-Manager modules provide tooling and configuration for har
 
 ## Entry Point
 
-- **Main file**: [`modules/home-manager/purpose/diy/printing.nix`](../../../../modules/home-manager/purpose/diy/printing.nix)
+- **Printing**: [`modules/home-manager/purpose/diy/printing.nix`](../../../../modules/home-manager/purpose/diy/printing.nix)
+- **FreeCAD**: [`modules/home-manager/purpose/diy/freecad/default.nix`](../../../../modules/home-manager/purpose/diy/freecad/default.nix)
 
 ## Architecture / Services / Scope
 
@@ -60,6 +61,92 @@ chore(machine): removed Prusa_MK4S
 1. If the watched directory does not yet exist (e.g. OrcaSlicer has never been run), the service polls until it appears,
    then initialises the repository and starts watching.
 
+### FreeCAD
+
+The FreeCAD module provisions addons, macros, and the FreeCAD MCP server without taking over the whole `Mod` or `Macro` directories.
+It only touches the entries declared in Nix; everything else remains under the FreeCAD Addon Manager or via other means.
+
+#### Options
+
+{{#include ../../../generated/purpose-diy-freecad-options.md}}
+
+#### Addon isolation
+
+Declared addons are not placed in the standard path,
+Instead they are passed to via `--module-path`, which FreeCAD loads as additional module roots.
+The Addon Manager only scans the standard `Mod` directory and its installation manifest, so declared addons do not receive update checks, repairs, or uninstall actions from it.
+
+`mode = "link"` passes the Nix store path directly.
+`mode = "copy"` copies into `~/.local/share/freecad/nix-mod` on every activation.
+`mode = "seed"` copies once and leaves the target runtime-owned.
+
+Undeclared addons in `Mod` stay fully managed by the Addon Manager.
+
+#### Macros
+
+A macro unit maps target filenames to source files.
+This keeps a `.FCMacro` launcher and its importable `.py` module together:
+
+```nix
+macros.threadcut.files = {
+  "ThreadCut.FCMacro" = "${self}/modules/home-manager/purpose/diy/freecad/macros/ThreadCut.FCMacro";
+  "ThreadCut.py" = "${self}/modules/home-manager/purpose/diy/freecad/macros/ThreadCut.py";
+};
+```
+
+Macros are linked into the standard `Macro` directory by default.
+The Addon Manager only manages macros from its catalog, so these local files are not update-managed.
+
+#### FreeCAD MCP
+
+`mcp.enable` provisions the `FreeCADMCP` addon, the `freecad-mcp` server wrapper, and the addon settings file.
+Remote access requires `authTokenSecret`; the module fails evaluation without one.
+The settings file is rendered through `sops.templates` with mode `0600`, and the wrapper reads the token from the sops secret instead of putting it in a client config or argv.
+
+```nix
+mcp = {
+  enable = true;
+  authTokenSecret = "FREECAD_MCP_TOKEN";
+
+  remote = {
+    enable = true;
+    allowedIPs = [
+      "127.0.0.1"
+      "192.168.2.0/24"
+      "100.64.0.0/10"
+    ];
+    openFirewall = true;
+  };
+};
+```
+
+`allowedIPs` accepts IPv4 addresses and CIDR ranges only; the upstream listener ignores IPv6 entries.
+The NixOS helper opens `9875` when a Home-Manager user enables remote access and `openFirewall`.
+
+Security:
+
+> The MCP listener is plaintext XML-RPC and exposes `execute_code`, which runs arbitrary Python with the user's permissions.
+> Set a token whenever remote access is enabled, keep the allowlist narrow, and use trusted networks or an SSH tunnel on networks you do not control.
+
+MCP clients should launch the wrapped `freecad-mcp` from the Home-Manager profile:
+
+```json
+{
+  "mcpServers": {
+    "freecad": {
+      "command": "freecad-mcp"
+    }
+  }
+}
+```
+
+#### Runtime management contract
+
+- Declared addons and macros are Nix-owned according to their `mode`.
+- Undeclared entries in `Mod` and `Macro` are untouched.
+- The Addon Manager keeps working for undeclared addons.
+- A bare upstream `freecad` binary does not see the declared module paths; use the Home-Manager-provided `freecad`.
+
 ### Usage Example
 
 ```nix
@@ -73,6 +160,30 @@ chore(machine): removed Prusa_MK4S
       enable = true;
       # Optional: use a custom path outside the OrcaSlicer config directory
       # repoPath = "/home/alice/slicer-profiles";
+    };
+  };
+
+  purpose.diy.cad = {
+    enable = true;
+
+    freecad = {
+      enable = true;
+
+      addons.fasteners = { };
+
+      mcp = {
+        enable = true;
+        authTokenSecret = "FREECAD_MCP_TOKEN";
+
+        remote = {
+          enable = true;
+          allowedIPs = [
+            "127.0.0.1"
+            "192.168.2.0/24"
+          ];
+          openFirewall = true;
+        };
+      };
     };
   };
 }
