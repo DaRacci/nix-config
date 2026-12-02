@@ -95,7 +95,7 @@ macros.threadcut.files = {
 ```
 
 Macros are linked into the standard `Macro` directory by default.
-The Addon Manager only manages macros from its catalog, so these local files are not update-managed.
+The Addon Manager only manages macros from its catalogue, so these local files are not update-managed.
 
 #### FreeCAD MCP
 

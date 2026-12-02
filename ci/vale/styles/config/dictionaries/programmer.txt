@@ -2,7 +2,8 @@
 #
 # Only terms that neither en_AU-large nor the generated tech dictionary cover.
 # The bulk of ordinary programming vocabulary lives in tech.dic,
-# which is built from a fixed subset of the cspell wordlists by ci/vale/install-dictionaries.sh.
+# which is built from a fixed subset of the cspell wordlists by flake/dev/scripts/vale-tech-dictionary.nu.
+# Possessive forms are generated into possessives.txt; list the base word only.
 # Project, host, package and service names belong in ignore.txt.
 
 accel
@@ -21,7 +22,7 @@ declaratively
 gpus
 hostnames
 htpasswd
-input's
+input
 keybind
 keybinds
 lifecycle
@@ -34,6 +35,7 @@ oneshot
 passthrough
 passwordless
 prerouting
+profile
 PRs
 ps
 repr
@@ -44,7 +46,9 @@ sandboxed
 SANs
 screencopy
 snake_case
+SPNs
 stdlib
+stylesheet
 submap
 submaps
 subnet
@@ -53,11 +57,11 @@ substituters
 tailnet
 tileable
 tty
+UI
 uis
 undrain
 undrained
 undrains
 vhost
-vhost's
 virtualenv
 virtualises

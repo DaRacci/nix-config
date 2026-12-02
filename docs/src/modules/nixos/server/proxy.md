@@ -119,7 +119,8 @@ Mutual exclusivity with Kanidm on the same vhost is enforced by the existing `co
 
 Authentication requires specific secrets per context, managed via sops-nix:
 
-1. `KANIDM/OAUTH2/<UPPER_CONTEXT>_SECRET`: OAuth2 client secret. The Identity Coordinator uses it for Kanidm provisioning; the IO Coordinator uses the same value for Caddy.
+1. `KANIDM/OAUTH2/<UPPER_CONTEXT>_SECRET`: OAuth2 client secret.
+   The Identity Coordinator uses it for Kanidm provisioning; the IO Coordinator uses the same value for Caddy.
 1. `PROXY_AUTH/KANIDM/<UPPER_CONTEXT>_SHARED_KEY`: Shared key used by Caddy to sign and verify authentication tokens.
 
 On the IO Coordinator, the module renders `PROXY_AUTH/KANIDM/<UPPER_CONTEXT>_ENV` and loads it as a Caddy environment file with `OAUTH_<UPPER_CONTEXT>_CLIENT_SECRET` and `<UPPER_CONTEXT>_SHARED_KEY`.
@@ -137,7 +138,8 @@ Sharing a session is opt-in per context via `server.proxy.kanidmContexts.<contex
 | `cookieDomain` | `null` | Emits `cookie domain <value>`; required when `sharedPortal` is set. A leading dot is stripped. |
 
 With both set, the session cookie is scoped to the parent domain and validated by one portal instance,
-so a login on one host is accepted on the others. The cookie prefix is derived from the context name
+so a login on one host is accepted on the others.
+The cookie prefix is derived from the context name
 (`<UPPER_CONTEXT>_SESSION_ID`, `<UPPER_CONTEXT>_ACCESS_TOKEN`), and the matching policy cookie names are emitted for every vhost in that context.
 Enabling this renames cookies, so existing sessions are dropped once.
 
@@ -157,9 +159,10 @@ and every login ends on an `Access Denied` page.
 
 Each portal also carries a `transform user` block that adds the `authp/user` role to the issued token.
 The portal's own access list only admits its reserved roles (`authp/admin`, `authp/user`, `authp/guest`),
-while Kanidm sends group SPNs only. Without the transform the login succeeds, the access token is issued,
+while Kanidm sends group SPNs only.
+Without the transform the login succeeds, the access token is issued,
 and the portal then rejects that token on the next request and deletes its cookie, which restarts the login.
-This role is not an authorization decision: `allowGroups` on the policy is.
+This role is not an authorisation decision: `allowGroups` on the policy is.
 
 The portal only honours a post-login `redirect_url` that matches a declared trusted target.
 Every host and alias of a virtual host using the portal gets one:
@@ -169,7 +172,8 @@ trust login redirect uri domain exact <host> path prefix /
 ```
 
 Without it the login completes and the browser is sent to the plugin's own page, `/auth/portal`,
-instead of the page the user asked for. The plugin's `/auth/profile/` page is its own account UI and is
+instead of the page the user asked for.
+The plugin's `/auth/profile/` page is its own account UI and is
 not backed by an OAuth2 provider; it answers `oauth is not supported with profile API` and is unused here.
 
 Path gating uses `server.proxy.virtualHosts.<name>.kanidm`:
@@ -209,7 +213,8 @@ Every portal emits a `ui` block that selects the `basic` theme and a stylesheet 
 | `kanidmPortalCss` | the module's `portal.css` | Stylesheet served with the portal; the default overrides the theme variables with a dark palette |
 
 `portal.css` only overrides CSS variables (`--brand-*`) and `color-scheme`, so it keeps working
-when the plugin changes its markup. Set the option to `null` to fall back to the plugin's own colours.
+when the plugin changes its markup.
+Set the option to `null` to fall back to the plugin's own colours.
 The file is read from its store path at request time, so it needs no `caddy adapt` cycle.
 
 ### API Key Auth

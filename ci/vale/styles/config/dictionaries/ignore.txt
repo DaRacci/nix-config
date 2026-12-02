@@ -3,6 +3,7 @@
 #
 # Names this repository defines are generated into terms.txt instead.
 # Generic programming vocabulary belongs in programmer.txt.
+# Possessive forms are generated into possessives.txt; list the base name only.
 #
 # Capitalisation is enforced for the entries here: `homebox` in prose is reported as "Use 'Homebox' rather than 'homebox'".
 # Listing a lowercase form as well switches enforcement off for that name.
@@ -24,6 +25,7 @@ Grafana
 greetd
 Gutenprint
 hacompanion
+Hermes
 Homebox
 Hyprland
 Immich

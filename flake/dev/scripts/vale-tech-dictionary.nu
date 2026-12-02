@@ -12,7 +12,8 @@
 # language keywords and US-spelled identifiers, and the brand, coin, font and
 # game lists are noise for prose.
 const WORDLISTS = [
-  { package: "@cspell/dict-software-terms", path: "dict/*.txt" }
+  # The main software list is gzipped, so the glob covers `.txt` and `.txt.gz`.
+  { package: "@cspell/dict-software-terms", path: "dict/*.txt*" }
   { package: "@cspell/dict-shell", path: "dict/*.txt" }
   { package: "@cspell/dict-git", path: "dict/git-terms.txt" }
   { package: "@cspell/dict-docker", path: "dict/docker-words.txt.gz" }
@@ -21,7 +22,7 @@ const WORDLISTS = [
 
 # A cspell update that moves these files should fail loudly rather than
 # silently produce a smaller dictionary.
-const EXPECTED_WORDLISTS = 13
+const EXPECTED_WORDLISTS = 14
 
 # US spellings that must keep failing, paired with their Australian forms. The
 # base dictionary rejects the left-hand side, so only the right-hand side is
@@ -157,10 +158,12 @@ def main [] {
       }
     | sort
     | uniq
+    # Flag every stem for the `M` possessive rule in tech.aff.
+    | each { |word| if ($word | str ends-with "'s") { $word } else { $"($word)/M" } }
   )
 
   mkdir ($env.out)
   let dictionary = ([($words | length | into string)] | append $words | str join "\n")
   $"($dictionary)\n" | save --force $"($env.out)/tech.dic"
-  "SET UTF-8\n" | save --force $"($env.out)/tech.aff"
+  "SET UTF-8\nSFX M Y 1\nSFX M 0 's .\n" | save --force $"($env.out)/tech.aff"
 }

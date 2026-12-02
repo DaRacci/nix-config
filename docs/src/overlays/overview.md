@@ -25,13 +25,13 @@ Overlays themselves don't typically have "knobs," but they affect the available 
   [`595c65bb`](https://github.com/JacKeTUs/universal-pidff/commit/595c65bb23ad824cb6d8dedb1d74123f622de1cc) from `main`.
   Provides a newer force-feedback kernel module driver than the version bundled in the current nixpkgs release.
 - **`discord`**: Overridden to enable OpenASAR and Vencord.
-- **`hermes-agent`**: Rebuilt from the hermes flake against our `pkgs`, with `pm-packages` handed the default `patchelf` 0.15.2.
+- **`hermes-agent`**: Rebuilt from the Hermes flake against our `pkgs`, with `pm-packages` handed the default `patchelf` 0.15.2.
   Its upstream patch targets a 0.19.2 regression that 0.15.2 predates, so the patch is skipped.
 - **`fastembed-hermes`**: Overrides `fastembed` from `pkgs.hermes-agent.python.pkgs` to strip Python deps already bundled
   in the Hermes sealed uv2nix environment (e.g. `snowballstemmer`).
   Avoids plugin/core package collision checks during Hermes plugin builds like `nixai`.
-  Taking the package from the interpreter hermes-agent itself was built with keeps the plugin builds on the same Python version as Hermes.
-- **`pyprland`**: Fixes pyrprland 3.4.6 to work with the Hyprland 0.57 workspace-address.
+  Taking the package from the interpreter `hermes-agent` itself was built with keeps the plugin builds on the same Python version as Hermes.
+- **`pyprland`**: Fixes pyprland 3.4.6 to work with the Hyprland 0.57 workspace-address.
   Hyprland moved the addressable workspace identifier to `address` and left the display name in `name`.
   Without the fix, a numbered workspace with a `default_name` is recreated as a phantom named workspace,
   which pulls focus off the current workspace when a scratchpad is shown.
