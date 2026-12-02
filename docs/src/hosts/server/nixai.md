@@ -3,7 +3,7 @@
 ## Purpose
 
 `nixai` is the AI infrastructure host.
-It runs the AI agent, local inference via Ollama, Mnemosyne memory sync, and voice services.
+It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and voice services.
 
 ## Entry Point
 
@@ -22,8 +22,9 @@ It runs the AI agent, local inference via Ollama, Mnemosyne memory sync, and voi
 
 ### Local Inference
 
-- Runs local models on the host's AMD iGPU (ROCm/Vulkan), loading a small set of chat and embedding models.
+- Runs local models on the host's AMD iGPU Vulkan, loading a set of small chat, decision, embedding, TTS, ASR and vision models.
 - Used by the agent for local model access.
+- The IO Coordinator Caddy proxy exposes the llama-swap at `https://inference.racci.dev`.
 
 ### Mnemosyne (`mnemosyne.nix`)
 
@@ -48,7 +49,7 @@ It runs the AI agent, local inference via Ollama, Mnemosyne memory sync, and voi
 
 ## Operational Notes / Assumptions
 
-- Ollama relies on the AMD iGPU; ROCm on the iGPU is noted as unreliable upstream, so the config pins an override and waits on a Vulkan fix.
+- llama-swap relies on the AMD iGPU through Vulkan; ROCm on the iGPU is unreliable.
 - The agent dashboard, Mnemosyne, and the voice/whisper endpoints are exposed through the IO Coordinator reverse proxy.
 - The agent's SSH port is opened to the subnet for administration.
 - The gateway control directory (`/var/lib/hermes/.hermes`) is narrowed to `0750` by an appended `systemd.tmpfiles` rule
@@ -59,6 +60,7 @@ It runs the AI agent, local inference via Ollama, Mnemosyne memory sync, and voi
 ## References
 
 - [Hermes Agent](https://hermes-agent.nousresearch.com/)
-- [Ollama](https://ollama.com)
+- [llama-swap](https://llama-swap.ai)
+- [llama-swap performance monitoring](https://llama-swap.ai/docs/guides/operations/performance-monitoring)
 - [Mnemosyne](../../modules/nixos/ai/mnemosyne.md)
 - [IO Coordinator](../../hosts/server/nixio.md)
