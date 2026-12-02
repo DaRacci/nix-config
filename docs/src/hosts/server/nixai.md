@@ -22,7 +22,8 @@ It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and
 
 ### Local Inference
 
-- Runs local models on the host's AMD iGPU Vulkan, loading a set of small chat, decision, embedding, TTS, ASR and vision models.
+- Runs local models on the host's AMD iGPU through Vulkan, loading chat, edit, decision,
+  embedding, TTS, ASR and vision models.
 - Used by the agent for local model access.
 - The IO Coordinator Caddy proxy exposes the llama-swap at `https://inference.racci.dev`.
 
