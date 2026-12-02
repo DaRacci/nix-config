@@ -66,14 +66,15 @@ chore(machine): removed Prusa_MK4S
 The FreeCAD module provisions addons, macros, and the FreeCAD MCP server without taking over the whole `Mod` or `Macro` directories.
 It only touches the entries declared in Nix; everything else remains under the FreeCAD Addon Manager or via other means.
 
-#### Options
+#### FreeCAD options
 
 {{#include ../../../generated/purpose-diy-freecad-options.md}}
 
 #### Addon isolation
 
-Declared addons are not placed in the standard path,
-Instead they are passed to via `--module-path`, which FreeCAD loads as additional module roots.
+Declared addons are not placed in the standard `Mod` directory.
+Their store paths reach FreeCAD through `--module-path` instead,
+which FreeCAD loads as additional module roots.
 The Addon Manager only scans the standard `Mod` directory and its installation manifest, so declared addons do not receive update checks, repairs, or uninstall actions from it.
 
 `mode = "link"` passes the Nix store path directly.
