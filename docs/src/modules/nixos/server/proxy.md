@@ -103,6 +103,12 @@ When enabled, requests must include a valid `Req-API-Key` header matching a secu
 Bypass paths are supported per vhost.
 Mutual exclusivity with Kanidm on the same vhost is enforced by the existing `consumesExtraConfig` assertion.
 
+### ACME Certificates
+
+Each virtual host with `useAcmeCerts` gets an ACME certificate keyed by its bare `baseUrl`.
+Aliases declared on the virtual host are added to that certificate's SAN list.
+Certificate entries from `config.nix` are keyed by the ACME host rather than the ported Caddy vhost name.
+
 ### Migrated Extensions
 
 | Extension | Priority | Purpose |

@@ -20,7 +20,7 @@ so the repository can test endpoint shape, proxy integration, and service behavi
 - **All-in-one topology**: the evaluation enables the SeaweedFS master, volume, filer, S3 endpoint, admin UI, and worker components on the coordinator host.
 - **Proxy surface**: endpoints are exposed through the existing `server.proxy.virtualHosts` integration instead of host-local Caddy configuration.
   Current surface includes the master UI, filer, S3-compatible, volume, and admin endpoints under the `seaweedfs.${data.site.domain}` subtree.
-  The master is served on `master.seaweedfs.${data.site.domain}` with `seaweedfs.${data.site.domain}` kept as an alias.
+  The master is served on `master.seaweedfs.${data.site.domain}`.
   Client-facing TLS terminates at Caddy; gRPC-backed component endpoints additionally get the backend transport settings required for SeaweedFS communication.
 - **Master HTTP API stays on loopback**: the master HTTP server is enabled because the admin UI reads volume
   `PublicUrl` from the master's `/dir/status`.
@@ -132,7 +132,6 @@ The root and intermediate private keys are kept offline.
 The CA hierarchy, key custody, issuance, and rotation are documented in [Internal mTLS CA](../../../../security/internal_mtls_ca.md).
 Component SANs must match the Caddy `tls_server_name` values: `master.seaweedfs.${data.site.domain}` for the master,
 and `<service>.seaweedfs.${data.site.domain}` for volume, filer, and admin.
-The master leaf also carries `seaweedfs.${data.site.domain}`, which stays a vhost alias for the pre-rename hostname.
 `data.site.domain` is the configured proxy domain.
 
 ### Provisioning certificates
@@ -147,7 +146,6 @@ It writes the `CA` bundle (root plus intermediate) and one `<SERVICE>_CRT`/`<SER
 each chain ordered leaf first then intermediate, and encrypts all of them as binary SOPS files.
 Components default to master, volume, filer, admin, client, and worker.
 Pass component names to limit a run and `--force` to rotate them, so `--force master` reissues only the master leaf.
-That is the rotation that adds the `master.seaweedfs.${data.site.domain}` SAN.
 A leaf rotation never rewrites `CA`; it changes only when `--force-ca` is passed.
 Use `--dry-run` to print the planned SAN sets without writing anything.
 

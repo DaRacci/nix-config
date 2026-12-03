@@ -93,7 +93,6 @@ let
         service = "master";
         port = cfg.master.port;
         grpcPort = cfg.master.grpcPort;
-        aliases = [ "seaweedfs" ];
         kanidm = {
           context = "seaweedfs";
           protectedPaths = [ "/*" ];

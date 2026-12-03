@@ -109,18 +109,13 @@ def proxy-domain [] {
 }
 
 # Server names each component answers to, matching the proxy virtual hosts.
-#
-# The master keeps the pre-rename hostname because clients still dial `seaweedfs.<domain>`.
 def service-sans [domain: string] {
   let local = [
     "DNS:localhost"
     "IP:127.0.0.1"
   ]
   {
-    master: ([
-      $"DNS:seaweedfs.($domain)"
-      $"DNS:master.seaweedfs.($domain)"
-    ] ++ $local)
+    master: ([ $"DNS:master.seaweedfs.($domain)" ] ++ $local)
     volume: ([ $"DNS:volume.seaweedfs.($domain)" ] ++ $local)
     filer: ([ $"DNS:filer.seaweedfs.($domain)" ] ++ $local)
     admin: ([ $"DNS:admin.seaweedfs.($domain)" ] ++ $local)

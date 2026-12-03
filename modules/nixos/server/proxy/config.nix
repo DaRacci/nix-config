@@ -1,6 +1,5 @@
 {
   isThisIOPrimaryHost,
-  collectAllAttrs,
   collectAllAttrsFunc,
   proxyLib,
   ...
@@ -12,14 +11,31 @@
   ...
 }:
 let
+  inherit (builtins)
+    concatStringsSep
+    concatLists
+    listToAttrs
+    attrValues
+    attrNames
+    length
+    filter
+    elem
+    head
+    any
+    ;
   inherit (lib)
+    lists
     flatten
     hasSuffix
+    hasInfix
     mapAttrs'
     mkIf
     mkMerge
     nameValuePair
     unique
+    filterAttrs
+    replaceStrings
+    mapAttrsToList
     ;
 
   cfg = config.server.proxy;
@@ -32,51 +48,44 @@ let
     getGlobalConfigFromExtensions
     ;
 
-  noAcmeCertsDomains =
-    collectAllAttrs "server.proxy.virtualHosts"
-    |> builtins.attrValues
-    |> builtins.filter (vh: !vh.useAcmeCerts)
-    |> map (vh: [ vh.baseUrl ] ++ vh.aliases)
-    |> flatten;
-
   emptyAllowGroupsHosts =
     collectKanidmVirtualHosts
-    |> lib.filterAttrs (name: vh: (resolveKanidmContext name vh).allowGroups == [ ]);
+    |> filterAttrs (name: vh: (resolveKanidmContext name vh).allowGroups == [ ]);
 
-  allExtensionNames = builtins.attrNames config.server.proxy.extensions;
+  allExtensionNames = attrNames config.server.proxy.extensions;
 
   enabledExtensions =
-    lib.mapAttrsToList (_name: extVal: extVal // { inherit _name; }) config.server.proxy.extensions
-    |> builtins.filter (ext: ext.enable);
+    mapAttrsToList (_name: extVal: extVal // { inherit _name; }) config.server.proxy.extensions
+    |> filter (ext: ext.enable);
 
-  invalidExtensionRefs = builtins.concatLists (
-    builtins.attrValues config.server.proxy.virtualHosts
-    |> builtins.filter (vh: vh.extensions != null)
-    |> map (vh: builtins.filter (extName: !builtins.elem extName allExtensionNames) vh.extensions)
+  invalidExtensionRefs = concatLists (
+    attrValues config.server.proxy.virtualHosts
+    |> filter (vh: vh.extensions != null)
+    |> map (vh: filter (extName: !elem extName allExtensionNames) vh.extensions)
   );
 
-  vhostsWithMultipleConsumers = builtins.filter (
-    vh:
-    let
-      exts =
-        if vh.extensions == null then
-          enabledExtensions
-        else
-          builtins.filter (ext: builtins.elem ext._name vh.extensions) enabledExtensions;
-      consumers = builtins.filter (ext: ext.consumesExtraConfig) exts;
-    in
-    builtins.length consumers > 1
-  ) (builtins.attrValues config.server.proxy.virtualHosts);
-
-  vhostsWithKanidmMissingExt =
-    builtins.attrValues config.server.proxy.virtualHosts
-    |> builtins.filter (
-      vh: vh.kanidm != null && vh.extensions != null && !builtins.elem "kanidm" vh.extensions
+  vhostsWithMultipleConsumers =
+    attrValues config.server.proxy.virtualHosts
+    |> filter (
+      vh:
+      let
+        exts =
+          if vh.extensions == null then
+            enabledExtensions
+          else
+            filter (ext: elem ext._name vh.extensions) enabledExtensions;
+        consumers = filter (ext: ext.consumesExtraConfig) exts;
+      in
+      length consumers > 1
     );
 
+  vhostsWithKanidmMissingExt =
+    attrValues config.server.proxy.virtualHosts
+    |> filter (vh: vh.kanidm != null && vh.extensions != null && !elem "kanidm" vh.extensions);
+
   vhostsWithKanidmExtDisabled =
-    builtins.attrValues config.server.proxy.virtualHosts
-    |> builtins.filter (vh: vh.kanidm != null && !config.server.proxy.extensions.kanidm.enable);
+    attrValues config.server.proxy.virtualHosts
+    |> filter (vh: vh.kanidm != null && !config.server.proxy.extensions.kanidm.enable);
 in
 {
   config = mkMerge [
@@ -84,28 +93,28 @@ in
       assertions = [
         {
           assertion = emptyAllowGroupsHosts == { };
-          message = "server.proxy.virtualHosts: kanidm.allowGroups cannot be empty for: ${builtins.concatStringsSep ", " (builtins.attrNames emptyAllowGroupsHosts)}";
+          message = "server.proxy.virtualHosts: kanidm.allowGroups cannot be empty for: ${concatStringsSep ", " (attrNames emptyAllowGroupsHosts)}";
         }
         {
           assertion = invalidExtensionRefs == [ ];
-          message = "server.proxy.virtualHosts: extension whitelist references nonexistent extensions: ${builtins.concatStringsSep ", " (lib.unique invalidExtensionRefs)}";
+          message = "server.proxy.virtualHosts: extension whitelist references nonexistent extensions: ${concatStringsSep ", " (unique invalidExtensionRefs)}";
         }
         {
           assertion = vhostsWithMultipleConsumers == [ ];
           message = "server.proxy.virtualHosts: vhosts have multiple extensions with consumesExtraConfig=true: ${
-            builtins.concatStringsSep ", " (map (vh: vh._name) vhostsWithMultipleConsumers)
+            concatStringsSep ", " (map (vh: vh._name) vhostsWithMultipleConsumers)
           }";
         }
         {
           assertion = vhostsWithKanidmMissingExt == [ ];
           message = "server.proxy.virtualHosts: vhost has kanidm enabled but extensions doesn't include kanidm: ${
-            builtins.concatStringsSep ", " (map (vh: vh._name) vhostsWithKanidmMissingExt)
+            concatStringsSep ", " (map (vh: vh._name) vhostsWithKanidmMissingExt)
           }";
         }
         {
           assertion = vhostsWithKanidmExtDisabled == [ ];
           message = "server.proxy.virtualHosts: vhost has kanidm enabled but the kanidm extension is disabled: ${
-            builtins.concatStringsSep ", " (map (vh: vh._name) vhostsWithKanidmExtDisabled)
+            concatStringsSep ", " (map (vh: vh._name) vhostsWithKanidmExtDisabled)
           }";
         }
       ];
@@ -114,7 +123,7 @@ in
     (mkIf (!isThisIOPrimaryHost) {
       server.network.openPortsForSubnet.tcp =
         cfg.virtualHosts
-        |> builtins.attrValues
+        |> attrValues
         |> map (vh: vh.ports)
         |> flatten
         |> unique;
@@ -131,10 +140,10 @@ in
             let
               additionalPortAliases =
                 vh.listenPorts
-                |> lib.lists.drop 1
+                |> lists.drop 1
                 |> map (port: map (listenDomain: "${listenDomain}:${toString port}") ([ vh.baseUrl ] ++ vh.aliases))
                 |> flatten;
-              hostName = "${vh.baseUrl}:${toString (builtins.head vh.listenPorts)}";
+              hostName = "${vh.baseUrl}:${toString (head vh.listenPorts)}";
             in
             nameValuePair hostName {
               inherit hostName;
@@ -142,7 +151,7 @@ in
               serverAliases = vh.aliases ++ additionalPortAliases;
               logFormat = ''
                 output file ${config.services.caddy.logDir}/access-${
-                  lib.replaceStrings [ "/" " " ] [ "_" "_" ] hostName
+                  replaceStrings [ "/" " " ] [ "_" "_" ] hostName
                 }.log {
                   mode 0640 # Group access for alloy to read logs.
                 }
@@ -159,10 +168,8 @@ in
                     output = ext.config name vhWithResolvedExtra hostCfg;
                     consumes = ext.consumesExtraConfig;
                   }) exts;
-                  extOutputsStr = builtins.concatStringsSep "\n" (
-                    map (r: r.output) (builtins.filter (r: r.output != "") extResults)
-                  );
-                  anyConsumerWithOutput = builtins.any (r: r.consumes && r.output != "") extResults;
+                  extOutputsStr = concatStringsSep "\n" (map (r: r.output) (filter (r: r.output != "") extResults));
+                  anyConsumerWithOutput = any (r: r.consumes && r.output != "") extResults;
                 in
                 ''
                   import default
@@ -176,14 +183,15 @@ in
 
       security.acme.certs =
         config.services.caddy.virtualHosts
-        |> lib.filterAttrs (
-          name: _: hasSuffix ".${self.data.site.domain}" name && !builtins.elem name noAcmeCertsDomains
-        )
-        |> lib.mapAttrs (
-          _name: vh: {
-            extraDomainNames = vh.serverAliases;
+        |> attrValues
+        |> filter (vh: vh.useACMEHost != null && hasSuffix ".${self.data.site.domain}" vh.useACMEHost)
+        |> map (
+          vh:
+          nameValuePair vh.useACMEHost {
+            extraDomainNames = filter (name: !(hasInfix ":" name)) vh.serverAliases;
           }
-        );
+        )
+        |> listToAttrs;
 
     })
   ];
