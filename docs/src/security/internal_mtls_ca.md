@@ -32,7 +32,7 @@ Keep the used domain aligned with `data.site.domain`.
 
 | Consumer | Intermediate | Leaf profile | Trust store file |
 | ------------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| SeaweedFS gRPC and Caddy proxy | `SeaweedFS Intermediate CA` | `serverAuth` + `clientAuth`, SANs for `seaweedfs.${data.site.domain}` and `<service>.seaweedfs.${data.site.domain}` | `hosts/server/nixio/seaweedfs-tls/CA` |
+| SeaweedFS gRPC and Caddy proxy | `SeaweedFS Intermediate CA` | `serverAuth` + `clientAuth`, SANs for `<service>.seaweedfs.${data.site.domain}` | `hosts/server/nixio/seaweedfs-tls/CA` |
 | Alloy dynamic capture API | `Alloy Dynamic Capture Intermediate CA` | `serverAuth`, SANs for `<host>`, `<host>.localdomain`, `<host>.${data.site.domain}`, `127.0.0.1` | `hosts/server/<host>/alloy/CA_CERT` |
 | Alloy capture relay client | `Alloy Dynamic Capture Intermediate CA` | `clientAuth`, CN `alloy-capture-relay` | `hosts/server/nixmon/alloy/CA_CERT` |
 | DB Guardian server | `DB Guardian Intermediate CA` | `serverAuth`, SANs for `<host>` and `<host>.localdomain` | `hosts/server/<host>/db-guardian-tls/CA_CERT` |
@@ -87,8 +87,7 @@ DB Guardian leaves are issued by `provision-db-guardian-certs`, which reads the 
 See [DB Guardian](../components/db_guardian.md#provisioning-certificates) for the helper and the following procedure for the certificate profiles it implements.
 
 SeaweedFS leaves are issued by `provision-seaweedfs-certs`, which reads the SeaweedFS intermediate from the vault.
-See [SeaweedFS](../modules/nixos/server/storage/seaweedfs.md#provisioning-certificates) for the profiles it implements,
-including the master hostname alias.
+See [SeaweedFS](../modules/nixos/server/storage/seaweedfs.md#provisioning-certificates) for the profiles it implements.
 
 Create the root once:
 
