@@ -121,7 +121,7 @@ in
     }
 
     (mkIf (!isThisIOPrimaryHost) {
-      server.network.openPortsForSubnet.tcp =
+      server.network.openPortsForSources.${config.server.ioPrimaryHost}.tcp =
         cfg.virtualHosts
         |> attrValues
         |> map (vh: vh.ports)
