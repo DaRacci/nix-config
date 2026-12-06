@@ -87,11 +87,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1795839303,
-        "narHash": "sha256-UAdmCZsTCiNLc4k7y856tF6SdcqyjCxkrzdVCnwqbY8=",
+        "lastModified": 1796534512,
+        "narHash": "sha256-fB4lgjRGHeyCV1L9SPVmiwBFeXfJnEr0RZT7min9TaI=",
         "owner": "DaRacci",
         "repo": "hermes-agent",
-        "rev": "1b483a97c8a41d58ce61ebffbc2fb7322fa48e56",
+        "rev": "d98a8c6683e5987dd29c78888238bec6bfcdf332",
         "type": "github"
       },
       "original": {
