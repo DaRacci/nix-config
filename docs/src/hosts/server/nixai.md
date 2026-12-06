@@ -51,6 +51,10 @@ It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and
 ## Operational Notes / Assumptions
 
 - llama-swap relies on the AMD iGPU through Vulkan; ROCm on the iGPU is unreliable.
+- llama-swap's build-time config validation is disabled (`validateConfigFile = false` in `backend.nix`).
+  Upstream's validator runs `llama-swap -validate` in the build sandbox, where the configured
+  store path (`/var/lib/llama-swap`) does not exist, so the system cannot build. The service still
+  parses the same configuration at startup and fails fast on a bad one.
 - The agent dashboard, Mnemosyne, and the voice/whisper endpoints are exposed through the IO Coordinator reverse proxy.
 - The agent's SSH port is opened to the subnet for administration.
 - The gateway control directory (`/var/lib/hermes/.hermes`) is narrowed to `0750` by an appended `systemd.tmpfiles` rule

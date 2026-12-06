@@ -105,7 +105,12 @@ in
   services.llama-swap = {
     enable = true;
     listenAddress = "0.0.0.0";
-    validateConfigFile = true;
+    # Upstream validates the config at build time by running `llama-swap -validate`
+    # inside the build sandbox, where `store.path` (/var/lib/llama-swap) does not
+    # exist, so the derivation fails with "store.path: directory ... is not
+    # writable". The service parses the same config at startup and fails fast, so
+    # build-time validation buys nothing here.
+    validateConfigFile = false;
 
     settings = {
       healthCheckTimeout = 900;
