@@ -68,9 +68,13 @@ let
     "${builtins.substring 0 4 hash}:${builtins.substring 4 4 hash}:${builtins.substring 8 4 hash}:${builtins.substring 12 4 hash}";
 
   clusterHosts = (lib.builders.getHostsByType self).server;
+
+  # Proxmox SDN limits IDs to 2-8 alphanumeric characters starting with a letter.
+  validSdnId = id: builtins.match "[A-Za-z][A-Za-z0-9]{1,7}" id != null;
+
   cluster = rec {
     vlan = 42;
-    zone = "clusterzone";
+    zone = "cluster";
     vnet = "cluster";
     interface = "eth1";
     domain = "cluster";
@@ -146,10 +150,12 @@ in
         message = "cluster VLAN must be between 1 and 4094";
       }
       {
-        assertion =
-          builtins.match "[A-Za-z][A-Za-z0-9]*" cluster.vnet != null
-          && builtins.stringLength cluster.vnet <= 8;
-        message = "cluster VNet ID must be alphanumeric, start with a letter, and be at most 8 characters";
+        assertion = validSdnId cluster.zone;
+        message = "cluster zone ID must be 2-8 alphanumeric characters starting with a letter";
+      }
+      {
+        assertion = validSdnId cluster.vnet;
+        message = "cluster VNet ID must be 2-8 alphanumeric characters starting with a letter";
       }
       {
         assertion = cluster.hosts != { };
