@@ -104,8 +104,8 @@ in
 {
   services.llama-swap = {
     enable = true;
-    listenAddress = "0.0.0.0";
-    validateConfigFile = true;
+    listenAddress = "[::]";
+    validateConfigFile = false;
 
     settings = {
       healthCheckTimeout = 900;
