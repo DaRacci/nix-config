@@ -13,14 +13,14 @@ This keeps a compromised intermediate from minting certificates for another serv
 
 ```text
 Fleet mTLS Root CA, offline, path length 1, valid for 10 years
-|-- SeaweedFS Intermediate CA, offline, path length 0, valid for 5 years
-|   `-- master, volume, filer, admin, client, worker leaves, valid for 2 years
-|-- Alloy Dynamic Capture Intermediate CA, offline, path length 0, valid for 5 years
-|   |-- per-host capture API server leaves, valid for 2 years
-|   `-- alloy-capture-relay client leaf, valid for 2 years
-`-- DB Guardian Intermediate CA, offline, path length 0, valid for 5 years
-    |-- per-host guardian server leaves, valid for 2 years
-    `-- db-guardian-coordinator client leaf, valid for 2 years
+├── SeaweedFS Intermediate CA, offline, path length 0, valid for 5 years
+│   └── master, volume, filer, admin, client, worker leaves, valid for 2 years
+├── Alloy Dynamic Capture Intermediate CA, offline, path length 0, valid for 5 years
+│   ├── per-host capture API server leaves, valid for 2 years
+│   └── alloy-capture-relay client leaf, valid for 2 years
+└── DB Guardian Intermediate CA, offline, path length 0, valid for 5 years
+    ├── per-host guardian server leaves, valid for 2 years
+    └── db-guardian-coordinator client leaf, valid for 2 years
 ```
 
 The root and intermediates are CAs.

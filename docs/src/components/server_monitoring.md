@@ -242,27 +242,27 @@ Alerts are routed to:
 
 ```text
 modules/nixos/server/monitoring/
-|-- default.nix         # Entry point, imports sub-modules
-|-- options.nix         # All server.monitoring.* options
-|-- collector/
-|   |-- default.nix     # Imports collector sub-modules
-|   |-- prometheus.nix  # Prometheus server + scrape targets
-|   |-- loki.nix        # Loki server + storage config
-|   |-- grafana.nix     # Grafana + Kanidm OAuth2
-|   |-- otlp.nix        # OTLP ingestion
-|   |-- alerting.nix    # Alertmanager + alert rules
-|   `-- dashboards.nix  # Dashboard provisioning
-|-- exporters/
-|   |-- default.nix     # Imports exporter sub-modules
-|   |-- node.nix        # node_exporter
-|   |-- caddy.nix       # Caddy metrics
-|   |-- postgres.nix    # PostgreSQL exporter
-|   |-- redis.nix       # Redis exporter
-|   `-- fail2ban.nix    # fail2ban metrics exporter
-|-- logs/
-|   `-- alloy.nix       # Alloy log shipping
-`-- integrations/
-    `-- proxmox.nix     # PVE exporter for Proxmox API
+├── default.nix              # Entry point, imports sub-modules
+├── options.nix              # All server.monitoring.* options
+├── collector/
+│   ├── default.nix          # Imports collector sub-modules
+│   ├── prometheus.nix       # Prometheus server + scrape targets
+│   ├── loki.nix             # Loki server + storage config
+│   ├── grafana.nix          # Grafana + Kanidm OAuth2
+│   ├── otlp.nix             # OTLP ingestion
+│   ├── alerting.nix         # Alertmanager + alert rules
+│   └── dashboards.nix       # Dashboard provisioning
+├── exporters/
+│   ├── default.nix          # Imports exporter sub-modules
+│   ├── node.nix             # node_exporter
+│   ├── caddy.nix            # Caddy metrics
+│   ├── postgres.nix         # PostgreSQL exporter
+│   ├── redis.nix            # Redis exporter
+│   └── fail2ban.nix         # fail2ban metrics exporter
+├── logs/
+│   └── alloy.nix            # Alloy log shipping
+└── integrations/
+    └── proxmox.nix          # PVE exporter for Proxmox API
 ```
 
 ## Operational Notes / Assumptions

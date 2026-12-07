@@ -28,13 +28,12 @@ The allocation system has three layers:
 
 ### Data Flow
 
-```text
-allocations.nix          flake-module.nix            apply/system.nix
-+--------------+   +----------------------+   +-----------------------+
-| Define opts  |-->| Set values           |-->| Map to NixOS options  |
-| types,       |   | which host has what  |   | per system via        |
-| defaults     |   |                      |   | specialArgs           |
-+--------------+   +----------------------+   +-----------------------+
+```mermaid
+graph LR
+    ALLOC["allocations.nix<br/>Define the options, their types and defaults"]
+    FLAKE["flake-module.nix<br/>Set which host gets which value"]
+    APPLY["apply/system.nix<br/>Map each value onto a NixOS option through specialArgs"]
+    ALLOC --> FLAKE --> APPLY
 ```
 
 When a NixOS configuration is built, it receives the `allocations` attribute set and passes it as a `specialArgs` argument.

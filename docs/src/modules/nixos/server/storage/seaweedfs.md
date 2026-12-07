@@ -117,8 +117,8 @@ SeaweedFS TLS material uses the shared offline `Fleet mTLS Root CA` and a dedica
 
 ```text
 Fleet mTLS Root CA
-`-- SeaweedFS Intermediate CA
-    `-- master, volume, filer, admin, client, worker leaves
+└── SeaweedFS Intermediate CA
+    └── master, volume, filer, admin, client, worker leaves
 ```
 
 `SEAWEEDFS/TLS/CA` is a PEM trust bundle that every component trusts.

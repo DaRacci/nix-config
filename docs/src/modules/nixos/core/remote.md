@@ -71,24 +71,30 @@ The proxy wakes Sunshine and forwards to `127.0.0.1:47989`.
 
 #### Dependency Model
 
-```text
-sunshine-proxy.socket :48989
-    v activates
-sunshine-proxy.service  --bindsTo--->  sunshine.service :47989
+```mermaid
+graph LR
+    SOCKET["sunshine-proxy.socket<br/>:48989"]
+    PROXY["sunshine-proxy.service"]
+    SUNSHINE["sunshine.service<br/>:47989"]
+    SOCKET -->|"activates"| PROXY
+    PROXY -->|"bindsTo"| SUNSHINE
 ```
 
 There is no cycle. The proxy starts Sunshine and `bindsTo` it, so the proxy dies if Sunshine fails. Sunshine uses `StopWhenUnneeded`, so it stops when the proxy exits.
 
 #### Firewall Flow
 
-```text
-External client -> TCP :47989
-    v nftables nat prerouting redirect
-Local port :48989
-    v ct original proto-dst 47989 match, accept in the nftables input chain
-sunshine-proxy.socket
-    v
-sunshine-proxy.service -> sunshine.service :47989
+```mermaid
+graph TD
+    CLIENT["External client<br/>TCP :47989"]
+    LOCAL["Local port :48989"]
+    SOCKET["sunshine-proxy.socket"]
+    PROXY["sunshine-proxy.service"]
+    SUNSHINE["sunshine.service<br/>:47989"]
+    CLIENT -->|"nftables nat prerouting redirect"| LOCAL
+    LOCAL -->|"ct original proto-dst 47989 match, accept in the nftables input chain"| SOCKET
+    SOCKET --> PROXY
+    PROXY --> SUNSHINE
 ```
 
 Redirect covers only inbound network traffic.

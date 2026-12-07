@@ -16,14 +16,14 @@ The module structure is:
 
 ```text
 default.nix           # Top-level importer
-|-- permission.nix  # custom-settings.permission
-|-- slideIn.nix     # custom-settings.slideIn
-|-- input.nix       # settings.config defaults: cursor, binds, input, misc
-|-- workspaces.nix  # custom-settings.workspaces
-|-- lua.nix         # custom-settings.lua
-|   `-- lua/        # Lua source files, with @placeholder@ substitution
-|       `-- opt/    # Conditionally loaded Lua modules
-`-- types.nix       # Shared type definitions
+├── permission.nix    # custom-settings.permission
+├── slideIn.nix       # custom-settings.slideIn
+├── input.nix         # settings.config defaults: cursor, binds, input, misc
+├── workspaces.nix    # custom-settings.workspaces
+├── lua.nix           # custom-settings.lua
+│   └── lua/          # Lua source files, with @placeholder@ substitution
+│       └── opt/      # Conditionally loaded Lua modules
+└── types.nix         # Shared type definitions
 ```
 
 ### Options
