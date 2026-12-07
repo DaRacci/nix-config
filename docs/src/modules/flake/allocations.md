@@ -1,40 +1,40 @@
-# Flake Allocations — Cross-Host Cluster Configuration
+# Flake Allocations - Cross-Host Cluster Configuration
 
 ## Purpose
 
 The flake allocations module declares cluster-wide configuration options at the flake level.
 Rather than configuring each NixOS system independently, allocations let you declare concerns like
 which machines have accelerators, which server acts as the IO Coordinator,
-and which servers act as distributed builders — in a single place — and then propagate those values into every host configuration.
+and which servers act as distributed builders, all in a single place, and then propagate those values into every host configuration.
 
 ## Entry Point
 
 - **Main file**: [`modules/flake/allocations.nix`](../../../../modules/flake/allocations.nix)
 - **Supporting files**:
-  - **Supporting file**: [`modules/flake/apply/system.nix`](../../../../modules/flake/apply/system.nix) — maps allocations onto NixOS options per system
-  - **Supporting file**: [`modules/flake/apply/home-manager.nix`](../../../../modules/flake/apply/home-manager.nix) — Home-Manager apply (placeholder)
-  - **Supporting file**: [`flake/nixos/flake-module.nix`](../../../../flake/nixos/flake-module.nix) — sets the actual allocation values
+  - **Supporting file**: [`modules/flake/apply/system.nix`](../../../../modules/flake/apply/system.nix) - maps allocations onto NixOS options per system
+  - **Supporting file**: [`modules/flake/apply/home-manager.nix`](../../../../modules/flake/apply/home-manager.nix) - Home-Manager apply placeholder
+  - **Supporting file**: [`flake/nixos/flake-module.nix`](../../../../flake/nixos/flake-module.nix) - sets the actual allocation values
     and declares the `allocations` flake output
-  - **Supporting file**: [`flake/default.nix`](../../../../flake/default.nix) — routes that output through the `nixos` partition
-  - **Supporting file**: [`lib/builders/default.nix`](../../../../lib/builders/default.nix) — builder that consumes allocations
+  - **Supporting file**: [`flake/default.nix`](../../../../flake/default.nix) - routes that output through the `nixos` partition
+  - **Supporting file**: [`lib/builders/default.nix`](../../../../lib/builders/default.nix) - builder that consumes allocations
 
 ## Architecture / Services / Scope
 
 The allocation system has three layers:
 
-1. **Option Definitions** (`modules/flake/allocations.nix`) — declares the available allocation options.
-1. **Configuration** (`flake/nixos/flake-module.nix`) — sets the actual values for those options.
-1. **Apply Modules** (`modules/flake/apply/`) — propagate allocation values into each NixOS or Home-Manager configuration via `specialArgs`.
+1. **Option Definitions** in `modules/flake/allocations.nix` declare the available allocation options.
+1. **Configuration** in `flake/nixos/flake-module.nix` sets the actual values for those options.
+1. **Apply Modules** in `modules/flake/apply/` propagate allocation values into each NixOS or Home-Manager configuration via `specialArgs`.
 
 ### Data Flow
 
 ```text
 allocations.nix          flake-module.nix            apply/system.nix
-┌──────────────┐   ┌──────────────────────┐   ┌───────────────────────┐
-│ Define opts  │──▶│ Set values           │──▶│ Map to NixOS options  │
-│ (types,      │   │ (which host has what)│   │ per system via        │
-│  defaults)   │   │                      │   │ specialArgs           │
-└──────────────┘   └──────────────────────┘   └───────────────────────┘
++--------------+   +----------------------+   +-----------------------+
+| Define opts  |-->| Set values           |-->| Map to NixOS options  |
+| types,       |   | which host has what  |   | per system via        |
+| defaults     |   |                      |   | specialArgs           |
++--------------+   +----------------------+   +-----------------------+
 ```
 
 When a NixOS configuration is built, it receives the `allocations` attribute set and passes it as a `specialArgs` argument.
@@ -46,7 +46,7 @@ The apply module then conditionally maps those allocations to NixOS module optio
 
 #### `allocations.accelerators`
 
-Maps hostnames to their available hardware accelerators (`cuda`, `rocm`).
+Maps hostnames to their available hardware accelerators `cuda` and `rocm`.
 Used by the builder system to configure `nixpkgs` with the correct `cudaSupport` / `rocmSupport` flags per host.
 Hosts not listed default to no accelerators.
 The builder reads `allocations.accelerators.${hostname}` and sets the corresponding nixpkgs config flags.
@@ -63,11 +63,11 @@ Monitoring Coordinator, Database Coordinator, Storage Coordinator, Identity Coor
 The type of each is constrained to an enum of server hostnames, automatically derived from `hostTypes.server`.
 Values flow through `apply/system.nix` into the corresponding `server.*` option on each server configuration:
 
-- `allocations.server.ioPrimaryCoordinator` → `server.ioPrimaryHost` (IO Coordinator)
-- `allocations.server.monitoringPrimaryHost` → `server.monitoringPrimaryHost` (Monitoring Coordinator)
-- `allocations.server.databasePrimaryHost` → `server.databasePrimaryHost` (Database Coordinator)
-- `allocations.server.storagePrimaryHost` → `server.storagePrimaryHost` (Storage Coordinator)
-- `allocations.server.authPrimaryHost` → `server.authPrimaryHost` (Identity Coordinator)
+- `allocations.server.ioPrimaryCoordinator` -> `server.ioPrimaryHost`, the IO Coordinator
+- `allocations.server.monitoringPrimaryHost` -> `server.monitoringPrimaryHost`, the Monitoring Coordinator
+- `allocations.server.databasePrimaryHost` -> `server.databasePrimaryHost`, the Database Coordinator
+- `allocations.server.storagePrimaryHost` -> `server.storagePrimaryHost`, the Storage Coordinator
+- `allocations.server.authPrimaryHost` -> `server.authPrimaryHost`, the Identity Coordinator
 
 #### `allocations.server.distributedBuilders`
 
@@ -83,7 +83,7 @@ It receives `allocations` and `deviceType` via `specialArgs` and maps the server
 It uses `optionalAttrs` to only apply server-specific options when `deviceType == "server"`, preventing errors on non-server systems.
 
 `apply/home-manager.nix` is imported by the Home-Manager builder.
-It is currently a no-op — a placeholder for future home-manager-level allocations.
+It is currently a no-op, a placeholder for future home-manager-level allocations.
 
 ### Flake Output
 

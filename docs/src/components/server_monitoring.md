@@ -1,14 +1,14 @@
-# Server Cluster Monitoring — Observability Stack
+# Server Cluster Monitoring - Observability Stack
 
 ## Purpose
 
-The monitoring module provides a comprehensive observability stack for the server cluster using Prometheus (metrics),
-Loki (logs), Grafana (visualisation), and Grafana Alloy for authenticated OTLP ingestion.
+The monitoring module provides a comprehensive observability stack for the server cluster using Prometheus for metrics,
+Loki for logs, Grafana for visualisation, and Grafana Alloy for authenticated OTLP ingestion.
 All components are configured as reusable NixOS modules with automatic cross-host discovery.
 
 The system consists of three layers:
 
-- **Exporters** (run on all servers)
+- **Exporters**, which run on all servers
 
   - `node_exporter` with an explicit, minimal collector profile for system-level metrics
   - NixOS build metadata exported through the `node_exporter` textfile collector
@@ -20,14 +20,14 @@ The system consists of three layers:
     - Redis exporter available on the Database Coordinator
     - Proxmox exporter available on the Monitoring Coordinator
 
-- **Collectors** (run on the Monitoring Coordinator)
+- **Collectors**, which run on the Monitoring Coordinator
 
   - Prometheus for metrics aggregation
   - Loki for log aggregation with 90-day retention
   - Alertmanager for alert routing and notifications
   - OTLP/HTTP ingestion on `otlp.${data.site.domain}` with bearer-token authentication
 
-- **Visualisation** (runs on the Monitoring Coordinator)
+- **Visualisation**, which runs on the Monitoring Coordinator
 
   - Grafana with provisioned datasources and dashboards
 
@@ -108,7 +108,7 @@ cat /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 48
 ```
 
 The `MONITORING/GRAFANA/OAUTH_SECRET` must match the value in `hosts/server/<Application Server>/secrets.yaml`
-under `KANIDM/OAUTH2/GRAFANA_SECRET` (the Kanidm provisioning side).
+under `KANIDM/OAUTH2/GRAFANA_SECRET` on the Kanidm provisioning side.
 
 ### mTLS CA scope
 
@@ -235,34 +235,34 @@ The following alerts are configured by default:
 
 Alerts are routed to:
 
-- **Home Assistant**: All critical and warning alerts via webhook (requires `collector.alerting.homeAssistant.enable = true`)
-- **Nextcloud Talk**: Critical alerts only via webhook (requires `collector.alerting.nextcloudTalk.enable = true`)
+- **Home Assistant**: All critical and warning alerts via webhook. Requires `collector.alerting.homeAssistant.enable = true`.
+- **Nextcloud Talk**: Critical alerts only via webhook. Requires `collector.alerting.nextcloudTalk.enable = true`.
 
 ### Module Structure
 
 ```text
 modules/nixos/server/monitoring/
-├── default.nix              # Entry point, imports sub-modules
-├── options.nix              # All server.monitoring.* options
-├── collector/
-│   ├── default.nix          # Imports collector sub-modules
-│   ├── prometheus.nix       # Prometheus server + scrape targets
-│   ├── loki.nix             # Loki server + storage config
-│   ├── grafana.nix          # Grafana + Kanidm OAuth2
-│   ├── otlp.nix             # OTLP ingestion
-│   ├── alerting.nix         # Alertmanager + alert rules
-│   └── dashboards.nix       # Dashboard provisioning
-├── exporters/
-│   ├── default.nix          # Imports exporter sub-modules
-│   ├── node.nix             # node_exporter
-│   ├── caddy.nix            # Caddy metrics
-│   ├── postgres.nix         # PostgreSQL exporter
-│   ├── redis.nix            # Redis exporter
-│   └── fail2ban.nix         # fail2ban metrics exporter
-├── logs/
-│   └── alloy.nix            # Alloy log shipping
-└── integrations/
-    └── proxmox.nix          # PVE exporter for Proxmox API
+|-- default.nix         # Entry point, imports sub-modules
+|-- options.nix         # All server.monitoring.* options
+|-- collector/
+|   |-- default.nix     # Imports collector sub-modules
+|   |-- prometheus.nix  # Prometheus server + scrape targets
+|   |-- loki.nix        # Loki server + storage config
+|   |-- grafana.nix     # Grafana + Kanidm OAuth2
+|   |-- otlp.nix        # OTLP ingestion
+|   |-- alerting.nix    # Alertmanager + alert rules
+|   `-- dashboards.nix  # Dashboard provisioning
+|-- exporters/
+|   |-- default.nix     # Imports exporter sub-modules
+|   |-- node.nix        # node_exporter
+|   |-- caddy.nix       # Caddy metrics
+|   |-- postgres.nix    # PostgreSQL exporter
+|   |-- redis.nix       # Redis exporter
+|   `-- fail2ban.nix    # fail2ban metrics exporter
+|-- logs/
+|   `-- alloy.nix       # Alloy log shipping
+`-- integrations/
+    `-- proxmox.nix     # PVE exporter for Proxmox API
 ```
 
 ## Operational Notes / Assumptions
@@ -271,7 +271,7 @@ modules/nixos/server/monitoring/
 
 ### Checking Service Status
 
-On the monitoring host (Monitoring Coordinator):
+On the Monitoring Coordinator host:
 
 ```sh
 systemctl status prometheus.service
@@ -319,7 +319,7 @@ Alloy drops journal lines from the units listed in `server.monitoring.logs.dropU
 The default list targets high-volume application units.
 Lines whose detected level is `debug` or `trace` are also _dropped_.
 
-Alloy also rate-limits low-value levels (`info`, `debug`, `trace`) with a hard cap (`server.monitoring.logs.rateLimit`).
+Alloy also rate-limits the low-value levels `info`, `debug` and `trace` with a hard cap set by `server.monitoring.logs.rateLimit`.
 This protects the central Loki path when one host gets noisy.
 
 Caddy access logs are a separate `loki.source.file` pipeline and are not affected by these journal filters, so successful requests remain available.
@@ -366,7 +366,7 @@ and consumed by `modules/nixos/server/monitoring/logs/alloy.nix`:
 - `alloy-capture-<host>-enable`
 - `alloy-capture-<host>-disable`
 
-You can manually trigger expanded capture from Grafana UI by opening **Alerting → Contact points** and clicking **Test** on the desired contact point.
+You can manually trigger expanded capture from Grafana UI by opening **Alerting -> Contact points** and clicking **Test** on the desired contact point.
 The relay then calls the host mTLS API and applies the configured TTL.
 
 Check Alloy is shipping logs:

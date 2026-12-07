@@ -1,4 +1,4 @@
-# SOPS — Shared SOPS and age decryption defaults
+# SOPS - Shared SOPS and age decryption defaults
 
 ## Purpose
 
@@ -13,7 +13,7 @@ and teach age to use the host's provisioned SSH keys.
 
 When enabled, module:
 
-- imports `sops-nix` (skipped when function argument `importExternals = false`),
+- imports `sops-nix`, skipped when the function argument `importExternals = false`,
 - sets `sops.defaultSopsFile` to `core.sops.hostSecretsFile`,
 - builds `sops.age.sshKeyPaths` from `core.openssh.hostPrivateKeyPath` first,
   then appends configured ed25519 OpenSSH host keys without duplicating the canonical path.

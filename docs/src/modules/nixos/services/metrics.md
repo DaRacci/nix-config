@@ -1,4 +1,4 @@
-# Metrics & Hacompanion — Metrics Collection & Home Assistant Integration
+# Metrics & Hacompanion - Metrics Collection & Home Assistant Integration
 
 ## Purpose
 
@@ -19,16 +19,16 @@ Their CPU, memory, load, and uptime metrics come from Prometheus, and their NixO
 
 ## Architecture / Services / Scope
 
-- **Hacompanion** — Home Assistant companion daemon that publishes system sensors (CPU, memory, storage, uptime, and more) to Home Assistant.
+- **Hacompanion** - Home Assistant companion daemon that publishes system sensors such as CPU, memory, storage and uptime to Home Assistant.
   It uses a generated TOML configuration file and loads the Home Assistant API token from `sops.secrets.HACOMPANION_ENV`.
-- **`upgradeStatus`** — reports NixOS upgrade state (idle / running / failed / dirty).
+- **`upgradeStatus`** - reports the NixOS upgrade state as idle, running, failed or dirty.
   When `upgradeStatus.uptimeKuma.enable` is set, it also sends heartbeat notifications to Uptime Kuma on successful upgrades.
   The Home Assistant upgrade-status sensor is only available when `hacompanion` is enabled.
 
 ## Secrets
 
-- `HACOMPANION_ENV` — Home Assistant API token, declared in `hosts/secrets.yaml` and consumed via `EnvironmentFile`.
-- `UPGRADE_STATUS_ID` — Uptime Kuma push monitor ID (host-level `secrets.yaml`), required when `upgradeStatus.uptimeKuma.enable` is set.
+- `HACOMPANION_ENV` - Home Assistant API token, declared in `hosts/secrets.yaml` and consumed via `EnvironmentFile`.
+- `UPGRADE_STATUS_ID` - Uptime Kuma push monitor ID from the host-level `secrets.yaml`, required when `upgradeStatus.uptimeKuma.enable` is set.
 
 ## Operational Notes / Assumptions
 

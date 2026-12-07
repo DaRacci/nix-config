@@ -1,8 +1,8 @@
-# Huntress — Managed EDR
+# Huntress - Managed EDR
 
 ## Purpose
 
-Managed EDR (Endpoint Detection and Response) platform that protects systems by detecting malicious footholds used by attackers.
+Managed Endpoint Detection and Response platform that protects systems by detecting malicious footholds used by attackers.
 
 ## Entry Point
 
@@ -21,8 +21,8 @@ a default configuration is written on first start, after which the account and o
 
 ## Secrets
 
-- `accountKeyFile` — Huntress account key, loaded into the service via systemd `LoadCredential`.
-- `organisationKeyFile` — Huntress organisation key, loaded into the service via systemd `LoadCredential`.
+- `accountKeyFile` - Huntress account key, loaded into the service via systemd `LoadCredential`.
+- `organisationKeyFile` - Huntress organisation key, loaded into the service via systemd `LoadCredential`.
 
 ## Operational Notes / Assumptions
 

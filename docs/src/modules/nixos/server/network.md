@@ -1,4 +1,4 @@
-# Server Network — Centralised Subnets and Firewall
+# Server Network - Centralised Subnets and Firewall
 
 ## Purpose
 

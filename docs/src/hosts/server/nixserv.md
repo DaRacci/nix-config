@@ -1,4 +1,4 @@
-# NixServ — Nix Build Server
+# NixServ - Nix Build Server
 
 ## Purpose
 
@@ -21,7 +21,7 @@ It runs Attic backed by PostgreSQL and S3 storage, and acts as a remote build da
 ### Distributed Builds
 
 As a `distributedBuilders` host, `nixserv` exposes the `builder` user over SSH.
-Other hosts configure `nix.distributedBuilds` and connect to it as a remote build machine (`ssh-ng`) to offload Nix builds.
+Other hosts configure `nix.distributedBuilds` and connect to it as a remote build machine over `ssh-ng` to offload Nix builds.
 
 ## Secrets
 
@@ -39,6 +39,6 @@ Other hosts configure `nix.distributedBuilds` and connect to it as a remote buil
 
 ## References
 
-- [Attic](https://docs.attic.rs) — Nix binary cache server
+- [Attic](https://docs.attic.rs) - Nix binary cache server
 - [Distributed Builds](../../modules/nixos/server/distributed_builds.md)
 - [IO Coordinator](../../hosts/server/nixio.md)

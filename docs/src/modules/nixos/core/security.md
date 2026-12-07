@@ -1,4 +1,4 @@
-# Security — Shared host security defaults
+# Security - Shared host security defaults
 
 ## Purpose
 

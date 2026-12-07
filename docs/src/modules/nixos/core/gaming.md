@@ -1,4 +1,4 @@
-# Gaming — Gaming, VR, and Steam-focused desktop features
+# Gaming - Gaming, VR, and Steam-focused desktop features
 
 ## Purpose
 
@@ -41,9 +41,9 @@ If `config.jovian.decky-loader.enable` is true, module additionally:
 
 WiVRn is activated on-demand through systemd user socket activation instead of running for the full session.
 
-- `systemd.user.sockets.wivrn` listens on `%t/wivrn/comp_ipc` (UNIX socket, mode `0770`).
+- `systemd.user.sockets.wivrn` listens on the UNIX socket `%t/wivrn/comp_ipc` with mode `0770`.
 - Socket is `WantedBy=default.target`, so it's available throughout the session, but WiVRn itself only starts when a client connects.
-- Service env override: `IPC_EXIT_ON_DISCONNECT=on` — WiVRn exits after client disconnects.
+- Service env override: `IPC_EXIT_ON_DISCONNECT=on` - WiVRn exits after client disconnects.
 - Steam's OpenXR runtime path resolves to the socket; activating a SteamVR/OpenXR game triggers socket activation.
 - Parent dir created with `0750`, socket with `0770`.
 

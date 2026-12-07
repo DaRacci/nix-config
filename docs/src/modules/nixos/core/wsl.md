@@ -1,4 +1,4 @@
-# WSL — Windows Subsystem for Linux integration and fixes
+# WSL - Windows Subsystem for Linux integration and fixes
 
 ## Purpose
 
@@ -10,7 +10,7 @@ Make the NixOS host behave correctly inside WSL: default user, Windows interop, 
 
 ## Architecture / Services / Scope
 
-Base layer (always applied when enabled):
+The base layer always applies when enabled:
 
 - allows passwordless login,
 - installs `wslu`,

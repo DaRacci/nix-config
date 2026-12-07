@@ -8,7 +8,7 @@ This is my interpretation of the perfect nix flake, this powers my desktops, lap
 
 - **Automated Discovery**: Hosts and users are automatically configured from filesystem structure
 - **Automated Persistence**: TempFS with persistable components using [Impermanence] or BTRFS snapshotting
-- **Secret Management**: Encrypted secrets in [NixOS] ([sops-nix]) and [home-manager] ([sops-nix] with [sops])
+- **Secret Management**: Encrypted secrets in [NixOS] and [home-manager] with [sops-nix] and [sops]
 - **Automated Updates**: Flake dependency updates through Github Actions using [Update-flake-lock]
 - **Hardware Acceleration**: Automatic hardware acceleration support detection and configuration
 - **Modular Architecture**: Custom modules and overlays for extensibility
@@ -26,35 +26,35 @@ The repository uses an **automatic discovery system** that scans the filesystem 
 
 ```text
 .
-├─ home              # Root for all user homes (auto-discovered)
-│  ├─── {username}   # User-specific configurations
-│  └─── shared       # Shared home-manager modules
-├─ hosts             # Root for all hosts (auto-discovered by device type)
-│  ├─── shared       # Auto-imported modules for all hosts
-│  │    ├─── global  # Core system configuration (locale, networking, etc.)
-│  │    └─── optional# Optional modules for specific use cases
-│  ├─── desktop      # Desktop NixOS systems
-│  │    ├─── shared  # Auto-imported modules for desktops
-│  │    ├─── {host}  # Individual desktop host configurations
-│  ├─── laptop       # Laptop NixOS Systems
-│  │    ├─── shared  # Auto-imported modules for laptops
-│  │    └─── {host}  # Individual laptop host configurations
-│  └─── server       # Server NixOS Systems
-│       ├─── shared  # Auto-imported modules for servers
-│       └─── {host}  # Individual server host configurations
-├─ lib               # Extensions to nixpkgs lib and custom builders
-│  └─── builders     # System and home-manager configuration builders
-├─ modules           # Custom NixOS and home-manager modules
-├─ overlays          # NixPkgs overlays for package modifications
-├─ pkgs              # Custom packages not in nixpkgs
-└─ docs              # Additional documentation
+|-- home              # Root for all user homes, auto-discovered
+|  |-- {username}     # User-specific configurations
+|  `-- shared         # Shared home-manager modules
+|-- hosts             # Root for all hosts, auto-discovered by device type
+|  |-- shared         # Auto-imported modules for all hosts
+|  |    |-- global    # Core system configuration, including locale and networking
+|  |    `-- optional  # Optional modules for specific use cases
+|  |-- desktop        # Desktop NixOS systems
+|  |    |-- shared    # Auto-imported modules for desktops
+|  |    |-- {host}    # Individual desktop host configurations
+|  |-- laptop         # Laptop NixOS Systems
+|  |    |-- shared    # Auto-imported modules for laptops
+|  |    `-- {host}    # Individual laptop host configurations
+|  `-- server         # Server NixOS Systems
+|       |-- shared    # Auto-imported modules for servers
+|       `-- {host}    # Individual server host configurations
+|-- lib               # Extensions to nixpkgs lib and custom builders
+|  `-- builders       # System and home-manager configuration builders
+|-- modules           # Custom NixOS and home-manager modules
+|-- overlays          # NixPkgs overlays for package modifications
+|-- pkgs              # Custom packages not in nixpkgs
+`-- docs              # Additional documentation
 ```
 
 ### Auto-Discovery Mechanism
 
 The flake automatically discovers:
 
-- **Hosts**: By scanning `hosts/{device-type}/` directories (excluding `shared/`)
+- **Hosts**: By scanning `hosts/{device-type}/` directories except `shared/`
 - **Users**: By scanning `home/` directories and matching with existing hosts
 - **Hardware Acceleration**: Support based on predefined host lists
 

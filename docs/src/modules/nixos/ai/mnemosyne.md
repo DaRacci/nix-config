@@ -1,4 +1,4 @@
-# Mnemosyne — SQLite-Backed Memory Provider
+# Mnemosyne - SQLite-Backed Memory Provider
 
 ## Purpose
 
@@ -38,9 +38,9 @@ graph TB
 
 The module can run three kinds of services, each either natively on the host or inside a Docker container:
 
-- **Sync server** (`mnemosyne sync-serve`) — stdlib HTTP, no extra Python dependencies.
-- **MCP server** (`mnemosyne mcp`) — adds the `mcp` and `anyio` dependencies via the package's optional `mcp` group.
-- **Sync client** — per-profile periodic sync to a remote server, driven by a systemd timer.
+- **Sync server**, started with `mnemosyne sync-serve`: stdlib HTTP with no extra Python dependencies.
+- **MCP server**, started with `mnemosyne mcp`: adds the `mcp` and `anyio` dependencies through the package's optional `mcp` group.
+- **Sync client** - per-profile periodic sync to a remote server, driven by a systemd timer.
 
 ### Options
 
@@ -48,7 +48,7 @@ The module can run three kinds of services, each either natively on the host or 
 
 ## Secrets
 
-- `MNEMOSYNE_SYNC_KEY` — API key for sync server authentication, provided via `apiKeyFile` and loaded into the services through systemd credentials.
+- `MNEMOSYNE_SYNC_KEY` - API key for sync server authentication, provided via `apiKeyFile` and loaded into the services through systemd credentials.
 
 ## Operational Notes / Assumptions
 
@@ -57,7 +57,7 @@ The module can run three kinds of services, each either natively on the host or 
 
 ### Usage Examples
 
-#### Server-only (central sync)
+#### Server-only
 
 ```nix
 {
@@ -68,7 +68,7 @@ The module can run three kinds of services, each either natively on the host or 
 }
 ```
 
-#### Client-only (sync to remote)
+#### Client-only
 
 ```nix
 {
@@ -86,4 +86,4 @@ The module can run three kinds of services, each either natively on the host or 
 ## References
 
 - [AI Modules](overview.md)
-- [AI Agent (Mnemosyne memory)](agents.md)
+- [AI Agent](agents.md)

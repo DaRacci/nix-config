@@ -49,7 +49,7 @@ tmux capture-pane -t mysession -p -S -100
 # Save to file
 tmux capture-pane -t mysession -p > output.txt
 
-# Capture with escape sequences (colors)
+# Capture with escape sequences for colors
 tmux capture-pane -t mysession -p -e
 ```
 

@@ -1,4 +1,4 @@
-# AI Editors & Assistants — AI-Assisted Development Tooling
+# AI Editors & Assistants - AI-Assisted Development Tooling
 
 ## Purpose
 
@@ -16,14 +16,14 @@ and agent tooling for AI-assisted development, centred around OpenCode and share
 When enabled, the module:
 
 - Ensures a shared AI filesystem directory exists at activation time.
-- Adds useful global git ignores (e.g. editor workspace and tool-state directories).
+- Adds useful global git ignores, such as editor workspace and tool-state directories.
 - Configures Zed to expose an `OpenCode` agent server.
 - Enables and configures `programs.opencode` with:
   - plugins
-  - LSP and formatter integrations generated from the enabled language modules (see [Development](development.md))
+  - LSP and formatter integrations generated from the enabled language modules, as described in [Development](development.md)
   - command permissions policy
-  - a local MCP server (e.g. `mcp-nixos` via `uvx`)
-- Writes OpenCode config files (e.g. `~/.config/opencode/oh-my-opencode.json`, `opencode-notifier.json`).
+  - a local MCP server such as `mcp-nixos` via `uvx`
+- Writes OpenCode config files such as `~/.config/opencode/oh-my-opencode.json` and `opencode-notifier.json`.
 - Registers AI skills under `~/.agents/skills/<name>` via `home.file`.
 - Persists OpenCode state directories so they survive reboots on impermanence-based systems.
 

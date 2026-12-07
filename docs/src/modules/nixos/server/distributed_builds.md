@@ -1,4 +1,4 @@
-# Server Distributed Builds — Remote Nix Build Distribution
+# Server Distributed Builds - Remote Nix Build Distribution
 
 ## Purpose
 
@@ -15,7 +15,7 @@ providing a coordinator host and several build machines to distribute the build 
 
 ## Architecture / Services / Scope
 
-- This module coordinates the creation of a system user (`builder`) on the build server and adds the necessary SSH keys to allow other hosts to connect.
+- This module coordinates the creation of the system user `builder` on the build server and adds the necessary SSH keys to allow other hosts to connect.
 - On the hosts using the build server, the module automatically configures `nix.distributedBuilds`,
   sets up the build machines using `nix.buildMachines`, and points outbound SSH authentication at `core.openssh.hostPrivateKeyPath`.
 - The `builder` user is automatically added to `nix.settings.trusted-users` on the build server.

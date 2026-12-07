@@ -13,7 +13,7 @@ and newest generation during NixOS activation, so each upgrade shows a readable 
 
 ## Architecture / Services / Scope
 
-When enabled, the module installs an activation script (`system.activationScripts.report-changes`) that:
+When enabled, the module installs the activation script `system.activationScripts.report-changes`, which does the following:
 
 - locates the previous and newest system profile generations under `/nix/var/nix/profiles`,
 - resolves both links to their store paths, and

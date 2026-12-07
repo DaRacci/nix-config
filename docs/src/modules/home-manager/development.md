@@ -1,4 +1,4 @@
-# Development — Languages, Editors and Version Control
+# Development - Languages, Editors and Version Control
 
 ## Purpose
 
@@ -19,16 +19,16 @@ The same purpose owns version control, so git and Jujutsu share one user identit
 Each language is a module created by `mkLanguage.nix`.
 A module exposes:
 
-- `enable` — toggle support for the language.
-- `treesitterPackages` — grammars, with an automatic `tree-sitter-grammars.tree-sitter-<name>` default.
-- `extraPackages` — tools that are not LSP servers or formatters.
-- `lsp` — LSP server descriptors.
-- `formatters` — formatter descriptors.
-- `editors` — language-level editor metadata such as extension names and language identifiers.
-- `allPackages` — read-only union of every package the language contributes.
+- `enable` - toggle support for the language.
+- `treesitterPackages` - grammars, with an automatic `tree-sitter-grammars.tree-sitter-<name>` default.
+- `extraPackages` - tools that are not LSP servers or formatters.
+- `lsp` - LSP server descriptors.
+- `formatters` - formatter descriptors.
+- `editors` - language-level editor metadata such as extension names and language identifiers.
+- `allPackages` - read-only union of every package the language contributes.
 
 `languages.common` is enabled by default and owns the shared servers and formatters for config formats, markup, shell,
-containers, SQL, and infrastructure files (Markdown, JSON, YAML, TOML, CSS, HTML, XML, Dockerfile, Docker Compose, Bash, Terraform, SQL, and spelling).
+containers, SQL and infrastructure files for Markdown, JSON, YAML, TOML, CSS, HTML, XML, Dockerfile, Docker Compose, Bash, Terraform and spelling.
 
 ### Descriptors
 
@@ -61,7 +61,7 @@ Renderers that support language-server formatting then use that server instead o
 
 This keeps formatting aligned with the server's own project knowledge, such as the crate edition rust-analyzer passes to `rustfmt`.
 A language therefore keeps its external formatter descriptor for editors that cannot format through a server.
-Capability is always declared explicitly; never inferred from a server's presence, because many servers (`pyright`, `marksman`, `autocorrect`) do not format.
+Capability is always declared explicitly; never inferred from a server's presence, because many servers, including `pyright`, `marksman` and `autocorrect`, do not format.
 
 Servers that currently opt in: `rust-analyzer`, `clangd`, `gopls`, `nil`, `taplo`, `yaml-language-server`, and `bash-language-server`.
 Each of these formats with the same engine as the language's external formatter,
@@ -71,22 +71,22 @@ so opting in does not change formatting output, except `bash-language-server`, w
 
 Renderers live beside the editor they serve and flatten descriptors across every enabled language:
 
-- `editors/zed/render.nix` — `lsp` settings, `languages.*.language_servers`, per-language formatters, extensions, and wrapper packages.
-- `editors/helix/render.nix` — `languages.toml` `language-server`, `language`, and formatter entries.
-- `editors/vscode/render.nix` — extension lists and settings grouped by profile.
-- `editors/ai/render.nix` — OpenCode `lsp` and `formatter` sections.
+- `editors/zed/render.nix` - `lsp` settings, `languages.*.language_servers`, per-language formatters, extensions, and wrapper packages.
+- `editors/helix/render.nix` - `languages.toml` `language-server`, `language`, and formatter entries.
+- `editors/vscode/render.nix` - extension lists and settings grouped by profile.
+- `editors/ai/render.nix` - OpenCode `lsp` and `formatter` sections.
 
-The `editors.<name>` field on a descriptor is the escape hatch for editor quirks (custom commands, formatter flags, language identifiers).
+The `editors.<name>` field on a descriptor is the escape hatch for editor quirks such as custom commands, formatter flags and language identifiers.
 Language names are otherwise derived from the canonical id
 via [`languages/names.nix`](../../../../modules/home-manager/purpose/development/languages/names.nix),
 so modules only declare `languages = [ "csharp" ]`, never `"C#"` and `"c-sharp"` separately.
 
 ### Editors
 
-- **Zed** — `purpose.development.editors.zed`.
-- **Helix** — `purpose.development.editors.helix`.
-- **VSCode** — `purpose.development.editors.vscode`.
-- **OpenCode** — `purpose.development.editors.ai`.
+- **Zed** - `purpose.development.editors.zed`.
+- **Helix** - `purpose.development.editors.helix`.
+- **VSCode** - `purpose.development.editors.vscode`.
+- **OpenCode** - `purpose.development.editors.ai`.
 
 ### Version control
 
@@ -97,11 +97,11 @@ so modules only declare `languages = [ "csharp" ]`, never `"C#"` and `"c-sharp"`
 - **`user.email` is required**: it has no default, and evaluation fails while the module is enabled without it.
 - **`user.name`** defaults to the Home-Manager username with the first letter capitalised.
 - **`user.publicKey`** defaults to the contents of `core.profile.identity.publicKey`; when that file is missing the option stays `null` and signing is skipped instead of failing the build.
-- **`primaryVCS`** selects the installed tool set: `jujutsu` (the default) adds `jjui`, `jj-pre-push`, `watchman` and uses `meld` as the diff and merge editor, while `git` adds `gitui`.
+- **`primaryVCS`** selects the installed tool set: `jujutsu`, the default, adds `jjui`, `jj-pre-push`, `watchman` and uses `meld` as the diff and merge editor, while `git` adds `gitui`.
   Both variants install `gh`, `gh-dash` and `delta`.
-- **Signing** — when a key is available, git signs by default with the SSH key and verifies against a generated allowed-signers file;
+- **Signing** - when a key is available, git signs by default with the SSH key and verifies against a generated allowed-signers file;
   Jujutsu signs at push time only, with the same key and the same allowed-signers file, choosing commits with
-  `revsets.git-sign-on-push = "~signed() & mine()"` (your own commits that are not signed yet).
+  `revsets.git-sign-on-push = "~signed() & mine()"`, which selects your own commits that are not signed yet.
 - **`enableJJDescWrapper`** installs a `jj-desc` wrapper using `ai.aliases.singleTurn`.
   `jj-desc` is a single-turn, non-agentic LLM consumer: one request, no repeated turns over generated output.
   Its API-key secret is declared from the provider registry.

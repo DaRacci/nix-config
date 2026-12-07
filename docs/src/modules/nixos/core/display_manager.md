@@ -27,5 +27,5 @@ Greeter cache is persisted to `/var/cache/tuigreet` through `host.persistence.di
 
 ## Operational Notes / Assumptions
 
-- Both Wayland (`wayland-sessions`) and X11 (`xsessions`) session paths are built dynamically from installed session
+- Both the Wayland `wayland-sessions` and X11 `xsessions` session paths are built dynamically from installed session
   packages, so adding a new session package is enough to make it appear in the greeter.

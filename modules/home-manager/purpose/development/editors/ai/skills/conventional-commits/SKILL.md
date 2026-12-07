@@ -41,9 +41,9 @@ Spec allows any type, but these are common and widely supported:
 
 Default choice when unsure:
 
-- If users get new behavior → `feat`
-- If users get corrected behavior → `fix`
-- Otherwise → `chore` or more specific maintenance type like `refactor`, `build`, or `ci`
+- If users get new behavior -> `feat`
+- If users get corrected behavior -> `fix`
+- Otherwise -> `chore` or more specific maintenance type like `refactor`, `build`, or `ci`
 
 ## Optional scope
 
@@ -149,18 +149,18 @@ This reverts commit 1a2b3c4.
 
 Common automated version-bump mapping:
 
-- `fix` → patch
-- `feat` → minor
-- any breaking change (`!` or `BREAKING CHANGE:`) → major
+- `fix` -> patch
+- `feat` -> minor
+- any breaking change, marked with `!` or `BREAKING CHANGE:`, is a major bump
 
-## When asked to “write commit message”
+## When asked to "write commit message"
 
 Collect missing inputs fast:
 
-- What changed? (1–2 sentences)
-- Scope or module? (optional)
-- User-facing? (feature vs fix vs chore)
-- Breaking? (yes/no; migration note if yes)
+- What changed, in one or two sentences
+- Scope or module, if any
+- User-facing change, and whether it is a feature, a fix or a chore
+- Breaking change, with a migration note when yes
 - Any issue IDs to reference?
 
 Then produce:

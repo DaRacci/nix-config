@@ -13,7 +13,7 @@ experimental features, binary caches, garbage collection, registry-derived `nixP
 
 ## Architecture / Services / Scope
 
-The module applies shared baseline configuration directly (no `core.*` options).
+The module applies shared baseline configuration directly, with no `core.*` options.
 It:
 
 - installs the `nix4vscode` overlay,
@@ -29,7 +29,7 @@ It also:
 
 ## Secrets
 
-The module declares the SOPS secret `CACHE_PUSH_KEY` (from `hosts/secrets.yaml`) and restarts `attic-watch-store.service` when it changes.
+The module declares the SOPS secret `CACHE_PUSH_KEY` from `hosts/secrets.yaml` and restarts `attic-watch-store.service` when it changes.
 This key authenticates automatic uploads to the remote Attic cache.
 
 ## Operational Notes / Assumptions

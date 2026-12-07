@@ -49,10 +49,10 @@ Errors are prefixed with `data.<file>:`.
 
 ## Current Slices
 
-- `network` — subnets plus CIDR lists derived from them.
+- `network` - subnets plus CIDR lists derived from them.
   `validate` checks subnet keys, IP keys, and that every subnet has a CIDR.
-- `redis` — generated database ID mappings.
-- `site` — public domain and administrative email.
+- `redis` - generated database ID mappings.
+- `site` - public domain and administrative email.
 
 ## Private Validation Helpers
 

@@ -1,4 +1,4 @@
-# list-ephemeral — Ephemeral Path Discovery and Persistence Snippets
+# list-ephemeral - Ephemeral Path Discovery and Persistence Snippets
 
 ## Purpose
 
@@ -18,13 +18,13 @@ It integrates with Home-Manager to supply defaults, persisted paths, and program
 
 The module writes a generated config file consumed by the TUI:
 
-- Excludes default ephemeral paths (caches, logs, Electron app state, etc.) so they never appear as persistence candidates.
+- Excludes default ephemeral paths such as caches, logs and Electron app state, so they never appear as persistence candidates.
 - Supplies the currently persisted files and directories from `user.files.persistence` / `host.persistence`, which are marked as already persisted in the UI.
 - Supplies installed program names so the TUI can filter candidates by program context.
 
 ### Usage
 
-Default TUI (fzf-based with keybindings):
+Default TUI, fzf-based with keybindings:
 
 ```sh
 list-ephemeral
@@ -34,17 +34,17 @@ list-ephemeral
 
 | Key | Action |
 | -------- | ----------------------------------------- |
-| `/` | Enable search mode (type to fuzzy filter) |
+| `/` | Enable search mode, then type to fuzzy filter |
 | `Escape` | Disable search and clear query |
-| `Ctrl-P` | Open program filter (gum picker) |
+| `Ctrl-P` | Open the program filter in a gum picker |
 | `Ctrl-X` | Clear program filter |
 | `Space` | Toggle selection and move down |
 | `Ctrl-A` | Select all |
 | `Ctrl-D` | Deselect all |
-| `Ctrl-C` | Quit (standard fzf behaviour) |
+| `Ctrl-C` | Quit, following standard fzf behaviour |
 | `Enter` | Confirm selection |
 
-**Note:** In browse mode (default), typing text will appear in the prompt but won't filter results.
+**Note:** In the default browse mode, typing text will appear in the prompt but won't filter results.
 Press `/` to enable search filtering.
 
 List mode:
@@ -53,7 +53,7 @@ List mode:
 list-ephemeral list
 ```
 
-Trace mode (runs a command and then opens TUI with traced ephemeral paths):
+Trace mode runs a command and then opens the TUI with traced ephemeral paths:
 
 ```text
 list-ephemeral trace -- <cmd> [args...]

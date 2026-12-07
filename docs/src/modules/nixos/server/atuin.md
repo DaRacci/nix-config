@@ -1,4 +1,4 @@
-# Atuin — Shell History Sync
+# Atuin - Shell History Sync
 
 ## Purpose
 

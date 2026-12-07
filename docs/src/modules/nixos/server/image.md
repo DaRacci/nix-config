@@ -13,7 +13,7 @@ switches the console into canonical line mode for reliable multiline paste handl
 
 The script is enabled unconditionally on all server hosts as a no-op unless both of the following hold:
 
-- `/dev/console` is available for I/O (it is under `build-vm -nographic`, where QEMU wires it to the host terminal)
+- `/dev/console` is available for I/O when running under `build-vm -nographic`, where QEMU wires it to the host terminal
 - A canonical host key does not already exist at `core.openssh.hostPrivateKeyPath`
 
 ### Input handling and validation
@@ -40,7 +40,7 @@ We override this behaviour for `build-vm` so that a runnable QEMU VM can be buil
 - `boot.loader.initScript.enable = true` together with `boot.loader.grub.enable = false`:
   avoids a unique-option conflict on `system.build.installBootLoader` between the grub and init-script loaders.
 - `virtualisation.qemu.consoles = [ "tty0" "ttyS0,115200n8" ]`: routes boot logs and `/dev/console` to the serial port
-  so they are visible with `-nographic` (the last `console=` becomes `/dev/console`).
+  so they are visible with `-nographic`, where the last `console=` becomes `/dev/console`.
 - `systemd.services."serial-getty@ttyS0".enable = true`: enables root autologin on the serial console so the VM is usable with `-nographic`.
 
 ### Building and running a VM

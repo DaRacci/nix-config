@@ -14,9 +14,9 @@ hosts/{device-type}/{hostname}/ssh_host_ed25519_key.pub
 
 The script converts each OpenSSH public key with `ssh-to-age` and creates rules for:
 
-- `hosts/secrets.yaml` — every discovered host
-- `hosts/server/secrets.yaml` — every discovered server
-- `hosts/{device-type}/{hostname}/` — each discovered host directory
+- `hosts/secrets.yaml` - every discovered host
+- `hosts/server/secrets.yaml` - every discovered server
+- `hosts/{device-type}/{hostname}/` - each discovered host directory
 
 Host-specific rules also cover nested SOPS files under that host directory.
 
@@ -55,8 +55,8 @@ Home directories without `id_ed25519.pub` still get SOPS rules, but do not get a
 
 Every generated rule starts with two always-present recipients, in this order:
 
-1. current user's `home/{username}/id_ed25519.pub` converted with `ssh-to-age` — personal age key
-1. `sops-keys.nix` `deployer` value — automated deployer age key
+1. current user's `home/{username}/id_ed25519.pub` converted with `ssh-to-age` - personal age key
+1. `sops-keys.nix` `deployer` value - automated deployer age key
 
 The updater defines this policy in `get-always-present-age-keys`.
 Host-specific rules append that host's age recipient.

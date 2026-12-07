@@ -21,7 +21,7 @@ If this fails, service has a non-hardening problem. Fix that first.
 
 ## Step 2: Add back hardening options incrementally
 
-Add options in batches, testing each batch with `systemd-run`. Avoid testing one option at a time — batch 3-5 options per invocation to converge faster.
+Add options in batches, testing each batch with `systemd-run`. Avoid testing one option at a time. Batch 3-5 options per invocation to converge faster.
 
 ### Tier 1: Universal
 
@@ -103,7 +103,7 @@ If working, apply to permanent unit configuration.
 
 ## Known breakers by service type
 
-### FUSE daemons (fuse-overlayfs, sshfs, s3fs, etc.)
+### FUSE daemons: fuse-overlayfs, sshfs, s3fs and similar
 
 Options that break FUSE filesystem daemons:
 
@@ -112,12 +112,12 @@ Options that break FUSE filesystem daemons:
 | `ProtectKernelModules=true` | Blocks `/proc/modules` access needed by `fusermount3` | Set `false` |
 | `ProtectKernelLogs=true` | Blocks `/dev/kmsg` access used by FUSE | Set `false` |
 | `ProtectKernelTunables=true` | Blocks `/sys` access for FUSE setup | Set `false` |
-| `SystemCallErrorNumber=EPERM` | `fusermount3` calls `mount(2)` via setuid — seccomp EPERM kills it | Omit `SystemCallErrorNumber`; allow `@mount` in `SystemCallFilter` |
-| `PrivateMounts=true` | Isolates mount namespace — FUSE mount invisible to host | Set `false` for host-visible mounts |
+| `SystemCallErrorNumber=EPERM` | `fusermount3` calls `mount(2)` via setuid, and seccomp EPERM kills it | Omit `SystemCallErrorNumber`; allow `@mount` in `SystemCallFilter` |
+| `PrivateMounts=true` | Isolates the mount namespace, which makes the FUSE mount invisible to the host | Set `false` for host-visible mounts |
 | `ProtectSystem=strict` | `/dev/fuse` may not be accessible | Set `false` or use `DeviceAllow=/dev/fuse` |
 | `PrivateDevices=true` | Blocks `/dev/fuse` device | Set `false` |
 
-Safe for FUSE daemons (verified working):
+Safe for FUSE daemons, verified working:
 
 | Option | Notes |
 | ------------------------------------------------- | ----------------------------------------------------------- |
@@ -128,15 +128,15 @@ Safe for FUSE daemons (verified working):
 | `RestrictSUIDSGID=true` | FUSE doesn't create setuid files |
 | `LockPersonality=true` | No effect on FUSE |
 | `MemoryDenyWriteExecute=true` | FUSE daemons typically don't JIT |
-| `SystemCallFilter=[ "@system-service" "@mount" ]` | Required — `@mount` allows `fusermount3` to call `mount(2)` |
+| `SystemCallFilter=[ "@system-service" "@mount" ]` | Required, because `@mount` allows `fusermount3` to call `mount(2)` |
 
-### Kernel overlay mounts (`mount -t overlay`)
+### Kernel overlay mounts with `mount -t overlay`
 
 | Option | Why it breaks | Fix |
 | -------------------------- | ----------------------------------------- | ------------------- |
 | `RestrictNamespaces=true` | May interfere with overlay internals | Set `false` |
 | `PrivateMounts=true` | Mount invisible outside service namespace | Set `false` |
-| `CapabilityBoundingSet=""` | No `CAP_SYS_ADMIN` → mount fails | Add `CAP_SYS_ADMIN` |
+| `CapabilityBoundingSet=""` | No `CAP_SYS_ADMIN` -> mount fails | Add `CAP_SYS_ADMIN` |
 
 ### Nix daemon
 
@@ -149,12 +149,12 @@ Safe for FUSE daemons (verified working):
 
 All FUSE daemons run as non-root user but need:
 
-- `CAP_SYS_ADMIN` for **cleanup/unmount** — the FUSE daemon itself runs without it, but `preStop`/`ExecStop` tasks like `umount` need it because unmounting a FUSE mount as non-root user requires this capability.
-- `@mount` in `SystemCallFilter` — `fusermount3` is setuid but seccomp still applies; `mount(2)` must be explicitly allowed.
+- `CAP_SYS_ADMIN` for **cleanup/unmount**. The FUSE daemon itself runs without it, but `preStop`/`ExecStop` tasks like `umount` need it because unmounting a FUSE mount as non-root user requires this capability.
+- `@mount` in `SystemCallFilter`; `fusermount3` is setuid but seccomp still applies; `mount(2)` must be explicitly allowed.
 
 The process is:
 
-1. Daemon starts as `User` (no caps needed) → `fusermount3` setuid binary performs `mount(2)` with kernel privilege
+1. The daemon starts as `User` with no caps needed, then the `fusermount3` setuid binary performs `mount(2)` with kernel privilege
 1. Runtime: daemon is a normal user process serving FUSE requests over `/dev/fuse`
 1. Stop: `preStop`/`ExecStop` called as same `User`, so `umount` needs `CAP_SYS_ADMIN`
 
@@ -192,4 +192,4 @@ Some hardening options have compound effects. For example, `ProtectKernelModules
 Setuid binaries like `fusermount3` or `pkexec` temporarily raise privileges, but **seccomp filters are inherited across exec**. If `SystemCallErrorNumber=EPERM` is set, the setuid child still gets EPERM on blocked syscalls. This means:
 
 - `SystemCallFilter = [ "@system-service" ]` blocks `mount(2)` even from setuid helper
-- **Fix:** add `@mount` to filter, or drop `SystemCallErrorNumber` so blocked syscall causes process death (which setuid helper may handle better)
+- **Fix:** add `@mount` to filter, or drop `SystemCallErrorNumber` so a blocked syscall causes process death, which the setuid helper may handle better

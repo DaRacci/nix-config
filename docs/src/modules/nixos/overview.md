@@ -1,4 +1,4 @@
-# NixOS Modules — Overview
+# NixOS Modules - Overview
 
 ## Purpose
 
@@ -15,7 +15,7 @@ Modules are categorised into directories based on their target:
 
 - `core/`: Shared baselines for all hosts.
 - `server/`: Cluster-aware server modules.
-- `services/`: Custom NixOS services (e.g., Dashy, Tailscale).
+- `services/`: Custom NixOS services such as Dashy and Tailscale.
 - `ai/`: AI infrastructure daemons.
 
 ## References

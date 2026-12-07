@@ -1,4 +1,4 @@
-# Server SSH — Root Login Development Shell
+# Server SSH - Root Login Development Shell
 
 ## Purpose
 
@@ -19,25 +19,25 @@ ensuring consistent tooling and a powerful shell experience across server enviro
 
 The module consists of two parts:
 
-### Auto-entry Logic (`ssh-shell/default.nix`)
+### Auto-entry Logic
 
 - Creates an indirect GC root for the SSH shell at login time by instantiating the shell expression to a derivation,
   then realising it with `nix-store --add-root --indirect --realise`.
   This keeps the realised shell alive across upgrades without referencing `config.system.build.toplevel` during system evaluation.
 - Modifies `/etc/bashrc` to detect interactive root logins via SSH.
   It evaluates several conditions before launching the session shell:
-  - User must be root (`EUID=0`).
-  - Session must be via SSH (`SSH_CONNECTION` present).
-  - Session must be interactive (`stdin` is a TTY).
-  - No active session shell detected (`SSH_NIX_SHELL` unset).
+  - User must be root.
+  - Session must come over SSH, with `SSH_CONNECTION` set.
+  - Session must be interactive, with `stdin` as a TTY.
+  - No active session shell is detected because `SSH_NIX_SHELL` is unset.
   - User has not opted out via `NIX_SKIP_SHELL`.
 - Configures OpenSSH to accept the `NIX_SKIP_SHELL` environment variable from clients, allowing remote users to bypass the auto-shell entry when necessary.
 
-### Session Environment (`ssh-shell/shell.nix`)
+### Session Environment
 
 - The default session shell is a `nix-shell` environment containing:
   - **Modern Shells**: Fish shell with Starship prompt, Zoxide navigation, and Carapace completions.
-  - **Enhanced Tooling**: Replacements for standard utilities such as `bat` (cat), `fd` (find), `ripgrep` (grep), and `procs` (ps).
+  - **Enhanced Tooling**: Replacements for standard utilities, so `bat` replaces `cat`, `fd` replaces `find`, `ripgrep` replaces `grep` and `procs` replaces `ps`.
   - **System Diagnostics**: Tools like `btop`, `doggo`, `gping`, `inxi`, and `hyfetch`.
 - The `shellHook` in `shell.nix` starts an interactive Fish session and immediately exits the `nix-shell` wrapper once the Fish session concludes.
 

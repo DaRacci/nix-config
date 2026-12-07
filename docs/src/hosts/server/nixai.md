@@ -1,4 +1,4 @@
-# NixAI — AI Agent Host
+# NixAI - AI Agent Host
 
 ## Purpose
 
@@ -15,7 +15,7 @@ It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and
 ### AI Agent
 
 - Containerised AI agent with a web dashboard, an OpenAI-compatible API server, and a webhook platform.
-- Primary model runs on OpenCode Go (`deepseek-v4.1-flash`), with OpenRouter as the fallback provider.
+- The primary model runs on OpenCode Go as `deepseek-v4.1-flash`, with OpenRouter as the fallback provider.
 - Memory is enabled, backed by Mnemosyne sync.
 - Voice is enabled, using the local Wyoming STT server.
 - A hardened SSH daemon is provisioned inside the container for agent administration.
@@ -27,14 +27,14 @@ It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and
 - Used by the agent for local model access.
 - The IO Coordinator Caddy proxy exposes the llama-swap at `https://inference.racci.dev`.
 
-### Mnemosyne (`mnemosyne.nix`)
+### Mnemosyne
 
 - Mnemosyne memory provider sync server, used by the agent for persistent memory.
   Served on its own vhost.
 
-### Voice (`voice.nix`)
+### Voice
 
-- Wyoming Piper (TTS) and faster-whisper (STT) servers exposed over TCP for local voice assistants.
+- Wyoming Piper handles TTS and faster-whisper handles STT, with both servers exposed over TCP for local voice assistants.
 
 ## Secrets
 
@@ -42,8 +42,8 @@ It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and
 
 | Secret key | Purpose |
 | ----------------------------- | ------------------------ |
-| `AI_AGENT/OPENROUTER_API_KEY` | OpenRouter model API key (fallback and auxiliary models) |
-| `AI_AGENT/OPENCODE_GO_API_KEY` | OpenCode Go model API key (primary model) |
+| `AI_AGENT/OPENROUTER_API_KEY` | OpenRouter API key for fallback and auxiliary models |
+| `AI_AGENT/OPENCODE_GO_API_KEY` | OpenCode Go API key for the primary model |
 | `AI_AGENT/DISCORD_BOT_TOKEN` | Discord bot token |
 | `AI_AGENT/API_SERVER_TOKEN` | Agent API server auth |
 | `MNEMOSYNE_SYNC_KEY` | Mnemosyne sync API key |
@@ -53,7 +53,7 @@ It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and
 - llama-swap relies on the AMD iGPU through Vulkan; ROCm on the iGPU is unreliable.
 - The agent dashboard, Mnemosyne, and the voice/whisper endpoints are exposed through the IO Coordinator reverse proxy.
 - The agent's SSH port is opened to the subnet for administration.
-- The gateway control directory (`/var/lib/hermes/.hermes`) is narrowed to `0750` by an appended `systemd.tmpfiles` rule
+- The gateway control directory at `/var/lib/hermes/.hermes` is narrowed to `0750` by an appended `systemd.tmpfiles` rule
   in [`hermes/core.nix`](../../../../modules/nixos/ai/agents/hermes/core.nix):
   the gateway client refuses a control directory another user can write, while the upstream module creates it `2770` so group members share it.
   The state directory and the `.hermes` subdirectories keep `2770`, because the container relies on the `setgid` bit when it changes ownership.

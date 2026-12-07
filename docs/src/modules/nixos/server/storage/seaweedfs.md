@@ -1,4 +1,4 @@
-# SeaweedFS Evaluation — Evaluation-Only Storage Service
+# SeaweedFS Evaluation - Evaluation-Only Storage Service
 
 ## Purpose
 
@@ -117,8 +117,8 @@ SeaweedFS TLS material uses the shared offline `Fleet mTLS Root CA` and a dedica
 
 ```text
 Fleet mTLS Root CA
-└── SeaweedFS Intermediate CA
-    └── master, volume, filer, admin, client, worker leaves
+`-- SeaweedFS Intermediate CA
+    `-- master, volume, filer, admin, client, worker leaves
 ```
 
 `SEAWEEDFS/TLS/CA` is a PEM trust bundle that every component trusts.
@@ -142,7 +142,7 @@ Leaves are issued by `provision-seaweedfs-certs`, which reads the Fleet root and
 provision-seaweedfs-certs --vault pki.kdbx --vault-password-file vault-pass
 ```
 
-It writes the `CA` bundle (root plus intermediate) and one `<SERVICE>_CRT`/`<SERVICE>_KEY` pair per component,
+It writes the `CA` bundle containing root and intermediate certificates, plus one `<SERVICE>_CRT`/`<SERVICE>_KEY` pair per component,
 each chain ordered leaf first then intermediate, and encrypts all of them as binary SOPS files.
 Components default to master, volume, filer, admin, client, and worker.
 Pass component names to limit a run and `--force` to rotate them, so `--force master` reissues only the master leaf.

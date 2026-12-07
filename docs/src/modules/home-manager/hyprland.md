@@ -1,10 +1,10 @@
-# Hyprland Helpers — Typed Nix API for the Home-Manager Hyprland Module
+# Hyprland Helpers - Typed Nix API for the Home-Manager Hyprland Module
 
 ## Purpose
 
 The `core.hyprland` modules extend the upstream Home-Manager `wayland.windowManager.hyprland` module with a typed Nix
 API for window rules, permissions, slide-in popups, input defaults, and Lua config generation.
-They target the HM-native Lua configuration format (`configType = "lua"`), which is the repository default.
+They target the HM-native Lua configuration format set by `configType = "lua"`, which is the repository default.
 
 ## Entry Point
 
@@ -16,14 +16,14 @@ The module structure is:
 
 ```text
 default.nix           # Top-level importer
-├── permission.nix    # custom-settings.permission
-├── slideIn.nix       # custom-settings.slideIn
-├── input.nix         # settings.config defaults (cursor, binds, input, misc)
-├── workspaces.nix    # custom-settings.workspaces
-├── lua.nix           # custom-settings.lua (Lua config generation)
-│   └── lua/          # Lua source files, with @placeholder@ substitution
-│       └── opt/      # Conditionally loaded Lua modules
-└── types.nix         # Shared type definitions
+|-- permission.nix  # custom-settings.permission
+|-- slideIn.nix     # custom-settings.slideIn
+|-- input.nix       # settings.config defaults: cursor, binds, input, misc
+|-- workspaces.nix  # custom-settings.workspaces
+|-- lua.nix         # custom-settings.lua
+|   `-- lua/        # Lua source files, with @placeholder@ substitution
+|       `-- opt/    # Conditionally loaded Lua modules
+`-- types.nix       # Shared type definitions
 ```
 
 ### Options
@@ -67,29 +67,29 @@ Architecture:
   Scratchpad sections are named `slide-N`; the `name` key is not written into the TOML because pyprland rejects unknown options.
 - [**Lua module**](../../../../modules/home-manager/core/hyprland/lua/opt/slide_in.lua):
   registers `hl.bind(...)` calls that toggle the scratchpads and reloads the `pyprland` user service on `hyprland.start`.
-  It uses `reload-or-restart` so a still-active-but-stale service (surviving a crashed session) is reloaded rather
+  It uses `reload-or-restart` so a still-active-but-stale service left behind by a crashed session is reloaded rather
   than restarted, avoiding audio gaps and screen flashes on config reloads.
 
 ### `lua.nix`
 
-Defines `custom-settings.lua` — the Lua config generation subsystem:
+Defines `custom-settings.lua`, the Lua config generation subsystem:
 
-- **`enable`** (boolean) — Enable pure Lua configuration files with Nix substitution support.
-- **`variables`** (attrs of `nullOr str`) — Key-value pairs for `@placeholder@` substitution in Lua source files.
+- **`enable`**, a boolean: enables pure Lua configuration files with Nix substitution support.
+- **`variables`**, an attrset of `nullOr str`: key-value pairs for `@placeholder@` substitution in Lua source files.
   Each key `foo` replaces `@foo@` only in Lua modules that reference that placeholder.
   Modules that don't reference a given placeholder are unaffected, so bundled modules can use disjoint placeholder sets.
   A placeholder referenced by a module but absent from `variables` is an error.
-  Some variables are pre-populated automatically (see `applicationBinds` below).
+  Some variables are pre-populated automatically, as described under `applicationBinds` below.
   Common injected values include paths to `playerctl`, `wpctl`, `zenity`, `hyprshutdown`, and `uwsm-app`.
-- **`luaModules`** (list of paths) — Lua source files to copy into the Hyprland config directory and `require` from `init.lua`.
+- **`luaModules`**, a list of paths: Lua source files to copy into the Hyprland config directory and `require` from `init.lua`.
   Each file undergoes `@placeholder@` substitution using the `variables` attrset.
   Defaults to the bundled `lua/binds.lua`.
   This is also where repo-local layouts can register themselves via `hl.layout.register(...)` before selecting them
   with values like `general.layout = "lua:split-tree"`.
-- **`luaExtras`** (list of paths) — Extra Lua files or directories copied into the Hyprland config directory without auto-loading them.
+- **`luaExtras`**, a list of paths: extra Lua files or directories copied into the Hyprland config directory without auto-loading them.
   Useful for helper libraries and multi-file layouts.
   Repo-local helpers such as `helpers/*` and `layout/split-tree/*` are shipped this way, then loaded with `require(...)` from auto-loaded modules.
-- **`applicationBinds`** (attrs of `str`) — Application keybinds passed into Lua generation.
+- **`applicationBinds`**, an attrset of `str`: application keybinds passed into Lua generation.
   Each attr key is a bind string and each attr value is a command string.
   Rendered into `@applicationBinds@` as Lua table entries consumed by `binds.lua`.
   Generated Lua iterates over those table entries and creates `hl.bind(..., hl.dsp.exec_cmd(...))` calls for each bind/command pair.
@@ -168,7 +168,7 @@ Receives workspace data via `@workspaceConfig@` placeholder substitution and:
 
 The default Lua bind template at `modules/home-manager/core/hyprland/lua/binds.lua`.
 Uses `@placeholder@` substitution for dynamic injection.
-Substitution is per-file — only placeholders actually present in this template are replaced; other Lua modules are unaffected by binds.lua's placeholder set.
+Substitution is per-file; only placeholders actually present in this template are replaced; other Lua modules are unaffected by binds.lua's placeholder set.
 
 | Placeholder | Source | Description |
 | ------------------------ | -------------------------------------- | ---------------------------------------- |
@@ -185,7 +185,7 @@ Add custom placeholders by extending `custom-settings.lua.variables`.
 
 Mouse gesture binds use a press handler that returns `request_release`,
 which re-runs the same callback on release so the end handler can run.
-Hyprland rejects `release` (and `click` / `drag`) on `mouse` binds.
+Hyprland rejects `release`, `click` and `drag` on `mouse` binds.
 
 ### `noctalia.nix`
 
@@ -195,32 +195,31 @@ Requires the `noctalia` flake input.
 The module:
 
 - Enables `programs.noctalia` and `systemd`, pins `package` from the `noctalia` flake input's packages, and applies Hyprland support for Noctalia windows.
-- Mirrors a full exported Noctalia config as a typed Nix attrset (`noctaliaSettings`),
+- Mirrors a full exported Noctalia config as a typed Nix attrset named `noctaliaSettings`,
   covering bar layouts with monitor overrides, shell panel/screen corners/screenshot/session actions, theme, wallpaper,
   calendar, control-center shortcuts, desktop/lockscreen widgets, notification layer, plugin settings, widget config, brightness, and more.
 - Does **not** declare top-level `colors` or `plugins` HM options, and does **not** manage raw JSON files directly.
 - Persists `~/.local/share/noctalia` via `user.files.persistence.directories`.
-- Reads `core.profile.avatar.path` → `shell.avatar_path` and `core.profile.wallpaper.directory` → `wallpaper.directory`.
-  Wallpaper fill mode is hardcoded (not a profile option).
-- Location is driven by `core.profile.location.secret` (a SOPS secret name).
+- Reads `core.profile.avatar.path` -> `shell.avatar_path` and `core.profile.wallpaper.directory` -> `wallpaper.directory`.
+  Wallpaper fill mode is hardcoded and is not a profile option.
+- Location is driven by `core.profile.location.secret`, a SOPS secret name.
   Two modes:
-  - **Normal** (`secret == null`): sets `programs.noctalia.settings`.
+  - **Normal**, where `secret == null`: sets `programs.noctalia.settings`.
     No location block.
-  - **Secret** (`secret != null`): base TOML generated at build time;
+  - **Secret**, where `secret != null`: base TOML generated at build time;
     activation copies it to `~/.config/noctalia/config.toml` and appends `[location] address` from the decrypted SOPS secret.
 
-The user-side Hyprland config pairs with this module via Noctalia IPC keybinds (fullscreen, special workspace toggles, settings, audio/brightness dispatchers).
+The user-side Hyprland config pairs with this module via Noctalia IPC keybinds for fullscreen, special workspace toggles, settings, and audio/brightness dispatchers.
 Workspace rules in the user config set `persistent = true` for defined workspaces so they are always available regardless of Noctalia lifecycle.
 
 ### `types.nix`
 
 Shared type definitions used across the modules:
 
-- `monitorSelector` — typed Nix attrs for monitor matching (by `name` or `index`)
-- `workspaceSelector` — typed Nix attrs for workspace matching (by `id`, `relativeId`, `name`, or `special`)
-- `rule` — all typed window rule properties (float, fullscreen, opacity, size, move, `center`, monitor, workspace, and dozens more)
-- `windowMatch` — match condition types
-  (`class, title, initialClass, initialTitle, tag, xwayland, float, fullscreen, pin, focus, group, modal, fullscreenstate, workspace, content, xdg_tag`)
+- `monitorSelector` - typed Nix attrs for monitor matching by `name` or `index`
+- `workspaceSelector` - typed Nix attrs for workspace matching by `id`, `relativeId`, `name` or `special`
+- `rule` - all typed window rule properties, including float, fullscreen, opacity, size, move, `center`, monitor and workspace, plus dozens more
+- `windowMatch` - match condition types: `class`, `title`, `initialClass`, `initialTitle`, `tag`, `xwayland`, `float`, `fullscreen`, `pin`, `focus`, `group`, `modal`, `fullscreenstate`, `workspace`, `content`, `xdg_tag`
   - Match patterns are RE2 regexes: lookahead and lookbehind are unsupported.
     Prefix a pattern with `negative:` to invert the match.
 
@@ -254,7 +253,7 @@ Shared type definitions used across the modules:
 
 - All options live under `custom-settings` to avoid collision with upstream HM Hyprland options.
 - `lua.nix` auto-injects `applicationBinds`, `playerctl`, `wpctl`, `zenity`, `hyprshutdown`,
-  and `uwsmApp` as substitution variables — no need to set those manually.
+  and `uwsmApp` as substitution variables, so there is no need to set those manually.
 - Variable substitution is per-file: each Lua module only receives replacements for `@placeholder@` tokens it actually contains.
   A variable defined but unused by a given module is silently ignored for that module.
   A placeholder referenced by a module but missing from `variables` is an error.

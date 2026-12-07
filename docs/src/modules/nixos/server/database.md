@@ -1,9 +1,9 @@
-# Server Database — Managed PostgreSQL and Redis
+# Server Database - Managed PostgreSQL and Redis
 
 ## Purpose
 
 The database submodule provides a managed interface for PostgreSQL and Redis across the server infrastructure.
-It centralises database configuration on the Database Coordinator (`config.server.databasePrimaryHost`)
+It centralises database configuration on the Database Coordinator, `config.server.databasePrimaryHost`,
 while allowing client services to declaratively request databases.
 It automates provisioning of PostgreSQL databases and roles, management of Redis database IDs via static mappings,
 synchronisation of service lifecycle with database availability using the [DB
@@ -29,7 +29,7 @@ The module is implemented across several files in `modules/nixos/server/database
 ### Connection Management
 
 The `server.database.host` option determines how services connect to databases.
-On the Database Coordinator (`config.server.databasePrimaryHost`), it defaults to `localhost`.
+On the Database Coordinator, `config.server.databasePrimaryHost`, it defaults to `localhost`.
 On all other hosts, it defaults to the value of `config.server.databasePrimaryHost`.
 
 ### PostgreSQL Management
@@ -38,7 +38,7 @@ When a service defines a database in `server.database.postgres`:
 
 - **Automatic Provisioning**: The Database Coordinator automatically creates the database and a role with the same name.
 - **Password Management**: A SOPS secret is expected at `POSTGRES/<DB_NAME_UPPER>_PASSWORD`.
-  Database names containing hyphens (`-`) replace them with underscores (`_`) when constructing the secret path.
+  Hyphens in database names become underscores when constructing the secret path.
   The system automatically sets this password for the role during the `postgresql-setup` service.
 - **Aggregated Configuration**: The Database Coordinator collects all PostgreSQL requirements from across the entire
   flake to ensure all necessary extensions and initial scripts are loaded.
@@ -47,7 +47,7 @@ When a service defines a database in `server.database.postgres`:
 
 Redis management uses a similar aggregation pattern:
 
-- **Database IDs**: Because Redis uses numeric IDs (0-15),
+- **Database IDs**: Because Redis uses numeric IDs from 0 to 15,
   the system uses the shared mapping file `data/redis/mappings.json` to ensure consistent ID assignment across the fleet.
 - **Password Management**: A shared password for the primary Redis instance is managed via `REDIS/PASSWORD` in SOPS.
 - **Tooling**: Use the `update-redis-mappings` command to update the shared mapping file when adding new Redis clients.
@@ -55,7 +55,7 @@ Redis management uses a similar aggregation pattern:
 ### DB Guardian Coordination
 
 Lifecycle management is handled by the [DB Guardian](../../../components/db_guardian.md).
-Guardian communication is mutually authenticated TLS: the coordinator presents a client certificate,
+Guardian communication is mutually authenticated TLS. The coordinator presents a client certificate,
 each guardian presents a per-host server certificate, and both sides trust only the DB Guardian Intermediate CA.
 
 - **On Clients**: Services that use these database modules are automatically bound to `db-databases.target`.
@@ -78,7 +78,7 @@ each guardian presents a per-host server certificate, and both sides trust only 
 
 ## Operational Notes / Assumptions
 
-- The host designated as the Database Coordinator (`config.server.databasePrimaryHost`) is responsible for running the actual database engines.
+- The host designated as the Database Coordinator, `config.server.databasePrimaryHost`, is responsible for running the actual database engines.
   It aggregates all database requirements from every host in the flake and applies them locally.
 - Client services request databases by declaring entries in `server.database.postgres` or `server.database.redis`;
   the submodule wires up connection info, secrets, and lifecycle binding.

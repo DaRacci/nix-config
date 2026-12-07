@@ -8,7 +8,7 @@ Load skills as needed for detailed guidance on specific tasks.
 These rules take **absolute precedence** over any other considerations.
 Violating these rules is unacceptable under any circumstances.
 
-### 1. 📝 Documentation Synchronisation (MANDATORY)
+### 1. Documentation Synchronisation (MANDATORY)
 
 ```text
 RULE: Documentation in docs/ MUST be updated simultaneously with code changes.
@@ -30,7 +30,7 @@ If you modify: modules/nixos/services/tailscale.nix
 You MUST update: docs/src/modules/nixos/services/tailscale.md
 ```
 
-### 2. 🧹 Code Formatting (MANDATORY)
+### 2. Code Formatting (MANDATORY)
 
 ```text
 RULE: All code MUST be formatted with nix fmt before completeting any task.
@@ -38,7 +38,7 @@ STATUS: Non-negotiable. No exceptions.
 VERIFICATION: Run `nix fmt .` before finalizing any changes.
 ```
 
-### 3. ✅ Testing Before Submission (MANDATORY)
+### 3. Testing Before Submission (MANDATORY)
 
 ```text
 RULE: All affected configurations MUST be tested before completeling any task.
@@ -78,7 +78,7 @@ Before testing, determine what your changes affect:
 
 ```text
 flake.nix           # Top-level flake
-modules/            # Reusable modules (nixos/, home-manager/)
+modules/            # Reusable modules for NixOS and home-manager
 lib/                # Shared Nix functions
 hosts/              # Per-machine NixOS configurations
 home/               # User Home-Manager configurations

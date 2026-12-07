@@ -1,4 +1,4 @@
-# Browser — Firefox, Floorp, and the FF Ultima Theme
+# Browser - Firefox, Floorp, and the FF Ultima Theme
 
 ## Purpose
 
@@ -14,9 +14,9 @@ Both browsers carry the [FF Ultima](https://github.com/soulhotel/FF-ULTIMA) `use
 Version 5 of the theme dropped the old `user.js` model.
 It now ships two halves:
 
-- **CSS** — the theme files in the profile `chrome` directory.
+- **CSS** - the theme files in the profile `chrome` directory.
   `userChrome.css` imports `theme/*`.
-- **JS** — `userChromeJS` plus the `userChrome Companion` extension, which together toggle the theme's `-moz-pref` settings.
+- **JS** - `userChromeJS` plus the `userChrome Companion` extension, which together toggle the theme's `-moz-pref` settings.
 
 The JS half installs through the `AutoConfig` mechanism, which reads two files from the **browser installation directory**, not the profile:
 
@@ -32,7 +32,7 @@ The module extends the wrapper instead:
 - The same override appends `general.config.sandbox_enabled = false` to `autoconfig.js`.
   `userChromeJS` needs parts the sandbox withholds, so the sandbox has to be off for the JS half to load.
 
-The `chrome` directory is assembled with `home.file` links: The theme repository under `chrome/firefox-ultima`,
+The `chrome` directory is assembled with `home.file` links. The theme repository under `chrome/firefox-ultima`,
 and `chrome/userchromejs` at the chrome root, because `userChromeJS` resolves its assets from there.
 No theme files are copied, so the pinned flake input stays the single source of truth.
 
