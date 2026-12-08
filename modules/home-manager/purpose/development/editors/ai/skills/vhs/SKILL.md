@@ -41,7 +41,7 @@ Screenshot output.png       # Capture current frame
 | `Enter`, `Tab`, `Escape`, `Space` | Press key |
 | `Ctrl+x`, `Alt+x` | Key combo |
 | `Up`, `Down`, `Left`, `Right` | Arrow keys |
-| `Sleep 1s` | Wait (`ms`, `s`) |
+| `Sleep 1s` | Wait, `ms` or `s` |
 | `Screenshot file.png` | Capture frame |
 | `Hide` / `Show` | Toggle visibility |
 

@@ -1,4 +1,4 @@
-# NixArr — Media Management
+# NixArr - Media Management
 
 ## Purpose
 
@@ -13,10 +13,10 @@ All downloading happens through a VPN tunnel so P2P traffic is isolated.
 
 ### Playback
 
-- **Jellyfin**: Media server with hardware-accelerated transcoding (VA-API via `/dev/dri/renderD128`),
+- **Jellyfin**: Media server with hardware-accelerated VA-API transcoding through `/dev/dri/renderD128`,
   hardware encoding for HEVC and hardware decoding for AV1/H.264/HEVC/VP9.
 
-### Media Management ("arr" stack)
+### Media Management
 
 | App | Role |
 | ------------ | -------------------------------------------- |
@@ -26,15 +26,15 @@ All downloading happens through a VPN tunnel so P2P traffic is isolated.
 | Lidarr | Music management |
 | Readarr | Book management |
 | Bazarr | Subtitle management |
-| Transmission | BitTorrent downloader (Flood UI, cross-seed) |
+| Transmission | BitTorrent downloader with Flood UI and cross-seed |
 | Sabnzbd | Usenet downloader |
 | Seerr | User-facing media request portal |
 
 ### Networking / VPN
 
-- All downloading apps run inside a WireGuard VPN namespace (`vpnNamespaces.wg`)
+- All downloading apps run inside the WireGuard VPN namespace set by `vpnNamespaces.wg`
   so P2P/usenet traffic egresses through the VPN rather than the host's normal connection.
-- The VPN config is provided as a sops binary secret (`wg.conf`) that restarts `wg.service` when rotated.
+- The VPN config is provided as the sops binary secret `wg.conf`, which restarts `wg.service` when rotated.
 - Access to VPN-isolated apps is allowed from the LAN and the configured tailnet;
   see the [Tailscale module documentation](../../modules/nixos/services/tailscale.md) for the cluster's tailnet integration.
 
@@ -48,7 +48,7 @@ All downloading happens through a VPN tunnel so P2P traffic is isolated.
 
 | Secret key | Purpose |
 | ----------- | ---------------------------------------- |
-| `wireguard` | WireGuard VPN config (binary, `wg.conf`) |
+| `wireguard` | WireGuard VPN config in `wg.conf`, stored as a binary secret |
 
 ## Operational Notes / Assumptions
 

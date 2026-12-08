@@ -16,10 +16,10 @@ The `lib` directory contains custom Nix functions and builders used throughout t
   - `hypr.nix`: Specialised helpers for Hyprland window manager configurations.
   - `keys.nix`: Management of SSH, GPG, and other cryptographic keys.
   - `package.nix`: Custom package definitions and derivation helpers.
-  - `persistence.nix`: Helpers for managing path persistence in ephemeral (TempFS) environments.
+  - `persistence.nix`: Helpers for managing path persistence in ephemeral environments backed by TempFS.
   - `strings.nix`: String manipulation and formatting utilities.
 - `lib/builders/`: Specialised builders for system and home configurations.
-  Builders forward shared module arguments (e.g. `importExternals` and repo-level args) into both NixOS
+  Builders forward shared module arguments, such as `importExternals` and repo-level args, into both NixOS
   and nested Home Manager `extraSpecialArgs`, enabling modules that conditionally import external inputs.
 
 ## Operational Notes / Assumptions

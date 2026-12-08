@@ -7,7 +7,7 @@ description: Manages version control with Jujutsu (jj), including rebasing, conf
 
 Git-compatible VCS for concurrent work and easier history editing.
 
-> ⚠️ **Not Git!** Jujutsu syntax differs:
+> **Not Git!** Jujutsu syntax differs:
 >
 > - Parent: `@-` not `@~1` or `@^`
 > - Grandparent: `@--` not `@~2`
@@ -86,15 +86,15 @@ jj resolve               # Interactive conflict resolution
 | `@+` | Child of @ | `jj log -r @+` |
 | `x::y` | x to y inclusive | `jj log -r main::@` |
 | `x..y` | x to y exclusive | `jj log -r main..@` |
-| `x\|y` | Union (or) | `jj log -r 'a \| b'` |
+| `x\|y` | Union, or | `jj log -r 'a \| b'` |
 
-**⚠️ Common mistakes:**
+**Common mistakes:**
 
-- ❌ `@~1` → ✅ `@-`
-- ❌ `@^` → ✅ `@-`
-- ❌ `@~-1` → ✅ `@+`
-- ❌ `jj changes` → ✅ `jj log` or `jj diff`
-- ❌ `a,b,c` → ✅ `a | b | c`
+- Use `@-` instead of `@~1`
+- Use `@-` instead of `@^`
+- Use `@+` instead of `@~-1`
+- Use `jj log` or `jj diff` instead of `jj changes`
+- Use `a | b | c` instead of `a,b,c`
 
 **Functions:**
 

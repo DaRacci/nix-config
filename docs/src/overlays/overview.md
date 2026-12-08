@@ -11,7 +11,7 @@ We use them to add our custom packages, apply patches, or override package versi
 
 - `overlays/`: Directory containing individual overlay definitions.
 - `overlays/default.nix`: The main entry point for the overlays.
-  It composes additions (from `pkgs/` and external inputs) and modifications (overrides for upstream packages).
+  It composes additions from `pkgs/` and external inputs, and modifications that override upstream packages.
 
 ## Operational Notes / Assumptions
 
@@ -28,7 +28,7 @@ Overlays themselves don't typically have "knobs," but they affect the available 
 - **`hermes-agent`**: Rebuilt from the Hermes flake against our `pkgs`, with `pm-packages` handed the default `patchelf` 0.15.2.
   Its upstream patch targets a 0.19.2 regression that 0.15.2 predates, so the patch is skipped.
 - **`fastembed-hermes`**: Overrides `fastembed` from `pkgs.hermes-agent.python.pkgs` to strip Python deps already bundled
-  in the Hermes sealed uv2nix environment (e.g. `snowballstemmer`).
+  in the Hermes sealed uv2nix environment, such as `snowballstemmer`.
   Avoids plugin/core package collision checks during Hermes plugin builds like `nixai`.
   Taking the package from the interpreter `hermes-agent` itself was built with keeps the plugin builds on the same Python version as Hermes.
 - **`pyprland`**: Fixes pyprland 3.4.6 to work with the Hyprland 0.57 workspace-address.

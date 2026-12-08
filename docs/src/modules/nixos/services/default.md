@@ -1,4 +1,4 @@
-# NixOS Services — Overview
+# NixOS Services - Overview
 
 ## Purpose
 

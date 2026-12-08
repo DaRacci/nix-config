@@ -60,7 +60,7 @@ Create `hosts/{device-type}/{hostname}/hardware.nix`:
     efi.canTouchEfiVariables = true;
   };
 
-  # Filesystem configuration (use disko for declarative disk setup)
+  # Filesystem configuration; use disko for declarative disk setup
   fileSystems."/" = {
     device = "/dev/disk/by-label/nixos";
     fsType = "ext4";
@@ -84,7 +84,7 @@ allocations.accelerators = {
 ## 4. Build and Test
 
 ```bash
-# Build the configuration (don't switch yet)
+# Build the configuration; do not switch yet
 sudo nixos-rebuild build --flake .#your-new-host
 
 # Test the configuration

@@ -1,4 +1,4 @@
-# Server Proxy — Unified Caddy Reverse Proxy
+# Server Proxy - Unified Caddy Reverse Proxy
 
 ## Purpose
 
@@ -26,17 +26,17 @@ and the primary IO host to ensure ports are open and traffic is correctly routed
 
 ### File Layout
 
-- **`default.nix`** — Logic and helpers: resolving OAuth contexts and mapping local addresses to backend hostnames.
-- **`options.nix`** — Option definitions for virtual hosts and shared contexts.
-- **`config.nix`** — Caddy integration: generation of `services.caddy.virtualHosts` and ACME certificate requests.
-  L4 (TCP/UDP) forwarding is handled by the `l4` extension, not by `config.nix`.
-- **`kanidm.nix`** — Authentication security: generates the Caddy `security` block, including identity providers, portals, and authorisation policies.
-- **`extensions.nix`** — System integration: connects the proxy to the dashboard, Cloudflared tunnels, and automates Kanidm client provisioning.
+- **`default.nix`** - Logic and helpers: resolving OAuth contexts and mapping local addresses to backend hostnames.
+- **`options.nix`** - Option definitions for virtual hosts and shared contexts.
+- **`config.nix`** - Caddy integration: generation of `services.caddy.virtualHosts` and ACME certificate requests.
+  L4 TCP/UDP forwarding is handled by the `l4` extension, not by `config.nix`.
+- **`kanidm.nix`** - Authentication security, which generates the Caddy `security` block, including identity providers, portals, and authorisation policies.
+- **`extensions.nix`** - System integration that connects the proxy to the dashboard and Cloudflared tunnels, and automates Kanidm client provisioning.
 
 ### Extension System
 
 The proxy module supports a registry-based extension system.
-Extensions are self-contained modules that inject Caddy directives into virtual host configurations — without modifying proxy internals.
+Extensions are self-contained modules that inject Caddy directives into virtual host configurations without modifying proxy internals.
 
 #### Extension Registry
 
@@ -49,12 +49,12 @@ Each extension has:
 | `enable` | `bool` | `false` | Globally enabled. Set via `mkDefault` based on detected config |
 | `consumesExtraConfig` | `bool` | `false` | When `true`, the extension embeds `vh._resolvedExtraConfig` in its output. `config.nix` skips appending raw `extraConfig` |
 | `config` | `vhostName -> vhostAttrSet -> hostConfig -> str` | required | Per-vhost Caddy directive generator |
-| `globalConfig` | `hostConfig -> str` | `_ → ""` | Top-level Caddy `globalConfig` directives |
+| `globalConfig` | `hostConfig -> str` | `_ -> ""` | Top-level Caddy `globalConfig` directives |
 | `vhostModule` | `nullOr deferredModule` | `null` | Per-vhost option declarations |
 
 #### Per-Vhost Extension Selection
 
-Each vhost has `server.proxy.virtualHosts.<name>.extensions` (default `null` = all enabled extensions).
+Each vhost has `server.proxy.virtualHosts.<name>.extensions`, which defaults to `null` to enable all extensions.
 Set to a list of extension names for selective enablement, or `[]` to disable all extensions.
 
 #### Config Function Signature
@@ -65,8 +65,8 @@ config :: vhostName -> vhostAttrSet -> hostConfig -> string
 
 Arguments:
 
-- `vhostName` (`str`): The vhost's attribute name (e.g., `"grafana"`).
-- `vhostAttrSet`: The full vhost attribute set, including `_resolvedExtraConfig` (user's `extraConfig` with `replaceLocalHost` applied) and `_name`.
+- `vhostName`, a `str`: the vhost's attribute name, for example `"grafana"`.
+- `vhostAttrSet`: the full vhost attribute set, including `_resolvedExtraConfig`, the user's `extraConfig` with `replaceLocalHost` applied, and `_name`.
 - `hostConfig`: Full host-level NixOS config.
 
 #### GlobalConfig Function Signature
@@ -113,9 +113,9 @@ Certificate entries from `config.nix` are keyed by the ACME host rather than the
 
 | Extension | Priority | Purpose |
 | -------------- | -------- | ----------------------------------------------------------- |
-| `l4` | 10 | L4 TCP/UDP forwarding (layer4 Caddy block + firewall ports) |
+| `l4` | 10 | L4 TCP/UDP forwarding, covering the layer4 Caddy block and firewall ports |
 | `kanidm` | 50 | Kanidm OAuth2 authentication per vhost |
-| `api-key-auth` | 50 | Static API key authentication per vhost (with bypass paths) |
+| `api-key-auth` | 50 | Static API key authentication per vhost with bypass paths |
 | `dashboard` | 200 | Auto-generate dashboard items |
 | `cloudflared` | 200 | Cloudflared tunnel ingress |
 
@@ -146,7 +146,7 @@ Sharing a session is opt-in per context via `server.proxy.kanidmContexts.<contex
 With both set, the session cookie is scoped to the parent domain and validated by one portal instance,
 so a login on one host is accepted on the others.
 The cookie prefix is derived from the context name
-(`<UPPER_CONTEXT>_SESSION_ID`, `<UPPER_CONTEXT>_ACCESS_TOKEN`), and the matching policy cookie names are emitted for every vhost in that context.
+`<UPPER_CONTEXT>_SESSION_ID` and `<UPPER_CONTEXT>_ACCESS_TOKEN`, and the matching policy cookie names are emitted for every vhost in that context.
 Enabling this renames cookies, so existing sessions are dropped once.
 
 The policy points at the absolute OAuth2 endpoint of its own host, `https://<host>/auth/oauth2/<context>`,
@@ -158,13 +158,13 @@ which requires caddy-security v1.6 or newer.
 `allowGroups` feeds two places: the `allow groups` lines of the Caddy policy, and the scope map of the
 Kanidm OAuth2 client that the extension provisions for the context.
 Each group in the resolved set gets a scope map entry carrying the context `scopes`,
-with the domain stripped (`sysadmin`, not `sysadmin@auth.racci.dev`).
+with the domain stripped, so `sysadmin` rather than `sysadmin@auth.racci.dev`.
 Groups may be declared on the context or on the virtual host; the union is used.
 A context whose hosts resolve no groups fails an assertion, because Kanidm then issues no token at all
 and every login ends on an `Access Denied` page.
 
 Each portal also carries a `transform user` block that adds the `authp/user` role to the issued token.
-The portal's own access list only admits its reserved roles (`authp/admin`, `authp/user`, `authp/guest`),
+The portal's own access list only admits its reserved roles `authp/admin`, `authp/user` and `authp/guest`,
 while Kanidm sends group SPNs only.
 Without the transform the login succeeds, the access token is issued,
 and the portal then rejects that token on the next request and deletes its cookie, which restarts the login.
@@ -218,7 +218,7 @@ Every portal emits a `ui` block that selects the `basic` theme and a stylesheet 
 | -------------------- | ------------------------------ | -------------------------------------------------------------------- |
 | `kanidmPortalCss` | the module's `portal.css` | Stylesheet served with the portal; the default overrides the theme variables with a dark palette |
 
-`portal.css` only overrides CSS variables (`--brand-*`) and `color-scheme`, so it keeps working
+`portal.css` only overrides CSS variables matching `--brand-*` and `color-scheme`, so it keeps working
 when the plugin changes its markup.
 Set the option to `null` to fall back to the plugin's own colours.
 The file is read from its store path at request time, so it needs no `caddy adapt` cycle.
@@ -234,8 +234,8 @@ Secrets are auto-generated via sops at `PROXY_AUTH/<VHOST_NAME>_API_KEY`, inject
 - **Dashboard Integration**: Services defined in `server.proxy.virtualHosts` are automatically added to the server
   dashboard with default titles and icons derived from the host name.
 - **Layer 4 Forwarding**: L4 forwarding uses the `caddy.layer4` plugin for non-HTTP traffic like database connections or SSH.
-  Managed by the `l4` extension (`modules/nixos/server/proxy/extensions/l4.nix`), which auto-enables when any vhost has `l4 != null`.
-- **Kanidm Bootstrap Ordering**: OAuth identity providers use delayed metadata discovery (`delay_start` with retries).
+  Managed by the `l4` extension in `modules/nixos/server/proxy/extensions/l4.nix`, which auto-enables when any vhost has `l4 != null`.
+- **Kanidm Bootstrap Ordering**: OAuth identity providers use delayed metadata discovery through `delay_start` with retries.
   This avoids startup deadlocks when the metadata endpoint is served through the same Caddy instance.
 
 ## References

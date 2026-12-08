@@ -1,4 +1,4 @@
-# Server Storage — Mount Abstractions and Storage Services
+# Server Storage - Mount Abstractions and Storage Services
 
 ## Purpose
 
@@ -50,7 +50,7 @@ It is a breaking rename from `server.storage.bucketMounts` and each entry choose
 ### SeaweedFS Evaluation
 
 SeaweedFS is documented separately because it is not part of the current software filesystem workflow.
-The repository uses it as an evaluation deployment gated by `server.ioPrimaryHost` — SeaweedFS services
+The repository uses it as an evaluation deployment gated by `server.ioPrimaryHost`, where SeaweedFS services
 and their Caddy proxy rules only activate on the host designated as the IO coordinator.
 The `swfsMount` mount module itself remains role-agnostic; host placement is determined by which host runs the services.
 

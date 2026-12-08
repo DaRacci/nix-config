@@ -6,7 +6,7 @@ This guide covers various installation scenarios for the nix-config repository.
 
 ### WSL Prerequisites
 
-- Windows 10 version 2004 and higher (Build 19041 and higher) or Windows 11
+- Windows 10 version 2004 or newer, build 19041 or higher, or Windows 11
 - WSL 2 enabled
 - Administrator access to Windows
 
@@ -140,7 +140,7 @@ sudo nixos-rebuild switch --flake /etc/nixos#{hostname}
 #### 1. Backup Current Configuration
 
 ```bash
-# Backup current configuration (adjust path if using flakes)
+# Backup the current configuration, adjusting the path for flakes
 sudo cp -r /etc/nixos /etc/nixos.backup
 ```
 

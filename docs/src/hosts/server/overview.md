@@ -18,11 +18,11 @@ Documentation of the individual server host machines managed by this repository.
 ### Configuration Structure
 
 Host-specific configurations live in `hosts/server/{hostname}/default.nix`.
-Services are gated per host via flake allocations (see [Flake Allocations](../../modules/flake/allocations.md)) so that each service runs on exactly one host.
+Services are gated per host via [flake allocations](../../modules/flake/allocations.md), so each service runs on exactly one host.
 
 ## Operational Notes / Assumptions
 
-- Servers depend on the Database Coordinator for startup ordering (see [DB Guardian](../../components/db_guardian.md)).
+- Servers depend on the Database Coordinator for startup ordering, as described in [DB Guardian](../../components/db_guardian.md).
 - Shared secrets for all server hosts are stored in the [shared file](../../../../hosts/server/secrets.yaml).
 
 ## References

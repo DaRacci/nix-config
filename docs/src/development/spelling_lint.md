@@ -25,8 +25,8 @@ so a diff touches one sentence at a time and a review comment lands on a whole t
 
 Wrap near 120 characters, and treat that as a target rather than a limit.
 Break at a clause boundary first: after a comma, semicolon, colon or dash.
-A line may run to about 160 characters when the only break available would strand a word that binds to the next one
-(`and`, `the`, `of`, `to`, `with`), or would split an inline code span or a link, because a hard wrap there costs more than it saves.
+A line may run to about 160 characters when the only break available would strand a word that binds to the next one,
+such as `and`, `the`, `of`, `to` or `with`, or would split an inline code span or a link, because a hard wrap there costs more than it saves.
 
 No formatter rewrites the prose.
 `treefmt` runs `mdformat` with the `keep` wrap mode, so breaks written by hand survive `nix fmt`,
@@ -50,7 +50,7 @@ CI enters the development shell with `nix develop .#default`, which writes `.rum
 then runs `rumdl check docs/ AGENTS.md`.
 The git hook runs it on every staged Markdown file.
 
-Its line-length and reflow modes stay off: `AU-English/SentencePerLine` owns the sentence layout, and `mdformat` keeps the
+Its line-length and reflow modes stay off because `AU-English/SentencePerLine` owns the sentence layout and `mdformat` keeps the
 manual wraps.
 
 `mdBook` generates the search page at build time, so the link to it has no source file to resolve against.

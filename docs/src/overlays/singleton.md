@@ -1,4 +1,4 @@
-# Singleton Overlay — Packages from Raw Input Sources
+# Singleton Overlay - Packages from Raw Input Sources
 
 ## Purpose
 

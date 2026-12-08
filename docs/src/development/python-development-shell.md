@@ -56,7 +56,7 @@ Libraries are organised by the components they support:
 
 #### Utilities
 
-- `requests` - HTTP library (for Lidarr plugin updates)
+- `requests` - HTTP library for Lidarr plugin updates
 
 ## Development Workflow
 

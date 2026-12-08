@@ -14,35 +14,35 @@ It provides graceful startup and shutdown coordination between the database host
 
 The system consists of two components:
 
-1. **Guardian Server** (runs on client servers)
+1. **Guardian Server**, which runs on client servers
 
    - WebSocket-over-TLS server that listens for commands from the coordinator
    - Requires a client certificate issued by the DB Guardian intermediate CA and only accepts the common names in `server.database.guardian.allowedClientCommonNames`
    - Runs as the unprivileged `db-guardian` user; a Polkit rule grants it start and stop on `db-databases.target` only
    - Executes drain/undrain commands by controlling `db-databases.target`
 
-1. **Guardian Client** (runs on the Database Coordinator)
+1. **Guardian Client**, which runs on the Database Coordinator
 
    - WebSocket client that connects to all guardian servers over `wss://`
    - Verifies each guardian's certificate chain and hostname, and presents the single `db-guardian-coordinator` client certificate
-   - Sends `undrain` command after databases are online (start dependent services)
-   - Sends `drain` command before database shutdown (stop dependent services)
+   - Sends the `undrain` command after the databases are online, which starts dependent services
+   - Sends the `drain` command before the database shutdown, which stops dependent services
 
 ### How It Works
 
 #### System Startup
 
 1. Client servers boot and run `wait-for-db-databases.service`
-1. This service waits (with retries) until PostgreSQL and Redis on the Database Coordinator are reachable
+1. This service retries until PostgreSQL and Redis on the Database Coordinator are reachable
 1. Once databases are confirmed available, the service completes
 1. The `db-databases.target` is now ready to be activated
 1. When the Database Coordinator's `db-database-coordinator.service` starts, it sends `undrain` to all clients
 1. Clients start `db-databases.target`, which starts all dependent services
 1. If any client is unreachable, the coordinator fails and retries every 30 seconds until every client acknowledges the `undrain`
 
-#### Database Shutdown (Graceful Drain)
+#### Database Shutdown
 
-1. When `db-database-coordinator.service` stops (before databases stop)
+1. When `db-database-coordinator.service` stops before the databases stop
 1. It connects to all guardian servers via WebSocket
 1. Sends `drain` command to each server
 1. Guardian servers stop `db-databases.target`
@@ -52,7 +52,7 @@ The system consists of two components:
 A database stop or restart therefore stops the coordinator and triggers the drain.
 The coordinator is started again whenever either database starts, so a database restart cannot leave clients drained indefinitely.
 
-#### Database Startup (Undrain)
+#### Database Startup
 
 1. When databases come online on the Database Coordinator
 1. `db-database-coordinator.service` starts
@@ -89,7 +89,7 @@ If a reconciliation run fails, the timer retries at the next interval.
 | `db-guardian.service` | simple | WebSocket server for receiving commands |
 | `db-databases.target` | target | Represents "databases are online" |
 | `wait-for-db-primary.service` | oneshot | Waits for the database primary host to be reachable |
-| `wait-for-db-databases.service` | oneshot | Waits for databases at boot (runs once) |
+| `wait-for-db-databases.service` | oneshot | Waits for databases at boot, once |
 
 The target is bound to `wait-for-db-databases.service` and is also wanted by it.
 Restarting the readiness check therefore restarts the target instead of leaving it inactive.
@@ -109,7 +109,7 @@ The TLS handshake authenticates both ends, so the first frame on a connection is
 
 #### Commands
 
-Coordinator sends one of the supported actions (`drain`, `undrain`, or `ping`):
+Coordinator sends one of `drain`, `undrain` or `ping`:
 
 ```json
 { "type": "command", "action": "drain" }
@@ -145,7 +145,7 @@ No secret is a YAML value.
 
 | Secret key | Owner | Group | Restart unit | Purpose |
 | ------------------------- | ----- | ----- | -------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `db-guardian/CA_CERT` | root | root | `db-guardian.service` (clients), `db-database-coordinator.service` (coordinator) | Intermediate CA certificate used as the trust store |
+| `db-guardian/CA_CERT` | root | root | `db-guardian.service` on clients, `db-database-coordinator.service` on the coordinator | Intermediate CA certificate used as the trust store |
 | `db-guardian/SERVER_CERT` | root | root | `db-guardian.service` | Server leaf and intermediate chain |
 | `db-guardian/SERVER_KEY` | root | root | `db-guardian.service` | Server leaf private key |
 | `db-guardian/CLIENT_CERT` | root | root | `db-database-coordinator.service` | Coordinator leaf and intermediate chain |
@@ -238,7 +238,7 @@ systemctl stop db-databases.target
 **Services not starting after boot:**
 
 - Check wait service logs: `journalctl -u wait-for-db-databases.service`
-- Verify network connectivity to the Database Coordinator on ports 5432 (Postgres) and 6379 (Redis)
+- Verify network connectivity to the Database Coordinator on the PostgreSQL port 5432 and the Redis port 6379
 - Ensure the Database Coordinator has sent the undrain command
 - Check the coordinator is active: `systemctl status db-database-coordinator.service`
 - If the coordinator is inactive, start it: `systemctl start db-database-coordinator.service`

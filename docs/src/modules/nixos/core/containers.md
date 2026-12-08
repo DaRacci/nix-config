@@ -23,7 +23,7 @@ When enabled, the module:
 - enables weekly automatic image pruning,
 - sets `virtualisation.oci-containers.backend = "docker"`,
 - adds `docker` to `core.defaultGroups`, and
-- persists Docker state directories under `/var/lib/docker` (overlay storage, images, volumes, containers, containerd, and buildkit data).
+- persists Docker state directories under `/var/lib/docker`, including overlay storage, images, volumes, containers, containerd and buildkit data.
 
 ## Operational Notes / Assumptions
 

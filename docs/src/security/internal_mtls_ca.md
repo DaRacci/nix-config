@@ -12,15 +12,15 @@ This keeps a compromised intermediate from minting certificates for another serv
 ## Trust hierarchy
 
 ```text
-Fleet mTLS Root CA (offline, pathlen 1, 10 years)
-├── SeaweedFS Intermediate CA (offline, pathlen 0, 5 years)
-│   └── master, volume, filer, admin, client, worker leaves (2 years)
-├── Alloy Dynamic Capture Intermediate CA (offline, pathlen 0, 5 years)
-│   ├── per-host capture API server leaves (2 years)
-│   └── alloy-capture-relay client leaf (2 years)
-└── DB Guardian Intermediate CA (offline, pathlen 0, 5 years)
-    ├── per-host guardian server leaves (2 years)
-    └── db-guardian-coordinator client leaf (2 years)
+Fleet mTLS Root CA, offline, path length 1, valid for 10 years
+├── SeaweedFS Intermediate CA, offline, path length 0, valid for 5 years
+│   └── master, volume, filer, admin, client, worker leaves, valid for 2 years
+├── Alloy Dynamic Capture Intermediate CA, offline, path length 0, valid for 5 years
+│   ├── per-host capture API server leaves, valid for 2 years
+│   └── alloy-capture-relay client leaf, valid for 2 years
+└── DB Guardian Intermediate CA, offline, path length 0, valid for 5 years
+    ├── per-host guardian server leaves, valid for 2 years
+    └── db-guardian-coordinator client leaf, valid for 2 years
 ```
 
 The root and intermediates are CAs.
@@ -186,7 +186,7 @@ openssl s_client -connect <host>:9876 \
   -verify_hostname <host> -partial_chain -verify_return_error
 ```
 
-`-partial_chain` is required here: without it a healthy guardian reports `Verify return code: 2 (unable to get issuer certificate)`, because the trust file is an intermediate and the check insists on reaching a self-signed root.
+`-partial_chain` is required here. Without it, a healthy guardian reports `Verify return code: 2 (unable to get issuer certificate)`, because the trust file is an intermediate and the check insists on reaching a self-signed root.
 `-verify_return_error` turns a failed verification into a failed check instead of a warning followed by a successful handshake.
 
 ## Trust store policy

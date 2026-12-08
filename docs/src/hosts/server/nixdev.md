@@ -1,4 +1,4 @@
-# NixDev — Development & CI
+# NixDev - Development & CI
 
 ## Purpose
 
@@ -70,7 +70,7 @@ a Docker registry, a ForgeSync mirror job, and the Atuin shell history sync serv
 
 - Runs Docker with auto-pruning for workspaces and CI workloads.
 - Woodpecker fetches pipeline configuration from Codeberg over its API, which costs roughly 1-2s per request.
-- `WOODPECKER_FORGE_TIMEOUT` is raised to 60s: the default 5s budget covers the whole `.woodpecker/` listing plus every config file in it, which takes ~8s from this host.
+- `WOODPECKER_FORGE_TIMEOUT` is raised to 60s, because the default 5s budget covers the whole `.woodpecker/` listing plus every config file in it, which takes ~8s from this host.
 - Woodpecker, n8n, Coder, the registry, CI, and Atuin are exposed through the IO Coordinator reverse proxy.
 - Databases are provided by the Database Coordinator; n8n, Woodpecker, and Atuin depend on the database availability target.
 

@@ -22,7 +22,7 @@ That forwarding flexibility can expose tunnels beyond localhost if the client ex
 When enabled, the module:
 
 - enables `services.openssh` with socket activation disabled
-  so SSH runs as a traditional always-on service (avoiding disconnects during `nixos-rebuild switch` over SSH),
+  so SSH runs as a traditional always-on service, avoiding disconnects during `nixos-rebuild switch` over SSH,
 - disables password authentication and sets `PermitRootLogin = "prohibit-password"`,
 - configures the ed25519 host key from `core.openssh.hostPrivateKeyPath`,
   persists that file via `host.persistence.files`, and publishes the matching public key at `/etc/ssh/ssh_host_ed25519_key.pub`,
@@ -37,6 +37,6 @@ Client configuration restricts host key algorithms and accepted public key types
 - Module expects a matching host public key file to exist in the flake for each host.
 - The current host gets `localhost` as an extra known-host alias in the generated SSH client config.
 - Root authorisation uses host key material from the flake, not per-user login keys.
-- Socket activation is disabled (`startWhenNeeded = false`):
+- Socket activation is disabled by `startWhenNeeded = false`:
   the default NixOS setup spawns per-connection `sshd@...service` instances, and restarting them during a configuration switch disconnects active SSH sessions.
   An always-on service prevents remote disconnection during `nixos-rebuild switch`.

@@ -1,4 +1,4 @@
-# Groups — Shared extra group membership for all declared users
+# Groups - Shared extra group membership for all declared users
 
 ## Purpose
 

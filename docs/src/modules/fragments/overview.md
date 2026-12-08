@@ -13,14 +13,14 @@ A class-specific wrapper imports the fragments it needs.
 
 ### Current fragments
 
-- [`ai`](../../../../modules/fragments/ai/default.nix) — AI fragment aggregator imported once by each class root module.
-- [`ai/models`](../../../../modules/fragments/ai/models/default.nix) — model-chain option factory.
-  - [`lib.nix`](../../../../modules/fragments/ai/models/lib.nix) — chain resolution and provider helpers.
-- [`ai/providers.nix`](../../../../modules/fragments/ai/providers.nix) — provider registry.
+- [`ai`](../../../../modules/fragments/ai/default.nix) - AI fragment aggregator imported once by each class root module.
+- [`ai/models`](../../../../modules/fragments/ai/models/default.nix) - model-chain option factory.
+  - [`lib.nix`](../../../../modules/fragments/ai/models/lib.nix) - chain resolution and provider helpers.
+- [`ai/providers.nix`](../../../../modules/fragments/ai/providers.nix) - provider registry.
   Provider names default to the repository provider id and settings default to `{ }`.
   Providers also declare service-specific secret references, such as `mnemosyne` or `homeManager`.
   Providers only declare overrides, such as Zed naming or settings.
-- [`ai/aliases.nix`](../../../../modules/fragments/ai/aliases.nix) — workload aliases for non-agentic consumers.
+- [`ai/aliases.nix`](../../../../modules/fragments/ai/aliases.nix) - workload aliases for non-agentic consumers.
   `ai.aliases.singleTurn` is a single-request alias used by tools such as `jj-desc`; it is separate from the agentic fallback chains.
 
 ## Architecture / Services / Scope

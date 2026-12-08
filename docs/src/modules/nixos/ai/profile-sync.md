@@ -1,4 +1,4 @@
-# AI — Profile Config Sync
+# AI - Profile Config Sync
 
 ## Purpose
 
@@ -7,18 +7,18 @@ Reconcile every Hermes profile's `config.yaml` and `.env` against a nix-declared
 ## Entry Point
 
 - **Main file**: [profile-sync.nix](../../../../../modules/nixos/ai/agents/hermes/profile-sync.nix)
-- **Reconciler**: `pkgs/python/profile-sync.nix` — a packaged Python application with `ruamel.yaml`.
+- **Reconciler**: `pkgs/python/profile-sync.nix` - a packaged Python application with `ruamel.yaml`.
 
-The module splits into one file per area under `profile-sync/`: `settings.nix` (config keys), `env.nix` (`.env` keys), `identity.nix` (`class` and `inherits`) and `links.nix` (the profile-home symlink matrix).
+The module splits into one file per area under `profile-sync/`: `settings.nix` for config keys, `env.nix` for `.env` keys, `identity.nix` for `class` and `inherits`, and `links.nix` for the profile-home symlink matrix.
 `policy.nix` declares the option surface and folds one compiled slice per area into the manifest, and `lib.nix` holds the helpers every part shares.
 
 ## Architecture / Services / Scope
 
 Three layers, resolved per key:
 
-1. **nix declaration** — `services.ai-agent.profileSync`, compiled to `$HERMES_HOME/state/profile-sync/policy.json` at activation.
-1. **runtime override** — `$HERMES_HOME/state/profile-sync/overrides/<profile>.json`, written by an agent, never by nix.
-1. **profile artefact** — `profiles/<name>/config.yaml` and `profiles/<name>/.env`, written only by the reconciler.
+1. **nix declaration** - `services.ai-agent.profileSync`, compiled to `$HERMES_HOME/state/profile-sync/policy.json` at activation.
+1. **runtime override** - `$HERMES_HOME/state/profile-sync/overrides/<profile>.json`, written by an agent, never by nix.
+1. **profile artefact** - `profiles/<name>/config.yaml` and `profiles/<name>/.env`, written only by the reconciler.
 
 Precedence is **override > profile > class > defaults**.
 The manifest carries each layer's `class` and `inherits` verbatim, which is what lets the reconciler resolve the class chain, and a layer that declares neither compiles with neither key.
@@ -26,10 +26,10 @@ A key no layer mentions is never touched, and a profile with no entry in `profil
 
 Both units live on the host and reach into the container with `docker exec`:
 
-- `hermes-profile-sync.service` — `Type=oneshot`, `After=docker.service hermes-agent.service`, and `restartTriggers` on the compiled policy, so a rebuild that changes the policy converges immediately instead of waiting for the timer.
-- `hermes-profile-sync.timer` — `OnBootSec=2min`, `OnUnitActiveSec=<interval>` (default `3h`), `Persistent=true`.
+- `hermes-profile-sync.service` - `Type=oneshot`, `After=docker.service hermes-agent.service`, and `restartTriggers` on the compiled policy, so a rebuild that changes the policy converges immediately instead of waiting for the timer.
+- `hermes-profile-sync.timer` - `OnBootSec=2min`, `OnUnitActiveSec=<interval>` which defaults to `3h`, and `Persistent=true`.
 
-One run is one event: `$HERMES_HOME/state/profile-sync/last-run.json` records the timestamp, every profile that changed, and how many keys were pruned or rejected.
+One run is one event. `$HERMES_HOME/state/profile-sync/last-run.json` records the timestamp, every profile that changed, and how many keys were pruned or rejected.
 The detail goes to the journal.
 Only files that actually change are backed up, under `$HERMES_HOME/backups/profile-sync/<UTC timestamp>/<profile>/`, and five runs are retained.
 
@@ -51,7 +51,7 @@ A lower layer's `env."inherit"` list **replaces** the one it inherits; the runti
 
 A lock is enforced twice.
 At evaluation, a nix layer that assigns a conflicting value to a locked key fails the build.
-At run time a lock is not a failure: the override is skipped, the rest of the override applies, and the run exits `2` so the rejection is visible.
+At run time a lock is not a failure. The override is skipped, the rest of the override applies, and the run exits `2` so the rejection is visible.
 
 ### Links
 
@@ -63,7 +63,7 @@ Links land in `profiles/<name>/home/`, the shell home the profile's shell and to
 - `MATCH` replaces a real file or directory whose content is identical to the source.
 - A divergent real file is `CONFLICT` and is left untouched; `--force` converts it after moving the original into the backup root.
 - No path that resolves into the link source is ever modified, so a directory-level link cannot delete the canonical file.
-- An `exclude` is a deletion: a link that resolves to that spec's own source is unlinked and reported as `REMOVED`.
+- An `exclude` is a deletion. A link that resolves to that spec's own source is unlinked and reported as `REMOVED`.
   A real file, or a link to another source, is `WARN` and left in place, and nothing outside the profile home is touched.
   `--dry-run` reports the removal and writes nothing.
 
@@ -167,5 +167,5 @@ Everything the nix layer expresses is available, minus `lock` and `class`:
 
 ## References
 
-- [Agents](agents.md) — the agent container this reconciles
-- [Mnemosyne](mnemosyne.md) — the memory provider whose settings the policy carries
+- [Agents](agents.md) - the agent container this reconciles
+- [Mnemosyne](mnemosyne.md) - the memory provider whose settings the policy carries

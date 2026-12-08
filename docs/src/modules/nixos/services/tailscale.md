@@ -1,4 +1,4 @@
-# Tailscale — Tag Management Extensions
+# Tailscale - Tag Management Extensions
 
 ## Purpose
 

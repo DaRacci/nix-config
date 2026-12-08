@@ -1,4 +1,4 @@
-# NixMon — Monitoring
+# NixMon - Monitoring
 
 ## Purpose
 

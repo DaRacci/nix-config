@@ -1,4 +1,4 @@
-# Virtualisation — libvirt, VFIO passthrough, bridge networking, and guest isolation helpers
+# Virtualisation - libvirt, VFIO passthrough, bridge networking, and guest isolation helpers
 
 ## Purpose
 
