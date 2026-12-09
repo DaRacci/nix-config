@@ -220,6 +220,9 @@ in
   };
 
   config = mkIf config.server.enable {
+    # nh required dix in global path
+    environment.systemPackages = [ pkgs.dix ];
+
     services.journald = {
       storage = "persistent";
       extraConfig = ''
@@ -235,16 +238,6 @@ in
     # as new logs are written — existing oversized files are left untouched.
     system.activationScripts.journald-vacuum = lib.mkAfter ''
       ${pkgs.systemd}/bin/journalctl --vacuum-size=${journalVacuumSize} --vacuum-time=${journalRetentionSec} 2>&1 | ${pkgs.coreutils}/bin/cat
-    '';
-
-    system.preSwitchChecks.reportChanges = ''
-      if [ "$2" == "test" ]; then
-        newGenPath="$1"
-        oldGenPath=$(readlink /run/current-system)
-        if [ ! -z "''${oldGenPath:-}" ]; then
-          ${lib.getExe pkgs.dix} "$oldGenPath" "$newGenPath"
-        fi
-      fi;
     '';
   };
 }
