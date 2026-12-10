@@ -46,10 +46,9 @@
         ];
 
         dns = rec {
-          bind_hosts = [
-            "0.0.0.0"
-            "::"
-          ];
+          # AdGuard maps the wildcard IPv4 bind onto ::,
+          # so listing both doubles every listener and fails on DoT :853.
+          bind_hosts = [ "::" ];
           port = 53;
 
           hostsfile_enabled = false;

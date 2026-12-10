@@ -43,6 +43,8 @@ It handles all external traffic routing, VPN tunnelling, DNS filtering, and dash
   Publishing a route here does not replace service-level access controls.
 - MinIO is built from the `nixpkgs-minio` input pinned to a revision from before nixpkgs removed the package and module.
   The service definition lives in `hosts/server/nixio/storage.nix` and should be dropped once storage moves to SeaweedFS.
+- AdGuard binds DNS on `::` only: it maps the wildcard IPv4 bind onto the same dual-stack socket,
+  so listing `0.0.0.0` as well doubles every listener and makes the DoT listener fail on `:853`.
 
 ## References
 
