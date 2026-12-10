@@ -65,7 +65,10 @@ in
           );
         in
         mkIf ((builtins.attrValues publicHosts |> builtins.length) > 0) {
-          ingress = publicHosts;
+          ingress = lib.mapAttrs (baseUrl: _: {
+            service = "https://127.0.0.1:443";
+            originRequest.originServerName = baseUrl;
+          }) publicHosts;
         };
     })
   ];

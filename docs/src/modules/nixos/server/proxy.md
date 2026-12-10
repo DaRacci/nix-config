@@ -115,6 +115,11 @@ The order units run a DNS readiness probe before `lego` starts.
 The resolver lives on the IO Coordinator, so an order fired while it restarts would fail before reaching Cloudflare or Let's Encrypt.
 The probe retries `https://api.cloudflare.com/client/v4/` for up to two minutes, then lets the order run and surface its own error.
 
+### Cloudflared Tunnel
+
+Public vhosts are mapped in the tunnel to `https://127.0.0.1:443` with `originRequest.originServerName` set to the vhost's `baseUrl`.
+Origins stay on loopback, so the tunnel does not depend on DNS and does not hairpin through the Cloudflare edge.
+
 ### Migrated Extensions
 
 | Extension | Priority | Purpose |
