@@ -24,6 +24,13 @@ Cross-host facts that hosts and modules share, such as network subnets, live in 
 
 ## Operational Notes / Assumptions
 
+### Proxmox API host on nixmi
+
+`nixmi` pins `pve.racci.dev` to `192.168.2.210` in `/etc/hosts`.
+AdGuard on `nixio` normally serves that name.
+Terragrunt reboots `nixio`, so resolving the endpoint through DNS would fail mid-apply.
+The static entry keeps the Proxmox provider connected for the whole run.
+
 ### Common Workflows
 
 - **Adding new host**: Create directory for host in appropriate device type category and add `default.nix`.

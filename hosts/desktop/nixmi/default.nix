@@ -169,6 +169,9 @@ in
   };
 
   networking = {
+    # Keep the Proxmox API reachable while nixio (AdGuard) reboots during an apply.
+    extraHosts = "192.168.2.210 pve.racci.dev";
+
     firewall = {
       allowedUDPPorts = [
         7860
