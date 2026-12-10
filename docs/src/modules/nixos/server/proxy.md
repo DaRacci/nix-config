@@ -111,6 +111,10 @@ Each virtual host with `useAcmeCerts` gets an ACME certificate keyed by its bare
 Aliases declared on the virtual host are added to that certificate's SAN list.
 Certificate entries from `config.nix` are keyed by the ACME host rather than the ported Caddy vhost name.
 
+The order units run a DNS readiness probe before `lego` starts.
+The resolver lives on the IO Coordinator, so an order fired while it restarts would fail before reaching Cloudflare or Let's Encrypt.
+The probe retries `https://api.cloudflare.com/client/v4/` for up to two minutes, then lets the order run and surface its own error.
+
 ### Migrated Extensions
 
 | Extension | Priority | Purpose |

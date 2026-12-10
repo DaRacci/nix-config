@@ -7,6 +7,7 @@
 {
   config,
   lib,
+  pkgs,
   self,
   ...
 }:
@@ -29,6 +30,7 @@ let
     hasSuffix
     hasInfix
     mapAttrs'
+    mkBefore
     mkIf
     mkMerge
     nameValuePair
@@ -86,6 +88,21 @@ let
   vhostsWithKanidmExtDisabled =
     attrValues config.server.proxy.virtualHosts
     |> filter (vh: vh.kanidm != null && !config.server.proxy.extensions.kanidm.enable);
+
+  # The resolver lives on the IO primary, so orders started during its restart
+  # fail before lego can talk to Cloudflare or Let's Encrypt.
+  waitForDns = pkgs.writeShellScript "wait-for-dns" ''
+    attempt=0
+    while [ "$attempt" -lt 60 ]; do
+      if ${lib.getExe pkgs.curl} --silent --max-time 5 --output /dev/null \
+        https://api.cloudflare.com/client/v4/; then
+        exit 0
+      fi
+      attempt=$((attempt + 1))
+      sleep 2
+    done
+    echo "DNS still unavailable after 120s; continuing" >&2
+  '';
 in
 {
   config = mkMerge [
@@ -127,6 +144,17 @@ in
         |> map (vh: vh.ports)
         |> flatten
         |> unique;
+    })
+
+    (mkIf (config.security.acme.certs != { }) {
+      systemd.services = mapAttrs' (
+        name: _:
+        nameValuePair "acme-order-renew-${name}" {
+          wants = [ "network-online.target" ];
+          after = [ "network-online.target" ];
+          serviceConfig.ExecStartPre = mkBefore [ "${waitForDns}" ];
+        }
+      ) config.security.acme.certs;
     })
 
     (mkIf isThisIOPrimaryHost {
