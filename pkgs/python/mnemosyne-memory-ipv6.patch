@@ -1,0 +1,25 @@
+--- a/mnemosyne/core/sync_server.py
++++ b/mnemosyne/core/sync_server.py
+@@ -14,6 +14,7 @@
+ import importlib
+ import json
+ import logging
++import socket
+ import sys
+ import threading
+ from datetime import datetime, timezone
+@@ -432,7 +433,13 @@
+             "max_body_bytes": int(max_body_bytes),
+         },
+     )
+-    server = HTTPServer((host, port), handler_class)
++    address_family = socket.AF_INET6 if ":" in host else socket.AF_INET
++    server_class = type(
++        "BoundSyncHTTPServer",
++        (HTTPServer,),
++        {"address_family": address_family},
++    )
++    server = server_class((host, port), handler_class)
+ 
+     if tls_cert and tls_key:
+         try:

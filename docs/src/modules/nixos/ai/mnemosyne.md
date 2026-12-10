@@ -54,6 +54,9 @@ The module can run three kinds of services, each either natively on the host or 
 
 - Sync protocol is plain HTTP with delta-based bidirectional sync.
 - Sync interval default is 10 minutes.
+- The sync server binds dual-stack: [`mnemosyne-memory.nix`](../../../../../pkgs/python/mnemosyne-memory.nix)
+  patches the stdlib `HTTPServer`, which is IPv4-only, to use `AF_INET6` when the host contains `:`.
+  This is required for the IPv6-only cluster network.
 
 ### Usage Examples
 

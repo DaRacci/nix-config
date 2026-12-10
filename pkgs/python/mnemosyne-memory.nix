@@ -22,6 +22,8 @@ buildPythonPackage (attrs: {
     hash = "sha256-+9PmpbHtaPStGiHTlxRlRX474ADB4EzrGVxJ+JcJBPQ=";
   };
 
+  patches = [ ./mnemosyne-memory-ipv6.patch ];
+
   build-system = [ setuptools ];
 
   dependencies = [

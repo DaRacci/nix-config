@@ -5,6 +5,9 @@
         enable = true;
         uri = "tcp://[::]:10200";
         voice = "en_GB-cori-high";
+        # Upstream advertises the bind host through inet_aton, which rejects IPv6.
+        # The cluster network is IPv6-only, so clients reach the server through the proxy.
+        zeroconf.enable = false;
       };
       faster-whisper.servers.default = {
         enable = true;
@@ -12,6 +15,9 @@
         device = "auto";
         language = "auto";
         model = "distil-small.en";
+        # Upstream advertises the bind host through inet_aton, which rejects IPv6.
+        # The cluster network is IPv6-only, so clients reach the server through the proxy.
+        zeroconf.enable = false;
       };
     };
   };

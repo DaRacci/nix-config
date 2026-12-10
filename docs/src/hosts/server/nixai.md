@@ -30,11 +30,14 @@ It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and
 ### Mnemosyne
 
 - Mnemosyne memory provider sync server, used by the agent for persistent memory.
-  Served on its own vhost.
+  Served on its own vhost and bound on `[::]` for cluster access.
 
 ### Voice
 
 - Wyoming Piper handles TTS and faster-whisper handles STT, with both servers exposed over TCP for local voice assistants.
+- Both bind on `[::]`, because the cluster network is IPv6-only.
+  Zeroconf discovery stays off: upstream advertises the bind host through `inet_aton`, which rejects IPv6 addresses.
+  Clients reach the servers through the Caddy proxy instead.
 
 ## Secrets
 
