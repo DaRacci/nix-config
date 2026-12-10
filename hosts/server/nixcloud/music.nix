@@ -24,7 +24,7 @@
     navidrome = {
       enable = true;
       settings = {
-        Address = "::";
+        Address = "[::]";
         BaseUrl = "https://music.racci.dev";
         MusicFolder = "/mnt/media/library/music";
       };

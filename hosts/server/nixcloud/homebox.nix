@@ -39,7 +39,7 @@
           HBOX_MODE = "production";
           HBOX_OPTIONS_ALLOW_REGISTRATION = "true";
 
-          HBOX_WEB_HOST = "::";
+          HBOX_WEB_HOST = "[::]";
           HBOX_WEB_PORT = "7745";
 
           HBOX_DATABASE_TYPE = "postgres";
