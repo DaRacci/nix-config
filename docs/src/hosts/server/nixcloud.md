@@ -37,6 +37,9 @@ General purpose application server for replacing cloud services with self-hosted
 - Media storage for Nextcloud and Immich uses SeaweedFS mounts on the Storage Coordinator.
 - Nextcloud has no declarative admin account, because nixpkgs removed the `adminuser`/`adminpassFile` options.
   Create the admin after installation with `nextcloud-occ user:add <username>` followed by `nextcloud-occ group:adduser admin <username>`.
+- Home Assistant 2026.11 stores the HTTP server settings in `.storage/http` and only migrates the YAML `http:` block once.
+  After changing `http.trusted_proxies` in Nix, delete `/var/lib/hass/.storage/http` and restart `home-assistant`;
+  otherwise the stored config keeps rejecting the new proxy.
 
 ## References
 
