@@ -91,18 +91,7 @@ let
 
   # The resolver lives on the IO primary, so orders started during its restart
   # fail before lego can talk to Cloudflare or Let's Encrypt.
-  waitForDns = pkgs.writeShellScript "wait-for-dns" ''
-    attempt=0
-    while [ "$attempt" -lt 60 ]; do
-      if ${lib.getExe pkgs.curl} --silent --max-time 5 --output /dev/null \
-        https://api.cloudflare.com/client/v4/; then
-        exit 0
-      fi
-      attempt=$((attempt + 1))
-      sleep 2
-    done
-    echo "DNS still unavailable after 120s; continuing" >&2
-  '';
+  waitForDns = import ../../../../lib/wait-for-dns.nix { inherit lib pkgs; };
 in
 {
   config = mkMerge [
