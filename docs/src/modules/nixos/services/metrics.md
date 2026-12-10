@@ -34,6 +34,7 @@ Their CPU, memory, load, and uptime metrics come from Prometheus, and their NixO
 
 - Hacompanion runs as a `DynamicUser` with its state in `/var/lib/hacompanion`.
 - The `upgradeStatus` feature can integrate with Uptime Kuma to provide heartbeat notifications for successful system upgrades.
+- The heartbeat unit runs the shared `wait-for-dns` probe first, so a push fired while the IO resolver restarts is delayed instead of failing.
 
 ### Usage Example
 

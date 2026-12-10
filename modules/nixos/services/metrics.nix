@@ -31,6 +31,7 @@ let
     mapAttrs
     mapAttrsToList
     mkEnableOption
+    mkBefore
     mkIf
     mkMerge
     mkOption
@@ -50,6 +51,8 @@ let
     ;
 
   cfg = config.services.metrics;
+
+  waitForDns = import ../../../lib/wait-for-dns.nix { inherit lib pkgs; };
 
   # Creates the variables ELAPSED_{HOURS, MINUTES, SECONDS} for the systemd unit running time
   systemdUnitRunningTimeFormatted = unitName: ''
@@ -480,6 +483,7 @@ in
             UNIQUE_ID_FILE = config.sops.secrets.UPGRADE_STATUS_ID.path;
           };
 
+          serviceConfig.ExecStartPre = mkBefore [ "${waitForDns}" ];
           serviceConfig.ExecStart = getExe (
             pkgs.writeShellApplication {
               name = "upgrade-status";

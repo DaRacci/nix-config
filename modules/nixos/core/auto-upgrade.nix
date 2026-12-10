@@ -1,12 +1,14 @@
 {
   self,
   config,
+  pkgs,
   lib,
   ...
 }:
 let
   inherit (lib)
     literalExpression
+    mkBefore
     mkEnableOption
     mkIf
     mkOption
@@ -14,6 +16,8 @@ let
   inherit (lib.types) str;
 
   cfg = config.core.auto-upgrade;
+
+  waitForDns = import ../../../lib/wait-for-dns.nix { inherit lib pkgs; };
 in
 {
   options.core.auto-upgrade = {
@@ -58,6 +62,7 @@ in
       CPUWeight = [ "20" ];
       CPUQuota = [ "65%" ];
       IOWeight = [ "20" ];
+      ExecStartPre = mkBefore [ "${waitForDns}" ];
     };
   };
 }

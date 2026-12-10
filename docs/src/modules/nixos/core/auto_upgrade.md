@@ -26,3 +26,4 @@ and IO resource limits to `nixos-upgrade.service`.
 - Auto-upgrade only turns on when the flake has a revision in `self.rev`, meaning the repository is in a clean, revisioned state.
   Dirty working trees or non-revisioned evaluations leave `system.autoUpgrade.enable = false`.
 - Upgrades always target the GitHub flake source, not the local checkout.
+- The service runs a `wait-for-dns` probe before rebuilding.
