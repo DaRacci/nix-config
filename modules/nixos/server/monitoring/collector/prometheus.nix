@@ -15,12 +15,66 @@ let
     optional
     optionals
     concatMap
+    concatStringsSep
     ;
 
   cfg = config.server.monitoring;
   otlpCfg = cfg.collector.otlp;
   clusterDomain = self.data.network.cluster.domain;
   clusterHost = c: "${c.host.name}.${clusterDomain}";
+  sample_limit = 100000;
+
+  # Go runtime and promhttp handler metrics are exporter debug noise on every target.
+  dropSelfMetrics = [
+    {
+      source_labels = [ "__name__" ];
+      regex = "go_.*|promhttp_.*";
+      action = "drop";
+    }
+  ];
+
+  # every login or build mints a uniquely named instance, so their state churns a fresh series each time.
+  transientUnits = [
+    "session-"
+    "user@"
+    "run-"
+    "nix-daemon@"
+    "systemd-coredump@"
+  ];
+
+  # Host kernel, root filesystem and device management run outside the LXC, so their state carries no signal.
+  containerIrrelevantUnits = [
+    "systemd-ask-password"
+    "systemd-boot-random-seed"
+    "systemd-fsck-root"
+    "systemd-hibernate-clear"
+    "systemd-hostnamed"
+    "systemd-importd"
+    "systemd-journal-catalog-update"
+    "systemd-machine-id-commit"
+    "systemd-machined"
+    "systemd-modules-load"
+    "systemd-pcrlogin"
+    "systemd-pstore"
+    "systemd-random-seed"
+    "systemd-remount-fs"
+    "systemd-soft-reboot"
+    "systemd-tmpfiles-clean"
+    "systemd-tpm2-setup"
+    "systemd-udevd"
+    "systemd-update-done"
+    "systemd-update-utmp"
+    "systemd-user-sessions"
+    "systemd-vconsole-setup"
+    "modprobe@"
+    "getty@"
+    "console-getty"
+    "user@"
+    "avahi-daemon"
+  ];
+
+  transientUnitsRegex = "node_systemd_unit_state;(${concatStringsSep "|" transientUnits}).*\\.(scope|service)";
+  containerIrrelevantUnitsRegex = "(${concatStringsSep "|" containerIrrelevantUnits}).*\\.service";
 
   # Build scrape targets from all server configurations
   nodeTargets =
@@ -69,6 +123,8 @@ let
         sc:
         {
           inherit (sc) job_name metrics_path scheme;
+          inherit sample_limit;
+          metric_relabel_configs = dropSelfMetrics;
           static_configs = [
             {
               targets = [ "${sc.host}:${toString sc.port}" ];
@@ -129,40 +185,67 @@ in
 
       scrapeConfigs =
         (optional (nodeTargets != [ ]) {
+          inherit sample_limit;
           job_name = "node";
           static_configs = [
             { targets = nodeTargets; }
           ];
+
+          metric_relabel_configs = dropSelfMetrics ++ [
+            {
+              source_labels = [
+                "__name__"
+                "name"
+              ];
+              regex = transientUnitsRegex;
+              action = "drop";
+            }
+            {
+              source_labels = [ "name" ];
+              regex = containerIrrelevantUnitsRegex;
+              action = "drop";
+            }
+          ];
         })
         ++ (optional (caddyTargets != [ ]) {
           job_name = "caddy";
+          sample_limit = 100000;
           static_configs = [
             { targets = caddyTargets; }
           ];
+          metric_relabel_configs = dropSelfMetrics;
         })
         ++ (optional (postgresTargets != [ ]) {
+          inherit sample_limit;
           job_name = "postgres";
           static_configs = [
             { targets = postgresTargets; }
           ];
+          metric_relabel_configs = dropSelfMetrics;
         })
         ++ (optional (redisTargets != [ ]) {
+          inherit sample_limit;
           job_name = "redis";
           static_configs = [
             { targets = redisTargets; }
           ];
+          metric_relabel_configs = dropSelfMetrics;
         })
         ++ (optional (fail2banTargets != [ ]) {
+          inherit sample_limit;
           job_name = "fail2ban";
           static_configs = [
             { targets = fail2banTargets; }
           ];
+          metric_relabel_configs = dropSelfMetrics;
         })
         ++ (optional (processTargets != [ ]) {
+          inherit sample_limit;
           job_name = "process";
           static_configs = [
             { targets = processTargets; }
           ];
+          metric_relabel_configs = dropSelfMetrics;
         })
         ++ hostScrapeConfigs;
     };

@@ -14,11 +14,13 @@ in
     services.prometheus.exporters.process = {
       enable = true;
       listenAddress = "[::]";
+      # Per-thread metrics multiply every series by the thread count
+      extraFlags = [ "--threads=false" ];
       settings.process_names = [
         # Remove nix store path from process name.
         {
-          name = "{{.Matches.Wrapped}} {{ .Matches.Args }}";
-          cmdline = [ "^/nix/store[^ ]*/(?P<Wrapped>[^ /]*) (?P<Args>.*)" ];
+          name = "{{.Matches.Wrapped}}";
+          cmdline = [ "^/nix/store[^ ]*/(?P<Wrapped>[^ /]*)" ];
         }
 
       ];

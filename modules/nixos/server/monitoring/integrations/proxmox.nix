@@ -40,6 +40,7 @@ in
     services.prometheus.scrapeConfigs = [
       {
         job_name = "pve";
+        sample_limit = 100000;
         static_configs = [
           { targets = [ "pve.racci.dev:443" ]; }
         ];
