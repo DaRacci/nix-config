@@ -219,11 +219,9 @@ in
       ${pkgs.openssh}/bin/sshd -f /etc/ssh/sshd_config_hermes -E /tmp/sshd-container.log
     ''
 
-    # The kanban PR-acceptance gate runs `gh api ... --paginate --slurp`,
-    # which the base image's gh 2.45.0 at /usr/bin/gh rejects.
-    # Install to /usr/local/bin so the gate's PATH lookup finds this gh first.
+    # Hermes requires a more up to date version than the ubuntu image provides.
     ''
-      ln -sf ${pkgs.gh} /usr/local/bin/gh
+      ln -sfn ${lib.getExe pkgs.gh} /usr/local/bin/gh
     ''
   ];
 

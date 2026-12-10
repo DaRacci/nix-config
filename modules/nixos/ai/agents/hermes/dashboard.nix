@@ -104,7 +104,11 @@ in
         ];
         requires = [ "docker.service" ];
         bindsTo = [ "hermes-agent.service" ];
-        wantedBy = [ "multi-user.target" ];
+        partOf = [ "hermes-agent.service" ];
+        wantedBy = [
+          "multi-user.target"
+          "hermes-agent.service"
+        ];
 
         # A burst of failed execs while the container is still coming up must not trip
         # systemd's default start rate limit.
