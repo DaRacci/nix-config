@@ -83,6 +83,26 @@ in
     };
   };
 
+  # Jellyfin only binds the LAN address, so relay the cluster address to its loopback listener.
+  systemd.sockets.jellyfin-cluster = {
+    wantedBy = [ "sockets.target" ];
+    after = [ "network-online.target" ];
+    listenStreams = [ "[${clusterHost}]:${toString config.nixarr.jellyfin.port}" ];
+  };
+
+  systemd.services.jellyfin-cluster = {
+    description = "Cluster socket relay for Jellyfin";
+    requires = [ "jellyfin-cluster.socket" ];
+    after = [
+      "jellyfin.service"
+      "network-online.target"
+    ];
+    serviceConfig = {
+      ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd ::1:${toString config.nixarr.jellyfin.port}";
+      Restart = "on-failure";
+    };
+  };
+
   server = {
     dashboard.icon = "sh-mediamanager";
 
