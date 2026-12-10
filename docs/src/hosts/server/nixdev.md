@@ -73,6 +73,9 @@ a Docker registry, a ForgeSync mirror job, and the Atuin shell history sync serv
 - `WOODPECKER_FORGE_TIMEOUT` is raised to 60s, because the default 5s budget covers the whole `.woodpecker/` listing plus every config file in it, which takes ~8s from this host.
 - Woodpecker, n8n, Coder, the registry, CI, and Atuin are exposed through the IO Coordinator reverse proxy.
 - Databases are provided by the Database Coordinator; n8n, Woodpecker, and Atuin depend on the database availability target.
+- The sops-rendered Woodpecker environment files declare `restartUnits`,
+  so a database or secret change restarts the matching unit instead of leaving a stale environment loaded.
+  The agent also restarts on its own, because it exits cleanly when the server's gRPC connection closes.
 
 ## References
 

@@ -15,30 +15,36 @@
     };
 
     templates = {
-      WOODPECKER_SERVER_ENV.content =
-        let
-          db = config.server.database.postgres.woodpecker;
-          inherit (config.sops) placeholder;
-        in
-        lib.toShellVars {
-          WOODPECKER_DATABASE_DATASOURCE = "postgres://${db.user}:${
-            placeholder."POSTGRES/WOODPECKER_PASSWORD"
-          }@${db.host}:${toString db.port}/${db.database}?sslmode=disable";
-          WOODPECKER_GRPC_SECRET = placeholder."WOODPECKER/AGENT_SECRET";
-          WOODPECKER_AGENT_SECRET = placeholder."WOODPECKER/AGENT_SECRET";
-          WOODPECKER_GITHUB_CLIENT = placeholder."WOODPECKER/GITHUB_CLIENT";
-          WOODPECKER_GITHUB_SECRET = placeholder."WOODPECKER/GITHUB_SECRET";
-          WOODPECKER_CODEBERG_CLIENT = placeholder."WOODPECKER/CODEBERG_CLIENT";
-          WOODPECKER_CODEBERG_SECRET = placeholder."WOODPECKER/CODEBERG_SECRET";
-        };
+      WOODPECKER_SERVER_ENV = {
+        content =
+          let
+            db = config.server.database.postgres.woodpecker;
+            inherit (config.sops) placeholder;
+          in
+          lib.toShellVars {
+            WOODPECKER_DATABASE_DATASOURCE = "postgres://${db.user}:${
+              placeholder."POSTGRES/WOODPECKER_PASSWORD"
+            }@${db.host}:${toString db.port}/${db.database}?sslmode=disable";
+            WOODPECKER_GRPC_SECRET = placeholder."WOODPECKER/AGENT_SECRET";
+            WOODPECKER_AGENT_SECRET = placeholder."WOODPECKER/AGENT_SECRET";
+            WOODPECKER_GITHUB_CLIENT = placeholder."WOODPECKER/GITHUB_CLIENT";
+            WOODPECKER_GITHUB_SECRET = placeholder."WOODPECKER/GITHUB_SECRET";
+            WOODPECKER_CODEBERG_CLIENT = placeholder."WOODPECKER/CODEBERG_CLIENT";
+            WOODPECKER_CODEBERG_SECRET = placeholder."WOODPECKER/CODEBERG_SECRET";
+          };
+        restartUnits = [ "woodpecker-server.service" ];
+      };
 
-      WOODPECKER_AGENT_ENV.content =
-        let
-          inherit (config.sops) placeholder;
-        in
-        lib.toShellVars {
-          WOODPECKER_AGENT_SECRET = placeholder."WOODPECKER/AGENT_SECRET";
-        };
+      WOODPECKER_AGENT_ENV = {
+        content =
+          let
+            inherit (config.sops) placeholder;
+          in
+          lib.toShellVars {
+            WOODPECKER_AGENT_SECRET = placeholder."WOODPECKER/AGENT_SECRET";
+          };
+        restartUnits = [ "woodpecker-agent-local.service" ];
+      };
     };
   };
 
@@ -93,5 +99,12 @@
       WOODPECKER_BACKEND = "docker";
       WOODPECKER_MAX_WORKFLOWS = "8";
     };
+  };
+
+  # The agent exits cleanly when the server's gRPC closes,
+  # so it needs an explicit restart policy to reconnect after a server restart.
+  systemd.services.woodpecker-agent-local.serviceConfig = {
+    Restart = lib.mkForce "always";
+    RestartSec = lib.mkForce 5;
   };
 }
