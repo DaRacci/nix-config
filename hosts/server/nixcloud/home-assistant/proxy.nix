@@ -38,7 +38,10 @@
         |> lib.flatten
         |> lib.filterEmpty
       )
-      ++ [ self.data.network.cluster.cidr ];
+      ++ [
+        self.data.network.cluster.cidr
+        self.data.network.cluster.hosts.nixio
+      ];
     };
   };
 }
