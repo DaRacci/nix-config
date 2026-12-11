@@ -46,6 +46,9 @@ in
     inherit pkgs;
     sourceRoot = ./.;
     name = "update-locks";
-    runtimeInputs = [ pkgs.nix ];
+    runtimeInputs = [
+      pkgs.gitMinimal
+      pkgs.nix
+    ];
   };
 }
