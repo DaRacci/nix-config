@@ -15,6 +15,7 @@ let
     loupe
     parabolic
     tsukimi
+    constrict
     ;
   inherit (pkgs.mpvScripts)
     memo
@@ -52,6 +53,7 @@ in
     parabolic
     ff2mpv-rust
     tsukimi
+    constrict
 
     # Misc
     # switcheroo # Converter
