@@ -32,32 +32,32 @@ let
             }
             {
               alert = "DiskSpaceCritical";
-              expr = "(label_replace((100 - (pve_disk_usage_bytes_total{id=~\"lxc/.+\"} / pve_disk_size_bytes_total{id=~\"lxc/.+\"} * 100)), \"instance\", \"$1:9100\", \"name\", \"(.*)\") or ((node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"}) * 100)) < 10";
+              expr = "(100 - (pve_disk_usage_bytes{id=~\"lxc/.+\"} / pve_disk_size_bytes{id=~\"lxc/.+\"} * 100)) * on(id) group_left(name) pve_guest_info < 10";
               "for" = "5m";
               labels.severity = "critical";
               annotations = {
-                summary = "Disk space critical on {{ $labels.instance }}";
-                description = "Root filesystem on {{ $labels.instance }} has less than 10% space remaining.";
+                summary = "Disk space critical on {{ $labels.name }}";
+                description = "Root filesystem on {{ $labels.name }} has less than 10% space remaining.";
               };
             }
             {
               alert = "HighCPUUsage";
-              expr = "(label_replace((pve_cpu_usage_ratio{id=~\"lxc/.+\"} * 100), \"instance\", \"$1:9100\", \"name\", \"(.*)\") or (100 - (avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100))) > 90";
+              expr = "(pve_cpu_usage_ratio{id=~\"lxc/.+\"} * 100) * on(id) group_left(name) pve_guest_info > 90";
               "for" = "5m";
               labels.severity = "warning";
               annotations = {
-                summary = "High CPU usage on {{ $labels.instance }}";
-                description = "CPU usage on {{ $labels.instance }} has exceeded 90% for more than 5 minutes.";
+                summary = "High CPU usage on {{ $labels.name }}";
+                description = "CPU usage on {{ $labels.name }} has exceeded 90% for more than 5 minutes.";
               };
             }
             {
               alert = "HighMemoryUsage";
-              expr = "(label_replace((pve_memory_usage_bytes{id=~\"lxc/.+\"} / pve_memory_size_bytes{id=~\"lxc/.+\"} * 100), \"instance\", \"$1:9100\", \"name\", \"(.*)\") or ((1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100)) > 90";
+              expr = "(pve_memory_usage_bytes{id=~\"lxc/.+\"} / pve_memory_size_bytes{id=~\"lxc/.+\"} * 100) * on(id) group_left(name) pve_guest_info > 90";
               "for" = "5m";
               labels.severity = "warning";
               annotations = {
-                summary = "High memory usage on {{ $labels.instance }}";
-                description = "Memory usage on {{ $labels.instance }} has exceeded 90% for more than 5 minutes.";
+                summary = "High memory usage on {{ $labels.name }}";
+                description = "Memory usage on {{ $labels.name }} has exceeded 90% for more than 5 minutes.";
               };
             }
             {
