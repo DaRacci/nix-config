@@ -3,7 +3,7 @@
 ## Purpose
 
 The database submodule provides a managed interface for PostgreSQL and Redis across the server infrastructure.
-It centralises database configuration on the Database Coordinator, `config.server.databasePrimaryHost`,
+It centralises database configuration on the Database Coordinator, the host named by `config.server.ioPrimaryHost`,
 while allowing client services to declaratively request databases.
 It automates provisioning of PostgreSQL databases and roles, management of Redis database IDs via static mappings,
 synchronisation of service lifecycle with database availability using the [DB
@@ -29,8 +29,8 @@ The module is implemented across several files in `modules/nixos/server/database
 ### Connection Management
 
 The `server.database.host` option determines how services connect to databases.
-On the Database Coordinator, `config.server.databasePrimaryHost`, it defaults to `localhost`.
-On all other hosts, it defaults to the value of `<ioPrimaryHost>.${data.network.cluster.domain}`.
+On the Database Coordinator, the host named by `config.server.ioPrimaryHost`, it defaults to `localhost`.
+On all other hosts, it defaults to the value of `${config.server.ioPrimaryHost}.${data.network.cluster.domain}`.
 
 That hostname must resolve through the cluster network.
 `pg_hba` grants are scoped to the declaring host's cluster `/128`,
@@ -85,7 +85,7 @@ each guardian presents a per-host server certificate, and both sides trust only 
 
 ## Operational Notes / Assumptions
 
-- The host designated as the Database Coordinator, `config.server.databasePrimaryHost`, is responsible for running the actual database engines.
+- The host designated as the Database Coordinator, `config.server.ioPrimaryHost`, is responsible for running the actual database engines.
   It aggregates all database requirements from every host in the flake and applies them locally.
 - Client services request databases by declaring entries in `server.database.postgres` or `server.database.redis`;
   the submodule wires up connection info, secrets, and lifecycle binding.
