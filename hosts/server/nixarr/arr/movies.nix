@@ -120,7 +120,6 @@
   };
 
   systemd.services.radarr = {
-    after = [ "wg.service" ];
     serviceConfig = {
       Restart = "on-failure";
       RestartSec = "10s";

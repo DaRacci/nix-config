@@ -25,7 +25,6 @@
   };
 
   systemd.services.lidarr = {
-    after = [ "wg.service" ];
     path = [
       pkgs.nodejs-slim # Required for Tuberify YT Token Refresh
     ];

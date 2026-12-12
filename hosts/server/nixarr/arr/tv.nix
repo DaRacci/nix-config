@@ -67,7 +67,6 @@
   };
 
   systemd.services.sonarr = {
-    after = [ "wg.service" ];
     serviceConfig = {
       Restart = "on-failure";
       RestartSec = "10s";

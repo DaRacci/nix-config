@@ -14,24 +14,15 @@ in
     ./arr
   ];
 
-  # wg service fails to start on boot due to network not being ready
-  # The upstream VPN-Confinement module only retries 5 times with 1s delays,
-  # which is too short during early boot. Adding restart settings ensures
-  # the service will eventually succeed once networking is available.
-  systemd.services.wg.serviceConfig = {
-    Restart = "on-failure";
-    RestartSec = "10s";
-  };
-
   users.users.jellyfin.extraGroups = [ "video" ];
 
   sops.secrets.wireguard = {
     format = "binary";
     sopsFile = ./wg.conf;
-    restartUnits = [ "wg.service" ];
+    restartUnits = [ "wg.service" "wg-tunnel.service" ];
   };
 
-  vpnNamespaces.wg.accessibleFrom = lib.mkForce (
+  vpnNamespaces.wg.allowedIngress = lib.mkForce (
     self.data.network.cidrs
     ++ [
       self.data.network.cluster.cidr
@@ -51,6 +42,7 @@ in
       vpnTestService.enable = true;
       wgConf = config.sops.secrets.wireguard.path;
       proxyListenAddr = "[${clusterHost}]";
+      proxyImpl = "socket-proxyd";
     };
 
     jellyfin.enable = true;

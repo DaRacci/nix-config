@@ -60,17 +60,12 @@
     sabnzbd.allowConfigWrite = true;
     sabnzbd.configFile = null;
 
-    # The netns DNAT moves cluster traffic to the namespace veth address, so
-    # the web UI has to listen on IPv6 as well.
-    sabnzbd.settings.misc.host = lib.mkForce "::";
-    sabnzbd.settings.misc.ipv6_hosting = lib.mkForce true;
     # local_ranges and the X-Forwarded-For check both reject the cluster peer.
     # Exposure 4 allows the web UI behind the authenticated proxy.
     sabnzbd.settings.misc.inet_exposure = lib.mkForce 4;
   };
 
   systemd.services.transmission = {
-    after = [ "wg.service" ];
     serviceConfig = {
       Restart = "on-failure";
       RestartSec = "10s";

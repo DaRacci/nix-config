@@ -245,19 +245,22 @@
           "nixpkgs"
         ],
         "treefmt-nix": "treefmt-nix",
-        "vpnconfinement": "vpnconfinement",
+        "vpnconfinement": [
+          "vpnconfinement"
+        ],
         "website-builder": []
       },
       "locked": {
-        "lastModified": 1795431942,
-        "narHash": "sha256-EYipnmyn3N5VxWUHv4S+xIUsPpXIcX2vTW5LyhNEUhc=",
-        "owner": "rasmus-kirk",
+        "lastModified": 1797152221,
+        "narHash": "sha256-YWKw7u+YkIIatmZslopFGFyfxQQT7PwMbfGgaqeUHPs=",
+        "owner": "DaRacci",
         "repo": "nixarr",
-        "rev": "8bbadb5c4ccb3e06ce58b8517997c7633db7a51d",
+        "rev": "af5086de4cb124b70669cd1d488954c0a1e60174",
         "type": "github"
       },
       "original": {
-        "owner": "rasmus-kirk",
+        "owner": "DaRacci",
+        "ref": "fix/vpn-bazarr",
         "repo": "nixarr",
         "type": "github"
       }
@@ -429,7 +432,8 @@
         "nixpkgs-minio": "nixpkgs-minio",
         "rust-overlay": "rust-overlay",
         "trafilatura-scrape": "trafilatura-scrape",
-        "ucodenix": "ucodenix"
+        "ucodenix": "ucodenix",
+        "vpnconfinement": "vpnconfinement"
       }
     },
     "rust-overlay": {
@@ -554,15 +558,16 @@
     },
     "vpnconfinement": {
       "locked": {
-        "lastModified": 1791310298,
-        "narHash": "sha256-SpqEEuyrkzTqjIHwHrZE+Rs6ez2tzIeYkSY67zp6fcQ=",
-        "owner": "Maroka-chan",
+        "lastModified": 1797158492,
+        "narHash": "sha256-icASmAKNHrvvVxWCEmH3o8ZBO4462l/W3FbV+VxbwT8=",
+        "owner": "DaRacci",
         "repo": "VPN-Confinement",
-        "rev": "cc37bcf5000e237709e725a9cda010a5cbce3111",
+        "rev": "06d2cbfe3f499ea14284b3341e2fde42f70072f9",
         "type": "github"
       },
       "original": {
-        "owner": "Maroka-chan",
+        "owner": "DaRacci",
+        "ref": "fix/ping-group-range",
         "repo": "VPN-Confinement",
         "type": "github"
       }

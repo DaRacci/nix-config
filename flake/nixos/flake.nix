@@ -38,9 +38,14 @@
     ucodenix.url = "github:e-tho/ucodenix";
 
     # Services
+    # TODO:https://github.com/Maroka-chan/VPN-Confinement/pull/69
+    vpnconfinement.url = "github:DaRacci/VPN-Confinement/fix/ping-group-range";
+
     nixarr = {
-      url = "github:rasmus-kirk/nixarr";
+      #TODO:https://github.com/nix-media-server/nixarr/pull/195
+      url = "github:DaRacci/nixarr/fix/vpn-bazarr";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.vpnconfinement.follows = "vpnconfinement";
       inputs.website-builder.follows = "";
     };
 
@@ -79,7 +84,6 @@
     # Pinned to the revision this repo used before the removal until storage
     # moves off MinIO. Remove once hosts use SeaweedFS exclusively.
     nixpkgs-minio.url = "github:NixOS/nixpkgs/1cabc318c11299f07ca53e3cb719854682fe6eb3";
-
   };
 
   outputs = _: { };
