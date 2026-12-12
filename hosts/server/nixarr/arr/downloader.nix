@@ -11,7 +11,6 @@
       vpn.enable = true;
       flood.enable = true;
       peerPort = 51413;
-      extraAllowedIps = self.data.network.ipv4Cidrs ++ [ self.data.network.cluster.cidr ];
 
       privateTrackers.cross-seed = {
         enable = true;
@@ -37,13 +36,6 @@
       };
 
       extraSettings = {
-        # The netns DNAT moves cluster traffic to the namespace veth address, so
-        # the RPC socket has to listen on IPv6 as well.
-        rpc-bind-address = "::";
-        # The whitelist does not match IPv6 peers, and the namespace firewall
-        # already limits who can reach the RPC port.
-        rpc-whitelist-enabled = false;
-
         rpc-host-whitelist-enabled = true;
         rpc-host-whitelist = "transmission.racci.dev";
 

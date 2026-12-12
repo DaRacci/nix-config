@@ -42,10 +42,8 @@ All downloading happens through a VPN tunnel so P2P traffic is isolated.
 - The namespace firewall DNATs cluster traffic to the namespace veth address (`vpnNamespaces.wg.namespaceAddressIPv6`),
   so every VPN-confined UI listens on IPv6: the \*arr apps natively,
   and `sabnzbd`, `transmission` and `shelfmark` through explicit `::` overrides.
-  Transmission's RPC whitelist and sabnzbd's local ranges do not match IPv6 peers,
-  so the namespace firewall is the access boundary for those two.
-- Jellyfin stays outside the namespace and only binds the LAN address,
-  so `jellyfin-cluster.socket` relays its cluster address to the loopback listener with `systemd-socket-proxyd`.
+- Jellyfin stays outside the namespace and binds the addresses listed in `network.xml`.
+  A `preStart` hook adds the cluster address to `LocalNetworkAddresses`,
 
 ### Authentication
 
