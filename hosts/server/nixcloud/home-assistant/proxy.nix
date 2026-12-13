@@ -64,7 +64,7 @@ in
   };
 
   systemd.services.home-assistant.preStart = ''
-    install -d -m 700 -o hass -g hass /var/lib/hass/.storage
-    install -m 600 -o hass -g hass ${httpStore} /var/lib/hass/.storage/http
+    install -d -m 700 /var/lib/hass/.storage
+    install -m 600 ${httpStore} /var/lib/hass/.storage/http
   '';
 }
