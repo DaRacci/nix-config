@@ -10,6 +10,8 @@
 
   sops.secrets.LOCATION = { };
 
+  programs.voxtype.enable = true;
+
   # nixput = {
   #   enable = false;
   #   keybinds = {

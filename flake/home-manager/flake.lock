@@ -558,6 +558,7 @@
         "superpowers": "superpowers",
         "systems": "systems",
         "vicinae": "vicinae",
+        "voxtype": "voxtype",
         "winapps": "winapps",
         "zjstatus": "zjstatus"
       }
@@ -799,6 +800,29 @@
       "original": {
         "owner": "vicinaehq",
         "repo": "vicinae",
+        "type": "github"
+      }
+    },
+    "voxtype": {
+      "inputs": {
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795872454,
+        "narHash": "sha256-36Lu+H0gISPiA/cywlYVUVzhXQEk+qBWEfwYyTsfzVE=",
+        "owner": "peteonrails",
+        "repo": "voxtype",
+        "rev": "2b5eca094089a4e02d8e496922467d1eb2e09194",
+        "type": "github"
+      },
+      "original": {
+        "owner": "peteonrails",
+        "repo": "voxtype",
         "type": "github"
       }
     },

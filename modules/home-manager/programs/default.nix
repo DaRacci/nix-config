@@ -7,6 +7,7 @@
   imports = [
     ./shell
     ./list-ephemeral.nix
+    ./voxtype.nix
   ];
 
   options.programs = { };
