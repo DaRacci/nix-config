@@ -57,7 +57,7 @@ This avoids the upstream default set, which includes many hardware, filesystem, 
 | ------------ | ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `filesystem` | yes | yes | Root and bind-mount free space inside the container. The Proxmox exporter reports storage allocation, not per-mount free space. |
 | `systemd` | yes | yes | Unit state and failed units inside the container. The host cannot see these. |
-| `cpu` | no | yes | CPU, memory, disk, and network dashboards/alerts use `pve_*` metrics for LXCs. Host metrics still use `node_*`. |
+| `cpu` | no | yes | CPU, memory, disk, and network dashboards/alerts use `pve_*` metrics for LXCs. Physical hosts export the same data as `node_*`, which no dashboard or alert reads. |
 | `meminfo` | no | yes | Same as above. |
 | `netdev` | no | yes | Same as above. |
 | `diskstats` | no | yes | Per-device I/O on physical hosts. Container I/O comes from `pve_disk_*`. |
