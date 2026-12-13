@@ -17,7 +17,7 @@
   libva,
   libvdpau,
   libxkbcommon,
-  libz,
+  zlib,
   openssl,
   pipewire,
   pulseaudio,
@@ -56,7 +56,7 @@ stdenv.mkDerivation (finalAttrs: rec {
     libunwind
     libva
     libvdpau
-    libz
+    zlib
     vulkan-loader
     pipewire
     SDL2

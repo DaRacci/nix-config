@@ -19,7 +19,10 @@ in
   sops.secrets.wireguard = {
     format = "binary";
     sopsFile = ./wg.conf;
-    restartUnits = [ "wg.service" "wg-tunnel.service" ];
+    restartUnits = [
+      "wg.service"
+      "wg-tunnel.service"
+    ];
   };
 
   vpnNamespaces.wg.allowedIngress = lib.mkForce (

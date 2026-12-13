@@ -9,9 +9,9 @@ let
     autocorrect
     docker-compose-language-service
     dockerfile-language-server
-    libz
     shellcheck
     shfmt
+    zlib
     ;
   inherit (lib)
     mkEnableOption
@@ -59,7 +59,7 @@ let
     shellcheck
     shfmt
 
-    libz
+    zlib
   ];
 
   defaultSettings = {

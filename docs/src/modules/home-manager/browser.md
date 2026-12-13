@@ -1,9 +1,9 @@
-# Browser - Firefox, Floorp, and the FF Ultima Theme
+# Browser - Firefox and FF Ultima Theme
 
 ## Purpose
 
-`programs.firefox` and `programs.floorp` are configured together, sharing one profile, extension policies, and search engines.
-Both browsers carry the [FF Ultima](https://github.com/soulhotel/FF-ULTIMA) `userChrome` theme.
+`programs.firefox` provides the browser, extension policies, and search engines.
+Bundled with the [FF Ultima](https://github.com/soulhotel/FF-ULTIMA) theme.
 
 ## Entry Point
 

@@ -43,13 +43,6 @@ in
         enable = true;
         polkitPolicyOwners = usersWithPackage pkgs._1password-gui;
       };
-
-      environment.etc."1password/custom_allowed_browsers" = {
-        mode = "755";
-        text = ''
-          floorp
-        '';
-      };
     })
   ]);
 }

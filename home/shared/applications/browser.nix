@@ -75,26 +75,11 @@ in
       target = ".mozilla/firefox/${config.home.username}/chrome/userchromejs";
       source = inputs.firefox-ultima + "/userchromejs";
     };
-
-    file."firefox-ultima-floorp" = {
-      target = ".floorp/${config.home.username}/chrome/firefox-ultima";
-      source = inputs.firefox-ultima;
-    };
-
-    file."firefox-ultima-floorp-userchromejs" = {
-      target = ".floorp/${config.home.username}/chrome/userchromejs";
-      source = inputs.firefox-ultima + "/userchromejs";
-    };
   };
 
-  stylix = {
-    targets = rec {
-      firefox.profileNames = [ "racci" ];
-      floorp.profileNames = firefox.profileNames;
-    };
-  };
+  stylix.targets.firefox.profileNames = [ "racci" ];
 
-  programs = rec {
+  programs = {
     firefox = {
       enable = true;
       package = withUltimaAutoConfig pkgs.firefox;
@@ -570,12 +555,6 @@ in
         };
       };
     };
-
-    floorp = {
-      enable = true;
-      package = withUltimaAutoConfig pkgs.floorp-bin;
-      inherit (firefox) languagePacks policies profiles;
-    };
   };
 
   xdg.mimeApps.defaultApplications = {
@@ -590,6 +569,5 @@ in
   # user.files.persistence.directories = map (profile: ".mozilla/firefox/${profile}") (attrNames config.programs.firefox.profiles);
   user.files.persistence.directories = [
     ".mozilla/firefox/racci"
-    ".floorp/racci"
   ];
 }

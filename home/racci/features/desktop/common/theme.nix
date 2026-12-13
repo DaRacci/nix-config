@@ -6,6 +6,14 @@
 {
   stylix = {
     base16Scheme = "${inputs.stylix.inputs.tinted-schemes}/base16/tokyo-night-dark.yaml";
+    #TODO:https://github.com/nix-community/stylix/pull/2570
+    enableReleaseChecks = false;
+
+    targets = {
+      #TODO:https://github.com/nix-community/stylix/pull/2537
+      opencode.enable = false;
+      river.enable = false;
+    };
 
     icons = {
       enable = true;

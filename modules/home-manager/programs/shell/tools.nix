@@ -127,7 +127,7 @@ in
         pkgs.pciutils
         pkgs.sysstat
       ]
-      ++ (optional hasGPUAcceleration pkgs.nvtopPackages.full)
+      ++ (optional hasGPUAcceleration pkgs.nvtop)
       ++ (optional hasContainers pkgs.ctop);
 
       programs = {

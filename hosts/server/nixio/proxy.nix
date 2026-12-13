@@ -44,7 +44,7 @@ _:
         "github.com/WeidiDeng/caddy-cloudflare-ip@v0.0.0-20231130002422-f53b62aa13cb"
         "github.com/greenpau/caddy-security@v1.6.2"
       ];
-      hash = "sha256-T5P2Q4wPKjkSAuSOrYWK1WrFH6Ajmmh2ycni2dcmHV4=";
+      hash = "sha256-09EQ/q784+evTQ4aOFE4ueALRWyAMc1WQdx/uAHEi/Y=";
     };
     email = self.data.site.adminEmail;
 
