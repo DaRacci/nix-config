@@ -28,7 +28,9 @@ Once enabled, it sets up the server-specific baseline:
   Per-file size is set to 32MB, one eighth of the 256MB maximum, to allow proper log rotation with about 7 archived files.
   All limits are defined as `let` variables in the module for consistency between the daemon config and the activation vacuum script.
   The activation script runs `journalctl --vacuum` on every deploy to immediately enforce the limits on existing logs.
-- **Pre-Switch Checks**: Runs `dix` on system activation to report changes between generations.
+- **`dix` Availability**: Adds `pkgs.dix` to `environment.systemPackages`,
+  because `nh` calls it to report the changes between generations when it activates a remote host.
+  `nh` owns that comparison, so the module defines no pre-switch check.
 - **`server.ioPrimaryHost`**: Specifies the hostname of the IO Coordinator.
   This host operates the reverse proxy for handling incoming traffic and manages IO-level coordination.
   This option is typically set on the coordinator host and used by other servers in the cluster for synchronisation.
