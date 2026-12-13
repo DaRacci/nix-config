@@ -74,9 +74,6 @@ in
     wlprop
     ;
 
-  # Database Guardian
-  inherit (pkgs.callPackage ./db-guardian { }) db-guardian-server db-guardian-client;
-
   # Alloy Dynamic Capture
   inherit (pkgs.callPackage ./alloy-dynamic-capture { })
     alloy-dynamic-capture-api

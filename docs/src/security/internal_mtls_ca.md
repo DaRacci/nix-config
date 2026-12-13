@@ -35,8 +35,8 @@ Keep the used domain aligned with `data.site.domain`.
 | SeaweedFS gRPC and Caddy proxy | `SeaweedFS Intermediate CA` | `serverAuth` + `clientAuth`, SANs for `<service>.seaweedfs.${data.site.domain}` | `hosts/server/nixio/seaweedfs-tls/CA` |
 | Alloy dynamic capture API | `Alloy Dynamic Capture Intermediate CA` | `serverAuth`, SANs for `<host>`, `<host>.localdomain`, `<host>.${data.site.domain}`, `<host>.${data.network.cluster.domain}`, `127.0.0.1` | `hosts/server/<host>/alloy/CA_CERT` |
 | Alloy capture relay client | `Alloy Dynamic Capture Intermediate CA` | `clientAuth`, CN `alloy-capture-relay` | `hosts/server/nixmon/alloy/CA_CERT` |
-| DB Guardian server | `DB Guardian Intermediate CA` | `serverAuth`, SANs for `<host>`, `<host>.localdomain`, and `<host>.${data.network.cluster.domain}` | `hosts/server/<host>/db-guardian-tls/CA_CERT` |
-| DB Guardian coordinator client | `DB Guardian Intermediate CA` | `clientAuth`, CN `db-guardian-coordinator` | `hosts/server/<database primary>/db-guardian-tls/CA_CERT` |
+| Service Guardian server | `DB Guardian Intermediate CA` | `serverAuth`, SANs for `<host>`, `<host>.localdomain`, and `<host>.${data.network.cluster.domain}` | `hosts/server/<host>/service-guardian-tls/CA_CERT` |
+| Service Guardian coordinator client | `DB Guardian Intermediate CA` | `clientAuth`, CN `db-guardian-coordinator` | `hosts/server/<database primary>/service-guardian-tls/CA_CERT` |
 
 Service-specific leaf details live in:
 
@@ -70,21 +70,21 @@ TLS material is stored as binary SOPS files, not inline YAML values.
 | Alloy server key | `hosts/server/<host>/alloy/SERVER_KEY` |
 | Alloy client chain | `hosts/server/nixmon/alloy/CLIENT_CERT` |
 | Alloy client key | `hosts/server/nixmon/alloy/CLIENT_KEY` |
-| DB Guardian trust file | `hosts/server/<host>/db-guardian-tls/CA_CERT` |
-| DB Guardian server chain | `hosts/server/<host>/db-guardian-tls/SERVER_CERT` |
-| DB Guardian server key | `hosts/server/<host>/db-guardian-tls/SERVER_KEY` |
-| DB Guardian client chain | `hosts/server/<database primary>/db-guardian-tls/CLIENT_CERT` |
-| DB Guardian client key | `hosts/server/<database primary>/db-guardian-tls/CLIENT_KEY` |
+| Service Guardian trust file | `hosts/server/<host>/service-guardian-tls/CA_CERT` |
+| Service Guardian server chain | `hosts/server/<host>/service-guardian-tls/SERVER_CERT` |
+| Service Guardian server key | `hosts/server/<host>/service-guardian-tls/SERVER_KEY` |
+| Service Guardian client chain | `hosts/server/<database primary>/service-guardian-tls/CLIENT_CERT` |
+| Service Guardian client key | `hosts/server/<database primary>/service-guardian-tls/CLIENT_KEY` |
 
 The service intermediate is not a trust anchor, and relying parties receive the intermediate from the peer's certificate chain.
-The DB Guardian is the exception: its `CA_CERT` holds the intermediate certificate rather than the root.
+The Service Guardian is the exception: its `CA_CERT` holds the intermediate certificate rather than the root.
 Trusting the root there would accept a leaf minted by any other service intermediate, and the guardian authorises by client common name, so an Alloy intermediate key could then mint `CN=db-guardian-coordinator` and drive every guardian.
-Pinning the intermediate is what makes the separate CA meaningful; the peer's chain terminates at it with `VERIFY_X509_PARTIAL_CHAIN`, which `ssl.create_default_context` enables and the guardian's own context sets explicitly.
+Pinning the intermediate is what makes the separate CA meaningful; the guardian's Rust TLS stack uses it as the only trust anchor and rejects a chain that does not terminate at it.
 
 ## Issuing certificates
 
-DB Guardian leaves are issued by `provision-db-guardian-certs`, which reads the DB Guardian intermediate from a KeePassXC vault.
-See [DB Guardian](../components/db_guardian.md#provisioning-certificates) for the helper and the following procedure for the certificate profiles it implements.
+Service Guardian leaves are issued by `provision-service-guardian-certs`, which reads the Service Guardian intermediate from a KeePassXC vault.
+See [Service Guardian](../components/service_guardian.md#provisioning-certificates) for the helper and the following procedure for the certificate profiles it implements.
 
 SeaweedFS leaves are issued by `provision-seaweedfs-certs`, which reads the SeaweedFS intermediate from the vault.
 See [SeaweedFS](../modules/nixos/server/storage/seaweedfs.md#provisioning-certificates) for the profiles it implements.
@@ -155,10 +155,10 @@ The encrypted file is a SOPS JSON envelope; `format = "binary"` makes sops-nix d
 - **Leaf renewal:** sign with the current service intermediate.
   No trust-store change is needed.
 - **Intermediate rotation:** sign a new intermediate with the root, reissue that service's leaves, and deploy the new chains.
-  The trust store stays on the root, except for DB Guardian, whose trust file is the intermediate itself and must be replaced at the same time.
-  The three service intermediates are SeaweedFS, Alloy Dynamic Capture and DB Guardian; rotating one never requires touching the others.
+  The trust store stays on the root, except for the Service Guardian, whose trust file is the intermediate itself and must be replaced at the same time.
+  The three service intermediates are SeaweedFS, Alloy Dynamic Capture and Service Guardian; rotating one never requires touching the others.
 - **Root rotation:** add the new root to the trust bundle, reissue all intermediates and leaves, deploy them, then remove the old root.
-- **Revocation:** neither the Alloy API, the SeaweedFS/Caddy path nor the DB Guardian checks CRLs or OCSP.
+- **Revocation:** neither the Alloy API, the SeaweedFS/Caddy path nor the Service Guardian checks CRLs or OCSP.
   A leaked leaf certificate stays usable until it expires, or until its issuing intermediate is rotated and the service leaves are reissued.
   Per-leaf revocation would require adding CRL/OCSP support or using short-lived leaves.
 

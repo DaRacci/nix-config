@@ -98,10 +98,10 @@ in
     ];
   };
 
-  provision-db-guardian-certs = writeNuApplicationWithLibs {
+  provision-service-guardian-certs = writeNuApplicationWithLibs {
     inherit pkgs;
     sourceRoot = ./.;
-    name = "provision-db-guardian-certs";
+    name = "provision-service-guardian-certs";
     runtimeInputs = [
       pkgs.coreutils
       pkgs.git

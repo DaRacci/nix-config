@@ -19,7 +19,6 @@ These are packages that are either not available in `nixpkgs` or require custom 
   - `helpers`: Collection of helper scripts for configuration management.
   - `huntress`: Integration for Huntress security agent.
   - `hypr-gamemode`: Script to optimise Hyprland performance for gaming.
-  - `db-guardian`: Database lifecycle management across hosts.
   - `lidarr-plugins`: Lidarr plugins branch.
   - `list-ephemeral`: Utility to identify ephemeral paths, trace file access, and generate persistence snippets.
   - `lix-woodpecker`: Woodpecker CI runner.
@@ -47,7 +46,7 @@ These are packages that are either not available in `nixpkgs` or require custom 
   - `swfs-mount-hooks`: Shared mount helper for `server.storage.swfsMount` prepare, stop, and health-recovery actions.
   - `take-control-viewer`: Remote support viewer for N-able Take Control via Wine.
   - `virtualisation-tools`: Shared libvirt and VFIO hook helpers for CPU isolation, GPU detach/attach, and guest hook dispatch.
-  - `wait-for-db-tools`: Shared reachability and database-readiness helpers for DB Guardian-managed services.
+  - `wait-for-db-tools`: Shared reachability and database-readiness helpers for Service Guardian-managed services.
   - `wlprop`: Wayland helper that selects a visible Hyprland window region with `slurp` and prints matching client JSON.
 
 ## Operational Notes / Assumptions

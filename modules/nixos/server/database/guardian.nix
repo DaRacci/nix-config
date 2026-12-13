@@ -10,14 +10,13 @@
   lib,
   hostDirectory,
   self,
+  inputs,
+  importExternals ? true,
   ...
 }:
 let
   inherit (lib)
-    concatMap
-    concatStringsSep
     escapeShellArgs
-    getExe
     getExe'
     hasSuffix
     mkIf
@@ -52,55 +51,10 @@ let
   redisPort = (getIOPrimaryHostAttr "services.redis.servers")."".port;
 
   guardianSopsFile = service: name: {
-    sopsFile = "${hostDirectory}/db-guardian-tls/${name}";
+    sopsFile = "${hostDirectory}/service-guardian-tls/${name}";
     format = "binary";
     restartUnits = [ service ];
   };
-
-  guardianServerArgs = [
-    "--host"
-    "::"
-    "--port"
-    (toString guardianPort)
-    "--ca-cert"
-    "%d/ca-cert"
-    "--server-cert"
-    "%d/server-cert"
-    "--server-key"
-    "%d/server-key"
-  ]
-  ++ concatMap (cn: [
-    "--allowed-cn"
-    cn
-  ]) cfg.guardian.allowedClientCommonNames;
-
-  guardianClientArgs = [
-    "--hosts"
-    (concatStringsSep "," serversWithDatabases)
-    "--ca-cert"
-    "%d/ca-cert"
-    "--client-cert"
-    "%d/client-cert"
-    "--client-key"
-    "%d/client-key"
-  ];
-
-  guardianServerCommand = escapeShellArgs guardianServerArgs;
-  guardianUndrainCommand = escapeShellArgs (
-    guardianClientArgs
-    ++ [
-      "--action"
-      "undrain"
-      "--fail-fast"
-    ]
-  );
-  guardianDrainCommand = escapeShellArgs (
-    guardianClientArgs
-    ++ [
-      "--action"
-      "drain"
-    ]
-  );
 
   waitForDbPrimaryCommand = escapeShellArgs [
     (getExe' pkgs.wait-for-db-tools "wait-for-db-primary")
@@ -114,6 +68,8 @@ let
   ];
 in
 {
+  imports = optional importExternals inputs.systemd-service-guardian.nixosModules.default;
+
   options.server.database = {
     dependentServices = mkOption {
       type = listOf str;
@@ -148,28 +104,10 @@ in
     }
     (mkIf (!isThisIOPrimaryHost && thisHostHasDatabaseDependencies) {
       sops.secrets = {
-        "db-guardian/CA_CERT" = guardianSopsFile "db-guardian.service" "CA_CERT";
-        "db-guardian/SERVER_CERT" = guardianSopsFile "db-guardian.service" "SERVER_CERT";
-        "db-guardian/SERVER_KEY" = guardianSopsFile "db-guardian.service" "SERVER_KEY";
+        "service-guardian/CA_CERT" = guardianSopsFile "service-guardian.service" "CA_CERT";
+        "service-guardian/SERVER_CERT" = guardianSopsFile "service-guardian.service" "SERVER_CERT";
+        "service-guardian/SERVER_KEY" = guardianSopsFile "service-guardian.service" "SERVER_KEY";
       };
-
-      users.groups.db-guardian = { };
-
-      users.users.db-guardian = {
-        isSystemUser = true;
-        group = "db-guardian";
-      };
-
-      security.polkit.extraConfig = ''
-        polkit.addRule(function(action, subject) {
-          if (action.id == "org.freedesktop.systemd1.manage-units" &&
-              action.lookup("unit") == "db-databases.target" &&
-              (action.lookup("verb") == "start" || action.lookup("verb") == "stop") &&
-              subject.user == "db-guardian") {
-            return polkit.Result.YES;
-          }
-        });
-      '';
 
       server = {
         network.openPortsForSources.${config.server.ioPrimaryHost}.tcp = [ guardianPort ];
@@ -203,183 +141,100 @@ in
         upholds = cfg.dependentServices;
       };
 
-      systemd.services = mkMerge [
-        {
-          db-guardian = {
-            description = "Database Guardian WebSocket Server";
-            wantedBy = [ "multi-user.target" ];
-            after = [
-              "network-online.target"
-              "wait-for-db-primary.service"
-            ];
-            wants = [ "network-online.target" ];
-
-            serviceConfig = {
-              Type = "simple";
-              Restart = "always";
-              RestartSec = "5s";
-              User = "db-guardian";
-              Group = "db-guardian";
-              LoadCredential = [
-                "ca-cert:${config.sops.secrets."db-guardian/CA_CERT".path}"
-                "server-cert:${config.sops.secrets."db-guardian/SERVER_CERT".path}"
-                "server-key:${config.sops.secrets."db-guardian/SERVER_KEY".path}"
-              ];
-
-              ExecStart = "${getExe pkgs.db-guardian-server} ${guardianServerCommand}";
-
-              ProtectHome = true;
-              ProtectSystem = "strict";
-              PrivateTmp = true;
-              PrivateDevices = true;
-              ProtectKernelTunables = true;
-              ProtectKernelModules = true;
-              ProtectControlGroups = true;
-              ProtectClock = true;
-              ProtectHostname = true;
-              ProtectProc = "invisible";
-              NoNewPrivileges = true;
-              CapabilityBoundingSet = [ ];
-              AmbientCapabilities = [ ];
-              RestrictAddressFamilies = [
-                "AF_UNIX"
-                "AF_INET"
-                "AF_INET6"
-              ];
-              RestrictNamespaces = true;
-              LockPersonality = true;
-              MemoryDenyWriteExecute = true;
-              RemoveIPC = true;
-              UMask = "0077";
-              SystemCallFilter = [ "@system-service" ];
-              SystemCallErrorNumber = "EPERM";
-            };
-          };
-        }
-
-        {
-          wait-for-db-primary = {
-            description = "Wait for the database primary host to become reachable";
-            after = [ "dhcpd.service" ];
-            wants = [
-              "network.target"
-              "dhcpd.service"
-            ];
-            before = [ "network-online.target" ];
-            wantedBy = [ "network-online.target" ];
-            serviceConfig = {
-              Type = "oneshot";
-              ExecStart = waitForDbPrimaryCommand;
-            };
-          };
-
-          wait-for-db-databases = {
-            description = "Wait for a database to become available";
-            after = [
-              "network-online.target"
-              "wait-for-db-primary.service"
-            ];
-            wants = [ "network-online.target" ];
-            requires = [ "wait-for-db-primary.service" ];
-            path = [
-              pkgs.toybox
-            ]
-            ++ (optional thisHostHasPostgresDatabases (getIOPrimaryHostAttr "services.postgresql.package"))
-            ++ (optional thisHostHasRedisDatabases (getIOPrimaryHostAttr "services.redis.package"));
-
-            serviceConfig = {
-              Type = "oneshot";
-              RemainAfterExit = true;
-              TimeoutStartSec = "5min";
-              ExecStart = waitForDatabasesCommand;
-            };
-          };
-        }
-      ];
-    })
-
-    (mkIf (isThisIOPrimaryHost && (builtins.length serversWithDatabases) > 0) {
-      sops.secrets = {
-        "db-guardian/CA_CERT" = guardianSopsFile "db-database-coordinator.service" "CA_CERT";
-        "db-guardian/CLIENT_CERT" = guardianSopsFile "db-database-coordinator.service" "CLIENT_CERT";
-        "db-guardian/CLIENT_KEY" = guardianSopsFile "db-database-coordinator.service" "CLIENT_KEY";
+      services.service-guardian.server = {
+        enable = true;
+        address = "::";
+        port = guardianPort;
+        target = "db-databases.target";
+        allowedClientCommonNames = cfg.guardian.allowedClientCommonNames;
+        openFirewall = false;
+        credentials = {
+          caCertFile = config.sops.secrets."service-guardian/CA_CERT".path;
+          serverCertFile = config.sops.secrets."service-guardian/SERVER_CERT".path;
+          serverKeyFile = config.sops.secrets."service-guardian/SERVER_KEY".path;
+        };
       };
 
       systemd.services = {
-        db-database-coordinator = rec {
-          description = "Coordinate database availability with remote clients via WebSocket";
+        wait-for-db-primary = {
+          description = "Wait for the database primary host to become reachable";
+          after = [ "dhcpd.service" ];
+          wants = [
+            "network.target"
+            "dhcpd.service"
+          ];
+          before = [ "network-online.target" ];
+          wantedBy = [ "network-online.target" ];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = waitForDbPrimaryCommand;
+          };
+        };
 
+        wait-for-db-databases = {
+          description = "Wait for a database to become available";
           after = [
-            "postgresql.service"
-            "redis.service"
+            "network-online.target"
+            "wait-for-db-primary.service"
           ];
-          bindsTo = after;
-          partOf = bindsTo;
-          # bindsTo/partOf only propagate stop and restart.
-          # Start the coordinator again whenever either database starts,
-          # otherwise a database restart leaves it dead and clients stay drained.
-          wantedBy = [
-            "multi-user.target"
-            "postgresql.service"
-            "redis.service"
-          ];
-
-          environment.GUARDIAN_PORT = toString guardianPort;
+          wants = [ "network-online.target" ];
+          requires = [ "wait-for-db-primary.service" ];
+          path = [
+            pkgs.toybox
+          ]
+          ++ (optional thisHostHasPostgresDatabases (getIOPrimaryHostAttr "services.postgresql.package"))
+          ++ (optional thisHostHasRedisDatabases (getIOPrimaryHostAttr "services.redis.package"));
 
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            Restart = "on-failure";
-            RestartSec = "30s";
-            TimeoutStartSec = "120s";
-            TimeoutStopSec = "90s";
-            LoadCredential = [
-              "ca-cert:${config.sops.secrets."db-guardian/CA_CERT".path}"
-              "client-cert:${config.sops.secrets."db-guardian/CLIENT_CERT".path}"
-              "client-key:${config.sops.secrets."db-guardian/CLIENT_KEY".path}"
-            ];
-
-            ExecStart = "${getExe pkgs.db-guardian-client} ${guardianUndrainCommand}";
-
-            ExecStop = "${getExe pkgs.db-guardian-client} ${guardianDrainCommand}";
-          };
-        };
-
-        # Re-assert the desired state while the coordinator is active.
-        # The initial undrain can be missed by a client that boots late,
-        # or by a target that stops after the coordinator already went active.
-        db-database-coordinator-reconcile = {
-          description = "Re-assert database availability to guardian clients";
-          bindsTo = [ "db-database-coordinator.service" ];
-          after = [ "db-database-coordinator.service" ];
-
-          environment.GUARDIAN_PORT = toString guardianPort;
-
-          serviceConfig = {
-            Type = "oneshot";
-            TimeoutStartSec = "120s";
-            LoadCredential = [
-              "ca-cert:${config.sops.secrets."db-guardian/CA_CERT".path}"
-              "client-cert:${config.sops.secrets."db-guardian/CLIENT_CERT".path}"
-              "client-key:${config.sops.secrets."db-guardian/CLIENT_KEY".path}"
-            ];
-
-            ExecStart = "${getExe pkgs.db-guardian-client} ${guardianUndrainCommand}";
+            TimeoutStartSec = "5min";
+            ExecStart = waitForDatabasesCommand;
           };
         };
       };
+    })
 
-      systemd.timers.db-database-coordinator-reconcile = {
-        description = "Periodically re-assert database availability to guardian clients";
-        # Start and stop with the coordinator so an intentional drain is not undone by the reconciliation loop.
-        wantedBy = [ "db-database-coordinator.service" ];
-        partOf = [ "db-database-coordinator.service" ];
-        after = [ "db-database-coordinator.service" ];
+    (mkIf (isThisIOPrimaryHost && (builtins.length serversWithDatabases) > 0) {
+      sops.secrets = {
+        "service-guardian/CA_CERT" = guardianSopsFile "service-guardian-coordinator.service" "CA_CERT";
+        "service-guardian/CLIENT_CERT" =
+          guardianSopsFile "service-guardian-coordinator.service" "CLIENT_CERT";
+        "service-guardian/CLIENT_KEY" =
+          guardianSopsFile "service-guardian-coordinator.service" "CLIENT_KEY";
+      };
 
-        timerConfig = {
-          OnActiveSec = "5min";
-          OnUnitActiveSec = "5min";
+      services.service-guardian.client = {
+        enable = true;
+        hosts = serversWithDatabases;
+        port = guardianPort;
+        credentials = {
+          caCertFile = config.sops.secrets."service-guardian/CA_CERT".path;
+          clientCertFile = config.sops.secrets."service-guardian/CLIENT_CERT".path;
+          clientKeyFile = config.sops.secrets."service-guardian/CLIENT_KEY".path;
         };
+      };
+
+      # Database shutdown stops the coordinator, which drains the clients first.
+      # A database start brings it back, so the clients are started again.
+      systemd.services.service-guardian-coordinator = {
+        after = [
+          "postgresql.service"
+          "redis.service"
+        ];
+        bindsTo = [
+          "postgresql.service"
+          "redis.service"
+        ];
+        partOf = [
+          "postgresql.service"
+          "redis.service"
+        ];
+        wantedBy = [
+          "multi-user.target"
+          "postgresql.service"
+          "redis.service"
+        ];
       };
     })
   ];
