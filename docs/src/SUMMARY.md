@@ -98,6 +98,7 @@
 # Overlays
 
 - [Overview](overlays/overview.md)
+- [Singleton Overlay](overlays/singleton.md)
 
 # Hosts
 

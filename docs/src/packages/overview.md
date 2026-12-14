@@ -25,7 +25,7 @@ These are packages that are either not available in `nixpkgs` or require custom 
   - `lix-woodpecker`: Woodpecker CI runner.
   - `compressor`: Python tool that hashes image/video files, detects media from magic headers, caches WebP image conversions and AV1 MP4 video conversions.
     For videos, it samples 3 random segments to estimate compression ratio and auto-skip expansion cases.
-    Those sample encodes now use live HandBrake JSON progress too, with per-sample ETA plus total sample ETA in Rich progress bars.
+    Sample encodes also report live HandBrake JSON progress, with per-sample ETA plus total sample ETA in Rich progress bars.
     Full sequential video encodes also parse live JSON progress,
     update Rich progress bars with per-video ETA plus rolling queue ETA,
     fall back to elapsed/progress-derived ETA when HandBrake reports zero, and `--debug` prints periodic runtime progress snapshots.

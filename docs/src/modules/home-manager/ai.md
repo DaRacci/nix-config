@@ -49,7 +49,7 @@ A service name defaults to the repository provider id unless explicitly overridd
 Zed receives `opencode-go` as `opencode` with `show_go_models = true` and `show_zen_models = false`.
 
 Single-turn consumers are non-agentic: they make one model request and do not loop over the output.
-They use workload aliases from `modules/fragments/ai/aliases.nix`, currently `ai.aliases.singleTurn`.
+They use workload aliases from `modules/fragments/ai/aliases.nix`, such as `ai.aliases.singleTurn`.
 
 ### Options
 
@@ -75,4 +75,4 @@ They use workload aliases from `modules/fragments/ai/aliases.nix`, currently `ai
 
 - Skill links are generated under `~/.agents/skills/<basename>`.
 - Default skills are discovered automatically from the module's local `skills/` directory when `includeDefaults = true`.
-- The module currently defines default agent discovery as well, but only skill link materialisation is active in `home.file` output.
+- The module defines default agent discovery as well, but only skill link materialisation is active in `home.file` output.

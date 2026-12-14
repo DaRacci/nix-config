@@ -35,9 +35,8 @@ so the repository can test endpoint shape, proxy integration, and service behavi
   The worker is not exposed through Caddy.
 - **gRPC client restriction**: `security.toml` sets `allowed_commonNames` per gRPC service.
   These allowlists apply to direct gRPC peers; Caddy re-originates gRPC connections using each component's own certificate.
-- **Option surface**: the module keeps the upstream `services.seaweedfs.*` namespace.
-  This repository now vendors the module locally and extends it with repo-specific options,
-  including `services.seaweedfs.volume.publicUrl` and `extraArgs` on all component services.
+- **Option surface**: the module keeps the upstream `services.seaweedfs.*` namespace and vendors the module
+  locally, adding `services.seaweedfs.volume.publicUrl` and `extraArgs` on all component services.
 
 ## S3 identities
 

@@ -47,7 +47,7 @@ in
 
 Errors are prefixed with `data.<file>:`.
 
-## Current Slices
+## Slices
 
 - `network` - subnets plus CIDR lists derived from them, and the private cluster network.
   The cluster slice holds the VLAN, SDN zone, VNet and interface names, the IPv6 ULA prefix, and one derived address per host.
@@ -62,7 +62,7 @@ Errors are prefixed with `data.<file>:`.
 
 `data/_lib.nix` contains validation primitives used only by `data/`.
 It is not part of `lib.mine`.
-Current helpers:
+Helpers:
 
 - `unique`: reports duplicate values.
 - `range`: reports values outside an inclusive range.

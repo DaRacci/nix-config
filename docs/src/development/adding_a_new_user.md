@@ -33,7 +33,7 @@ It is imported next to `home/shared/global`, which imports every module under `m
 
 Leave `home.stateVersion` out of the file: it is set once for every user from the `state.version` file at the flake root.
 
-CLI tooling is no longer imported per user.
+CLI tooling comes from the system configuration, not from per-user imports.
 `programSets.shell` is enabled by default on non-server hosts and supplies the shells, prompt, completions, multiplexer and common tools; set `programSets.shell.enable = false;` to opt out.
 See [Shell program set](../modules/home-manager/programs/shell.md) for what the set provides.
 

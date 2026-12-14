@@ -3,7 +3,7 @@
 ## Purpose
 
 `programSets.shell` is the single switch for a host's interactive shell environment: the login shells, the prompt, completions, the terminal multiplexer and the common command-line tools.
-It replaces the per-user `features/cli` imports that earlier revisions of this repository used, so a user configuration enables one option instead of importing a directory of feature files.
+A user configuration enables this option instead of importing a directory of feature files.
 
 ## Entry Point
 
@@ -61,7 +61,7 @@ Every switch is declared in `modules/home-manager/programs/shell/`; read the mod
 - Nushell completion behaviour depends on `carapace` and `fish` being installed, which the same set provides.
 - Persistence entries are declared by this module, so a host that disables the set stops persisting atuin and zoxide data.
 
-## Related
+## References
 
 - [Development - languages, editors and version control](../development.md)
 - [Profile](../profile.md)

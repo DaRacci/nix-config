@@ -1,6 +1,12 @@
 # Image
 
-The `image.nix` module provides image and VM-related configuration for server hosts.
+## Purpose
+
+The `image` module carries the image and VM concerns for server hosts: interactive SSH host-key provisioning on first boot, and the overrides that let `build-vm` and Proxmox LXC images build from the same host configuration.
+
+## Entry Point
+
+- **Main file**: [`modules/nixos/server/image.nix`](../../../../../modules/nixos/server/image.nix)
 
 ## SSH Private Key Activation Script
 

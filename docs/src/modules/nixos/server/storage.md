@@ -20,7 +20,7 @@ This area provides:
 ### `swfsMount`
 
 The `swfsMount` option is the repository's declarative storage mount interface.
-It is a breaking rename from `server.storage.bucketMounts` and each entry chooses a backend explicitly.
+Each entry chooses a backend explicitly.
 
 - **Backend Selection**: Set `backend = "minio"` to mount a MinIO bucket through `s3fs`,
   or `backend = "seaweedfs"` to mount a SeaweedFS filer path through `weed mount`.
@@ -37,9 +37,8 @@ It is a breaking rename from `server.storage.bucketMounts` and each entry choose
 - **Credential Management**: By default the MinIO backend provisions and uses sops secrets with the pattern `S3FS_AUTH/<NAME_IN_UPPERCASE>`.
   These secrets must contain `ACCESS_KEY_ID:SECRET_ACCESS_KEY`.
 - **Runtime Model**: MinIO mounts run as generated systemd services instead of `fileSystems` entries so they can share the same recovery model as SeaweedFS.
-- **Upstream Removal**: nixpkgs removed both the MinIO package and its NixOS module.
-  The server itself now runs from an inlined systemd service in `hosts/server/nixio/storage.nix`,
-  built from the `nixpkgs-minio` input pinned to the last revision that still shipped MinIO.
+- **Pinned Upstream**: MinIO comes from the `nixpkgs-minio` input, pinned to the last revision that shipped the package and its NixOS module.
+  The service runs from an inlined systemd service in `hosts/server/nixio/storage.nix`.
 
 #### SeaweedFS backend
 
@@ -49,7 +48,7 @@ It is a breaking rename from `server.storage.bucketMounts` and each entry choose
 
 ### SeaweedFS Evaluation
 
-SeaweedFS is documented separately because it is not part of the current software filesystem workflow.
+SeaweedFS is documented separately because it is not part of the software filesystem workflow.
 The repository uses it as an evaluation deployment gated by `server.ioPrimaryHost`, where SeaweedFS services
 and their Caddy proxy rules only activate on the host designated as the IO coordinator.
 The `swfsMount` mount module itself remains role-agnostic; host placement is determined by which host runs the services.
@@ -57,7 +56,7 @@ The `swfsMount` mount module itself remains role-agnostic; host placement is det
 MinIO services also live on the IO primary host.
 The MinIO endpoint presented to mounts is served through that host's reverse proxy,
 which forwards to the MinIO instance on the same host.
-MinIO is pinned to a pre-removal nixpkgs revision because upstream dropped both the package and module; SeaweedFS remains the intended replacement.
+MinIO comes from the pinned input described under **Pinned Upstream**; SeaweedFS is the intended replacement.
 
 See [SeaweedFS Evaluation](storage/seaweedfs.md) for details on scope, host gating, proxy behaviour, and security material.
 
@@ -73,7 +72,7 @@ See [SeaweedFS Evaluation](storage/seaweedfs.md) for details on scope, host gati
 - **Recovery Behaviour**: The health-check timer uses `mountpoint` plus a bounded `stat` probe.
   On failure it lazily unmounts the path, restarts the generated mount service, and can restart configured dependent services.
 - **SeaweedFS Scope**: The SeaweedFS evaluation deployment remains separate from this abstraction.
-  The new SeaweedFS backend only reuses `weed mount` for workload mounts and does not replace the evaluation stack.
+  The SeaweedFS backend only reuses `weed mount` for workload mounts; it does not replace the evaluation stack.
 
 ## References
 

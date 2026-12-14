@@ -11,7 +11,7 @@ A class-specific wrapper imports the fragments it needs.
 
 - **Directory**: [`modules/fragments`](../../../../modules/fragments)
 
-### Current fragments
+### Fragments
 
 - [`ai`](../../../../modules/fragments/ai/default.nix) - AI fragment aggregator imported once by each class root module.
 - [`ai/models`](../../../../modules/fragments/ai/models/default.nix) - model-chain option factory.

@@ -11,8 +11,7 @@ Bundled with the [FF Ultima](https://github.com/soulhotel/FF-ULTIMA) theme.
 
 ## FF Ultima
 
-Version 5 of the theme dropped the old `user.js` model.
-It now ships two halves:
+The theme arrives in two halves:
 
 - **CSS** - the theme files in the profile `chrome` directory.
   `userChrome.css` imports `theme/*`.
@@ -32,12 +31,12 @@ The module extends the wrapper instead:
 - The same override appends `general.config.sandbox_enabled = false` to `autoconfig.js`.
   `userChromeJS` needs parts the sandbox withholds, so the sandbox has to be off for the JS half to load.
 
-The `chrome` directory is assembled with `home.file` links. The theme repository under `chrome/firefox-ultima`,
-and `chrome/userchromejs` at the chrome root, because `userChromeJS` resolves its assets from there.
+The `chrome` directory is assembled with `home.file` links.
+The theme repository is linked under `chrome/firefox-ultima`, and `chrome/userchromejs` sits at the chrome root, because `userChromeJS` resolves its assets from there.
 No theme files are copied, so the pinned flake input stays the single source of truth.
 
 ## Settings
 
-Settings are exposed as `about:config` preferences read by CSS `-moz-pref` queries, rather than through `user.js`.
+Settings are exposed as `about:config` preferences read by CSS `-moz-pref` queries.
 The profile `settings` block sets the ones this configuration wants directly; the remaining defaults are applied by `userChrome Companion` on first run.
 The extension is force-installed through the shared extension policies.

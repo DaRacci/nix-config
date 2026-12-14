@@ -39,7 +39,8 @@ Where:
 
 - **`<type>`** is the name of the first directory component under the repo root, such as `filament`, `process` or `machine`.
   Files placed directly at the root level use the fallback type `config`.
-- **`<name>`** is the filename stripped of its extension. A file named `Prusament_PLA.json` yields the name `Prusament_PLA`.
+- **`<name>`** is the filename stripped of its extension.
+  A file named `Prusament_PLA.json` yields the name `Prusament_PLA`.
 
 **Examples:**
 

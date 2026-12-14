@@ -80,7 +80,9 @@ graph LR
     PROXY -->|"bindsTo"| SUNSHINE
 ```
 
-There is no cycle. The proxy starts Sunshine and `bindsTo` it, so the proxy dies if Sunshine fails. Sunshine uses `StopWhenUnneeded`, so it stops when the proxy exits.
+There is no cycle.
+The proxy starts Sunshine and `bindsTo` it, so the proxy dies if Sunshine fails.
+Sunshine uses `StopWhenUnneeded`, so it stops when the proxy exits.
 
 #### Firewall Flow
 
@@ -123,7 +125,7 @@ Locally-originated traffic to `:47989`, for example from Moonlight running on th
 - **Firewall.**
   Sunshine opens its standard ports via `openFirewall`.
   The redirect only touches TCP 47989 for the wake path.
-  No port-family offset anymore; all media/data ports remain at standard values.
+  No per-host port offset applies; all media and data ports keep their standard values.
 - **Redirect scope.**
   The firewall redirect applies to inbound network traffic only.
   Local loopback connections to `:47989` bypass the redirect and reach Sunshine directly if it is already running.

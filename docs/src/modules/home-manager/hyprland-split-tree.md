@@ -42,7 +42,7 @@ Split axis follows current leaf box shape:
 - if neighbour exists in requested direction, swap leaves
 - if neighbour does not exist, pull active leaf to requested workspace edge
 
-That edge-pull avoids broken nested-column reshapes that earlier Lua version produced.
+That edge-pull avoids the broken nested-column reshapes an in-place reshape causes.
 
 ### Directional resize
 
@@ -58,7 +58,8 @@ and position instead of letting it grow, by explicitly setting the floating geom
 
 `SUPER + mouse:left` starts a repo-local drag session.
 The compositor's native window drag is deliberately not used because it consumes the mouse release and leaves the window floating, which made the drop unreliable.
-Instead split-tree opens the session itself. The dragged window **stays tiled and untouched**, and a layer-shell overlay previews the tile it would land in.
+Instead split-tree opens the session itself.
+The dragged window **stays tiled and untouched**, and a layer-shell overlay previews the tile it would land in.
 Nothing reflows until release, so the geometry underneath never shifts and the overlay does not have to fight window snapping or compositor re-layout.
 While the cursor is still over the dragged window the preview stays at its current box;
 once it crosses into another tile the preview morphs to the projected drop tile.
@@ -169,8 +170,8 @@ The file is keyed by the instance signature, so a fresh session starts clean.
 
 Restoring alone is not enough: when a workspace switches layout (which is what happens as a reload re-registers
 the provider) Hyprland re-adds the layout targets **one at a time**, running `recalculate` after each.
-A recalculate that only saw a subset used to drop the missing leaves and re-add them at default proportions, destroying the restored tree.
-Now a leaf whose window is still mapped and tiled on the same workspace is treated as temporarily detached
+A recalculate can run while only a subset of layout targets is registered.
+A leaf whose window is still mapped and tiled on the same workspace is treated as temporarily detached
 and kept in the tree without reflow; only leaves whose window is genuinely gone, moved elsewhere, or floated are pruned.
 Closes and cross-workspace moves are pruned explicitly from `window.close` / `window.move_to_workspace` events, which fire before the target is removed.
 

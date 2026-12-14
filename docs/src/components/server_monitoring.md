@@ -237,8 +237,10 @@ The following alerts are configured by default:
 
 Alerts are routed to:
 
-- **Home Assistant**: All critical and warning alerts via webhook. Requires `collector.alerting.homeAssistant.enable = true`.
-- **Nextcloud Talk**: Critical alerts only via webhook. Requires `collector.alerting.nextcloudTalk.enable = true`.
+- **Home Assistant**: All critical and warning alerts via webhook.
+  Requires `collector.alerting.homeAssistant.enable = true`.
+- **Nextcloud Talk**: Critical alerts only via webhook.
+  Requires `collector.alerting.nextcloudTalk.enable = true`.
 
 ### Module Structure
 

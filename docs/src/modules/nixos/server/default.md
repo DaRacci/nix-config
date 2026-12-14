@@ -74,12 +74,11 @@ These are used by submodules to check role assignment and fetch remote configura
 - **`getOthersWhereExcept primaryHost func`**: Returns a list of server hostnames, excluding the given primary host, where `func` returns `true`.
   Useful for discovering non-primary nodes that match certain criteria.
 
-### Backward-Compatible IO Helpers
+### IO Helper Aliases
 
-The existing IO-specific helpers (`isIOPrimaryHost`, `isThisIOPrimaryHost`, `primaryIOHostConfig`,
-`getIOPrimaryHostAttr`, `getOthersWhere`) remain available and now delegate to the generic helpers.
-They behave identically but are hard-wired to `server.ioPrimaryHost`.
-New submodules should prefer the generic helpers for role-agnostic code.
+The IO-specific helpers (`isIOPrimaryHost`, `isThisIOPrimaryHost`, `primaryIOHostConfig`,
+`getIOPrimaryHostAttr`, `getOthersWhere`) are aliases for the generic helpers, hard-wired to `server.ioPrimaryHost`.
+Use the generic helpers in new submodules, so role-agnostic code does not depend on the IO role.
 
 ### Server Attribute Collection
 

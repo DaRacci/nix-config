@@ -44,7 +44,8 @@ The module enables `services.hermes-agent` and adds optional components on top:
   of running a separate Whisper instance; `HERMES_LOCAL_STT_COMMAND` is set to invoke `wyoming-transcribe`,
   which sends audio over the Wyoming protocol and returns the transcript.
 - **OIDC Authentication** - optional OpenID Connect authentication for the dashboard using a **public PKCE client**.
-- **Memory**, backed by Mnemosyne. With `services.ai-agent.memory.enable`, the memory provider switches to **Mnemosyne**,
+- **Memory**, backed by Mnemosyne.
+  With `services.ai-agent.memory.enable`, the memory provider switches to **Mnemosyne**,
   a local SQLite-backed memory system with semantic recall.
 
 ## Model Providers

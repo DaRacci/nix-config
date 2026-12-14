@@ -33,11 +33,12 @@ Bluetooth baseline unblocks rfkill during activation and persists `/var/lib/blue
 ### Firewall Backend
 
 Every host runs the `nftables` firewall backend, switched on in `modules/nixos/core/networking/default.nix` via `networking.nftables.enable`.
-No host opts out; rolling back means reverting the whole migration commit,
-because the firewall rule translations only take effect under this backend and are silently ignored without it.
+No host opts out.
+The firewall rule translations only take effect under this backend and are silently ignored without it,
+so disabling the backend first requires rewriting those rules.
 
 - Docker hosts get `pkgs.iptables` added to the Docker daemon's `PATH`,
-  because `dockerd` shells out to `iptables` for container NAT and the `nftables` backend no longer installs that binary.
+  because `dockerd` shells out to `iptables` for container NAT and the `nftables` backend does not install that binary.
   The `iptables` package in nixpkgs is the `nftables`-compatible build.
 - Tailscale hosts run `tailscaled` in `nftables` mode.
   The tailscale interface is not trusted, so tailnet traffic is matched against the same source rules as LAN traffic.
@@ -58,6 +59,11 @@ because the firewall rule translations only take effect under this backend and a
 }
 ```
 
+## Operational Notes / Assumptions
+
+These modules are imported through `modules/nixos/core/default.nix`.
+Most feature pages document their own `core.<name>` option namespaces, while some baseline modules such as [Nix](nix.md) apply unconditionally once imported.
+
 ## References
 
 - [Activation](activation.md)
@@ -76,8 +82,3 @@ because the firewall rule translations only take effect under this backend and a
 - [Stylix](stylix.md)
 - [Virtualisation](virtualisation.md)
 - [WSL](wsl.md)
-
-## Operational Notes / Assumptions
-
-These modules are imported through `modules/nixos/core/default.nix`.
-Most feature pages document their own `core.<name>` option namespaces, while some baseline modules such as [Nix](nix.md) apply unconditionally once imported.

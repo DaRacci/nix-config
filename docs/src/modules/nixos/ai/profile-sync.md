@@ -51,7 +51,8 @@ A lower layer's `env."inherit"` list **replaces** the one it inherits; the runti
 
 A lock is enforced twice.
 At evaluation, a nix layer that assigns a conflicting value to a locked key fails the build.
-At run time a lock is not a failure. The override is skipped, the rest of the override applies, and the run exits `2` so the rejection is visible.
+At run time a lock is not a failure.
+The override is skipped, the rest of the override applies, and the run exits `2` so the rejection is visible.
 
 ### Links
 
@@ -63,7 +64,8 @@ Links land in `profiles/<name>/home/`, the shell home the profile's shell and to
 - `MATCH` replaces a real file or directory whose content is identical to the source.
 - A divergent real file is `CONFLICT` and is left untouched; `--force` converts it after moving the original into the backup root.
 - No path that resolves into the link source is ever modified, so a directory-level link cannot delete the canonical file.
-- An `exclude` is a deletion. A link that resolves to that spec's own source is unlinked and reported as `REMOVED`.
+- An `exclude` is a deletion.
+  A link that resolves to that spec's own source is unlinked and reported as `REMOVED`.
   A real file, or a link to another source, is `WARN` and left in place, and nothing outside the profile home is touched.
   `--dry-run` reports the removal and writes nothing.
 

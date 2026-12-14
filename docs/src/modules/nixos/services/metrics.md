@@ -6,7 +6,7 @@ Home Assistant integration via `hacompanion` and NixOS upgrade heartbeat reporti
 
 Server hosts do not run `hacompanion`.
 Their CPU, memory, load, and uptime metrics come from Prometheus, and their NixOS build metadata comes from the `node_exporter` textfile collector.
-`hacompanion` remains available for hosts that need Home Assistant-only sensors such as webcam or CPU temperature.
+Non-server hosts that need Home Assistant-only sensors such as webcam or CPU temperature use `hacompanion`.
 
 ## Entry Point
 

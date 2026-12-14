@@ -13,7 +13,7 @@ Repository uses automatic discovery system to manage hosts based on device type.
 - `hosts/desktop/`: Configurations for desktop systems.
 - `hosts/laptop/`: Configurations for laptop systems.
 - `hosts/server/`: Configurations for server systems.
-- `hosts/shared/`: Shared host configuration still used across multiple hosts.
+- `hosts/shared/`: Host configuration shared by multiple hosts.
 - `hosts/secrets.yaml`: Root-level encrypted secrets for host configurations.
 
 ### Configuration Structure

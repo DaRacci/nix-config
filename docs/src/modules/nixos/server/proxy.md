@@ -120,7 +120,7 @@ The probe retries `https://api.cloudflare.com/client/v4/` for up to two minutes,
 Public vhosts are mapped in the tunnel to `https://127.0.0.1:443` with `originRequest.originServerName` set to the vhost's `baseUrl`.
 Origins stay on loopback, so the tunnel does not depend on DNS and does not hairpin through the Cloudflare edge.
 
-### Migrated Extensions
+### Extensions
 
 | Extension | Priority | Purpose |
 | -------------- | -------- | ----------------------------------------------------------- |

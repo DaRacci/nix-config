@@ -82,7 +82,7 @@ It receives `allocations` and `deviceType` via `specialArgs` and maps the server
 It uses `optionalAttrs` to only apply server-specific options when `deviceType == "server"`, preventing errors on non-server systems.
 
 `apply/home-manager.nix` is imported by the Home-Manager builder.
-It is currently a no-op, a placeholder for future home-manager-level allocations.
+It is a no-op that reserves the apply stage for home-manager-level allocations.
 
 ### Flake Output
 

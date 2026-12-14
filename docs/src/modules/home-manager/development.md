@@ -63,7 +63,7 @@ This keeps formatting aligned with the server's own project knowledge, such as t
 A language therefore keeps its external formatter descriptor for editors that cannot format through a server.
 Capability is always declared explicitly; never inferred from a server's presence, because many servers, including `pyright`, `marksman` and `autocorrect`, do not format.
 
-Servers that currently opt in: `rust-analyzer`, `clangd`, `gopls`, `nil`, `taplo`, `yaml-language-server`, and `bash-language-server`.
+Servers that opt in: `rust-analyzer`, `clangd`, `gopls`, `nil`, `taplo`, `yaml-language-server`, and `bash-language-server`.
 Each of these formats with the same engine as the language's external formatter,
 so opting in does not change formatting output, except `bash-language-server`, which passes editor indent and `.editorconfig` to `shfmt`.
 
@@ -88,7 +88,7 @@ so modules only declare `languages = [ "csharp" ]`, never `"C#"` and `"c-sharp"`
 - **VSCode** - `purpose.development.editors.vscode`.
 - **OpenCode** - `purpose.development.editors.ai`.
 
-### Version control
+### Version control defaults
 
 `purpose.development.vcs` configures git and Jujutsu from the user identity declared once, and signs commits with `core.profile.identity.publicKey`.
 
