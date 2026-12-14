@@ -2,8 +2,7 @@
 
 ## Purpose
 
-`programs.firefox` provides the browser, extension policies, and search engines.
-Bundled with the [FF Ultima](https://github.com/soulhotel/FF-ULTIMA) theme.
+`programs.firefox` provides the browser, extension policies, and search engines, and the package is wrapped with the [FF Ultima](https://github.com/soulhotel/FF-ULTIMA) theme.
 
 ## Entry Point
 
