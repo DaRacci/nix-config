@@ -21,7 +21,7 @@ in
     ];
   };
 
-  home.packages = [ handbrake ];
+  apps.onDemand.apps = [ handbrake ];
 
   user.files.persistence.directories = [
     ".config/obs-studio"

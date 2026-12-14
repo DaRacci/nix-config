@@ -8,7 +8,6 @@ in
 {
   imports = [
     ./keyboard.nix
-    ./misc.nix
     ./mobile.nix
     ./office.nix
     ./secrets.nix

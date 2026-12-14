@@ -16,7 +16,6 @@ in
   home.packages = [
     libreoffice
     newsflash # RSS
-    wike # Wiki
     papers # PDF viewer
     gnome-calendar
     gnome-clocks
@@ -24,6 +23,10 @@ in
     gnome-contacts
 
     take-control-viewer
+  ];
+
+  apps.onDemand.apps = [
+    wike
   ];
 
   xdg.mimeApps.defaultApplications = {

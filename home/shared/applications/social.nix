@@ -8,11 +8,12 @@ let
     ;
 in
 {
-  home.packages = [
-    nextcloud-talk-desktop
-    discord
-    tuba
+  home.packages = [ discord ];
+
+  apps.onDemand.apps = [
     polari
+    tuba
+    nextcloud-talk-desktop
   ];
 
   user.files.persistence.directories = [

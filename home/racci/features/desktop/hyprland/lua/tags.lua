@@ -151,7 +151,6 @@ TagByMatch(Tags.sensitive, {
 TagByMatch(Tags.system, {
   Class("net.nokyan.Resources"),
   Class("com.github.wwmm.easyeffects"),
-  Class("com.core447.StreamController"),
   Class("org.pulseaudio.pavucontrol"),
   Class("blueman-manager"),
   Class("nvidia-settings"),

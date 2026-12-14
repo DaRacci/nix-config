@@ -5,14 +5,17 @@
   ...
 }:
 let
+  inherit (lib) mkIf mkEnableOption;
+  inherit (pkgs) meshlab kicad;
+
   cfg = config.purpose.diy;
 in
 {
   options.purpose.diy.cad = {
-    enable = lib.mkEnableOption "CAD Software";
+    enable = mkEnableOption "CAD Software";
   };
 
-  config = lib.mkIf cfg.cad.enable {
+  config = mkIf cfg.cad.enable {
     assertions = [
       {
         assertion = cfg.enable;
@@ -20,10 +23,11 @@ in
       }
     ];
 
-    home.packages = [
-      cfg.cad.freecad.package
-      pkgs.meshlab
-      pkgs.kicad
+    home.packages = [ cfg.cad.freecad.package ];
+
+    apps.onDemand.apps = [
+      meshlab
+      kicad
     ];
 
     user.files.persistence.directories = [

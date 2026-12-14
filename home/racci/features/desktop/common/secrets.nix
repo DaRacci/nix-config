@@ -1,23 +1,27 @@
 {
   config,
+  osConfig ? null,
   pkgs,
   ...
 }:
 let
   inherit (pkgs)
     _1password-cli
-    _1password-gui
     bitwarden-cli
     bitwarden-desktop
     ;
+
+  systemGui = osConfig != null && (osConfig.programs._1password-gui.enable or false);
+  onepasswordGui =
+    if systemGui then osConfig.programs._1password-gui.package else pkgs._1password-gui;
 in
 {
   home.packages = [
-    _1password-gui
     _1password-cli
     bitwarden-desktop
     bitwarden-cli
-  ];
+  ]
+  ++ (if systemGui then [ ] else [ onepasswordGui ]);
 
   user.files.persistence = {
     files = [ ".config/1Password/1password.sqlite" ];
@@ -34,7 +38,7 @@ in
 
   user.autorun.services = {
     "1password" = {
-      package = pkgs._1password-gui;
+      package = onepasswordGui;
       extraArgs = [ "--silent" ];
     };
   };
@@ -49,7 +53,7 @@ in
 
   wayland.windowManager.hyprland.custom-settings.lua.luaModules = [ ./lua/secrets.lua ];
 
-  programs.git.settings.gpg.ssh.program = "${pkgs._1password-gui}/bin/op-ssh-sign";
+  programs.git.settings.gpg.ssh.program = "${onepasswordGui}/bin/op-ssh-sign";
   programs.gpg.enable = true;
   services.gpg-agent = {
     enable = true;

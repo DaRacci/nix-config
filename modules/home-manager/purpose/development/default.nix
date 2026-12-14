@@ -8,7 +8,6 @@ let
   inherit (lib) mkEnableOption mkIf;
   inherit (pkgs)
     act
-    d-spy
     delineate
     hashes
     iplookup-gtk
@@ -51,7 +50,6 @@ in
       iplookup-gtk
       hashes
       wildcard
-      d-spy
     ];
 
     programs = {

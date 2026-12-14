@@ -1,7 +1,14 @@
 {
   self,
+  pkgs,
   ...
 }:
+let
+  devDebugCategories = [
+    "Development"
+    "Debugger"
+  ];
+in
 {
   imports = [
     ./features/desktop/hyprland
@@ -12,6 +19,21 @@
   ];
 
   user.files.persistence.enable = true;
+
+  apps.onDemand.apps = [
+    {
+      package = pkgs.bustle;
+      categories = devDebugCategories;
+    }
+    {
+      package = pkgs.d-spy;
+      categories = devDebugCategories;
+    }
+    {
+      package = pkgs.door-knocker;
+      categories = devDebugCategories;
+    }
+  ];
 
   wayland.windowManager.hyprland.settings = {
     monitor = [
@@ -89,7 +111,7 @@
       editors = {
         ai.enable = true;
         # ai.tabby.enable = true;
-        vscode.enable = true;
+        vscode.enable = false;
         helix.enable = true;
       };
 

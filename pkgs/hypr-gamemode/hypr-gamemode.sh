@@ -16,11 +16,11 @@ is_game_window() {
   workspace_id=$(echo "$workspace" | jq -r '.id // ""')
   workspace_name=$(echo "$workspace" | jq -r '.name // ""')
 
-  if [[ "$workspace_id" == "8" ]] || \
-    [[ "$workspace_name" == "Gaming" ]] || \
-    [[ "$class" == "gamescope" ]] || \
-    [[ "$class" =~ ^steam_app_ ]] || \
-    [[ "$class" == "osu!" ]] || \
+  if [[ "$workspace_id" == "8" ]] ||
+    [[ "$workspace_name" == "Gaming" ]] ||
+    [[ "$class" == "gamescope" ]] ||
+    [[ "$class" =~ ^steam_app_ ]] ||
+    [[ "$class" == "osu!" ]] ||
     [[ "$title" == "osu!" ]]; then
     return 0
   fi
@@ -30,18 +30,22 @@ is_game_window() {
 enable_gamemode() {
   if [[ ! -f "$STATE_FILE" ]] || [[ "$(cat "$STATE_FILE")" != "enabled" ]]; then
     echo "Enabling game mode"
-    caelestia shell gameMode enable
-    hyprctl keyword plugin:dynamic-cursors:shake:enabled false
-    echo "enabled" > "$STATE_FILE"
+    if [ -x "$(which noctalia)" ]; then
+      noctalia msg notification-dnd-set true
+    fi
+    hyprctl eval 'hl.config({ plugin = { dynamic_cursors = { shake = { enabled = false } } } })'
+    echo "enabled" >"$STATE_FILE"
   fi
 }
 
 disable_gamemode() {
   if [[ ! -f "$STATE_FILE" ]] || [[ "$(cat "$STATE_FILE")" != "disabled" ]]; then
     echo "Disabling game mode"
-    caelestia shell gameMode disable
-    hyprctl keyword plugin:dynamic-cursors:shake:enabled true
-    echo "disabled" > "$STATE_FILE"
+    if [ -x "$(which noctalia)" ]; then
+      noctalia msg notification-dnd-set false
+    fi
+    hyprctl eval 'hl.config({ plugin = { dynamic_cursors = { shake = { enabled = true } } } })'
+    echo "disabled" >"$STATE_FILE"
   fi
 }
 
@@ -52,7 +56,7 @@ cancel_pending_action() {
   [[ -f "$PENDING_PID_FILE" ]] || return 0
 
   # Stored format: "<pid> <mode>"
-  read -r pending_pid pending_mode < "$PENDING_PID_FILE"
+  read -r pending_pid pending_mode <"$PENDING_PID_FILE"
 
   # Only cancel when mode matches if a target mode was requested
   if [[ -n "$target_mode" ]] && [[ "$pending_mode" != "$target_mode" ]]; then
@@ -67,7 +71,7 @@ cancel_pending_action() {
 }
 
 schedule_action() {
-  local mode;
+  local mode
   mode="$1"
 
   cancel_pending_action
@@ -79,22 +83,22 @@ schedule_action() {
     window_info=$(hyprctl activewindow -j)
 
     case "$mode" in
-      enable)
-        if is_game_window "$window_info"; then
-          enable_gamemode
-        fi
+    enable)
+      if is_game_window "$window_info"; then
+        enable_gamemode
+      fi
       ;;
-      disable)
-        if ! is_game_window "$window_info"; then
-          disable_gamemode
-        fi
+    disable)
+      if ! is_game_window "$window_info"; then
+        disable_gamemode
+      fi
       ;;
     esac
 
     rm -f "$PENDING_PID_FILE"
   ) &
 
-  echo $! > "$PENDING_PID_FILE"
+  echo $! >"$PENDING_PID_FILE"
 }
 
 handle_focus_change() {
@@ -126,9 +130,9 @@ handle_focus_change "$(hyprctl activewindow -j)"
 SOCKET_PATH="${XDG_RUNTIME_DIR}/hypr/${HYPRLAND_INSTANCE_SIGNATURE}/.socket2.sock"
 socat -U - "UNIX-CONNECT:$SOCKET_PATH" | while read -r line; do
   case "$line" in
-    activewindowv2\>*)
-      window_info=$(parse_line "$line")
-      handle_focus_change "$window_info"
-      ;;
+  activewindowv2\>*)
+    window_info=$(parse_line "$line")
+    handle_focus_change "$window_info"
+    ;;
   esac
 done

@@ -1,11 +1,18 @@
 {
   config,
+  osConfig ? null,
   pkgs,
   lib,
   ...
 }:
 let
   inherit (lib) escapeShellArg getExe;
+
+  onepasswordGui =
+    if osConfig != null && (osConfig.programs._1password-gui.enable or false) then
+      osConfig.programs._1password-gui.package
+    else
+      pkgs._1password-gui;
 
   ocrRegion = getExe pkgs.ocr-region;
   screenshot = getExe pkgs.screenshot;
@@ -28,7 +35,7 @@ in
         inherit colourPicker;
         screenshotArea = "${screenshotCommand} area";
         screenshotOutput = "${screenshotCommand} output";
-        quickAccessCmd = "${pkgs._1password-gui}/bin/1password --quick-access";
+        quickAccessCmd = "${onepasswordGui}/bin/1password --quick-access";
         wlogoutCmd = "pkill wlogout || ${pkgs.wlogout}/bin/wlogout -p layer-shell";
       };
       applicationBinds = {

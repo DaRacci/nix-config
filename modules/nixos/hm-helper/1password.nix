@@ -15,6 +15,7 @@ let
     mkEnableOption
     mkIf
     mkMerge
+    mkOption
     ;
 
   cfg = config.core.hm-helper;
@@ -25,6 +26,13 @@ in
     enableGUI = mkEnableOption "Enable 1Password GUI support" // {
       default = anyoneHasPackage pkgs._1password-gui;
       defaultText = literalExpression "anyoneHasPackage pkgs._1password-gui";
+    };
+
+    polkitPolicyOwners = mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = usersWithPackage pkgs._1password-gui;
+      defaultText = literalExpression "usersWithPackage pkgs._1password-gui";
+      description = "Users allowed to use 1Password polkit integration.";
     };
 
     enableCli = mkEnableOption "Enable 1Password Cli support" // {
@@ -41,7 +49,7 @@ in
     (mkIf opCfg.enableGUI {
       programs._1password-gui = {
         enable = true;
-        polkitPolicyOwners = usersWithPackage pkgs._1password-gui;
+        polkitPolicyOwners = opCfg.polkitPolicyOwners;
       };
     })
   ]);

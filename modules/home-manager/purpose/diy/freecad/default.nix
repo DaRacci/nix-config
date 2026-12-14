@@ -6,19 +6,30 @@
 }:
 let
   inherit (lib)
+    all
+    attrValues
+    concatLists
     concatMapStringsSep
+    concatStringsSep
+    escapeShellArg
     filter
     filterAttrs
     hasPrefix
+    hm
+    listToAttrs
     mapAttrs
     mapAttrsToList
     mkEnableOption
     mkIf
+    mkMerge
     mkOption
+    nameValuePair
+    optional
     optionalAttrs
     optionalString
     removePrefix
     types
+    versions
     ;
   inherit (types)
     attrsOf
@@ -40,7 +51,7 @@ let
     if cfg.dataDir != null then
       cfg.dataDir
     else
-      "${config.home.homeDirectory}/.local/share/FreeCAD/v${lib.versions.major pkgs.freecad.version}-${lib.versions.minor pkgs.freecad.version}";
+      "${config.home.homeDirectory}/.local/share/FreeCAD/v${versions.major pkgs.freecad.version}-${versions.minor pkgs.freecad.version}";
 
   nixModDir =
     if cfg.nixModDir != null then
@@ -171,7 +182,7 @@ let
     }
   ) enabledAddons;
 
-  writableAddons = filter (addon: addon.mode != "link") (lib.attrValues resolvedAddons);
+  writableAddons = filter (addon: addon.mode != "link") (attrValues resolvedAddons);
 
   modulePaths = mapAttrsToList (
     _: addon: if addon.mode == "link" then addon.sourcePath else addon.targetPath
@@ -184,7 +195,7 @@ let
 
   enabledMacros = filterAttrs (_: macro: macro.enable && macro.files != { }) cfg.macros;
 
-  macroFiles = lib.concatLists (
+  macroFiles = concatLists (
     mapAttrsToList (
       _: macro:
       mapAttrsToList (file: source: {
@@ -206,7 +217,7 @@ let
     runtimeInputs = [ pkgs.coreutils ];
     text = ''
       ${optionalString (cfg.mcp.authTokenSecret != null) ''
-        FREECAD_MCP_TOKEN="$(cat ${lib.escapeShellArg config.sops.secrets.${cfg.mcp.authTokenSecret}.path})"
+        FREECAD_MCP_TOKEN="$(cat ${escapeShellArg config.sops.secrets.${cfg.mcp.authTokenSecret}.path})"
         export FREECAD_MCP_TOKEN
       ''}
       exec ${mcpPackage}/bin/freecad-mcp "$@"
@@ -328,7 +339,7 @@ in
         message = "Remote FreeCAD MCP requires at least one allowed IP or CIDR.";
       }
       {
-        assertion = lib.all isIPv4 cfg.mcp.remote.allowedIPs;
+        assertion = all isIPv4 cfg.mcp.remote.allowedIPs;
         message = "FreeCAD MCP only supports IPv4 addresses and CIDR ranges in `allowedIPs`.";
       }
       {
@@ -345,37 +356,37 @@ in
       message = "Addon `${name}` needs either `package` or `source`.";
     }) enabledAddons;
 
-    home.packages = [ cfg.package ] ++ lib.optional cfg.mcp.enable mcpWrapper;
+    home.packages = [ cfg.package ] ++ optional cfg.mcp.enable mcpWrapper;
 
-    home.file = lib.listToAttrs (
+    home.file = listToAttrs (
       map (
         macro:
-        lib.nameValuePair (relativeMacroPath macro.file) {
+        nameValuePair (relativeMacroPath macro.file) {
           source = macro.source;
           force = true;
         }
       ) linkedMacroFiles
     );
 
-    home.activation = lib.mkMerge [
+    home.activation = mkMerge [
       (mkIf (writableAddons != [ ]) {
-        freecad-addons = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          run mkdir -p ${lib.escapeShellArg nixModDir}
+        freecad-addons = hm.dag.entryAfter [ "writeBoundary" ] ''
+          run mkdir -p ${escapeShellArg nixModDir}
           ${concatMapStringsSep "\n" (
             addon:
             if addon.mode == "copy" then
               ''
-                run rm -rf ${lib.escapeShellArg addon.targetPath}
-                run mkdir -p ${lib.escapeShellArg addon.targetPath}
-                run cp -a -- ${lib.escapeShellArg "${addon.sourcePath}/."} ${lib.escapeShellArg "${addon.targetPath}/"}
-                run chmod -R u+w ${lib.escapeShellArg addon.targetPath}
+                run rm -rf ${escapeShellArg addon.targetPath}
+                run mkdir -p ${escapeShellArg addon.targetPath}
+                run cp -a -- ${escapeShellArg "${addon.sourcePath}/."} ${escapeShellArg "${addon.targetPath}/"}
+                run chmod -R u+w ${escapeShellArg addon.targetPath}
               ''
             else
               ''
-                if [ ! -e ${lib.escapeShellArg addon.targetPath} ]; then
-                  run mkdir -p ${lib.escapeShellArg addon.targetPath}
-                  run cp -a -- ${lib.escapeShellArg "${addon.sourcePath}/."} ${lib.escapeShellArg "${addon.targetPath}/"}
-                  run chmod -R u+w ${lib.escapeShellArg addon.targetPath}
+                if [ ! -e ${escapeShellArg addon.targetPath} ]; then
+                  run mkdir -p ${escapeShellArg addon.targetPath}
+                  run cp -a -- ${escapeShellArg "${addon.sourcePath}/."} ${escapeShellArg "${addon.targetPath}/"}
+                  run chmod -R u+w ${escapeShellArg addon.targetPath}
                 fi
               ''
           ) writableAddons}
@@ -384,18 +395,18 @@ in
 
       (mkIf (writableMacroFiles != [ ]) {
         freecad-macros = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          run mkdir -p ${lib.escapeShellArg macroDir}
+          run mkdir -p ${escapeShellArg macroDir}
           ${concatMapStringsSep "\n" (
             macro:
             if macro.mode == "copy" then
               ''
-                run rm -f ${lib.escapeShellArg "${macroDir}/${macro.file}"}
-                run cp -f -- ${lib.escapeShellArg macro.source} ${lib.escapeShellArg "${macroDir}/${macro.file}"}
+                run rm -f ${escapeShellArg "${macroDir}/${macro.file}"}
+                run cp -f -- ${escapeShellArg macro.source} ${escapeShellArg "${macroDir}/${macro.file}"}
               ''
             else
               ''
-                if [ ! -e ${lib.escapeShellArg "${macroDir}/${macro.file}"} ]; then
-                  run cp -f -- ${lib.escapeShellArg macro.source} ${lib.escapeShellArg "${macroDir}/${macro.file}"}
+                if [ ! -e ${escapeShellArg "${macroDir}/${macro.file}"} ]; then
+                  run cp -f -- ${escapeShellArg macro.source} ${escapeShellArg "${macroDir}/${macro.file}"}
                 fi
               ''
           ) writableMacroFiles}
@@ -413,7 +424,7 @@ in
         mode = "0600";
         content = builtins.toJSON {
           remote_enabled = cfg.mcp.remote.enable;
-          allowed_ips = lib.concatStringsSep ", " cfg.mcp.remote.allowedIPs;
+          allowed_ips = concatStringsSep ", " cfg.mcp.remote.allowedIPs;
           auto_start_rpc = cfg.mcp.autoStart;
           auth_token =
             if cfg.mcp.authTokenSecret == null then "" else config.sops.placeholder.${cfg.mcp.authTokenSecret};

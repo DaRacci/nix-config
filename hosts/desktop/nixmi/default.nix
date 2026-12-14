@@ -60,6 +60,10 @@ in
     virtualisation.enable = true;
     gaming.enable = true;
     networking.tailscale.enable = true;
+    hm-helper._1password = {
+      enableGUI = true;
+      polkitPolicyOwners = [ "racci" ];
+    };
 
     remote = {
       enable = true;

@@ -22,3 +22,10 @@ When enabled, module:
 
 - Module leaves `security.lockKernelModules = false` even while enabling other hardening defaults.
 - `userLimit` affects both PAM sessions and user systemd services, keeping file descriptor limits aligned.
+
+## 1Password Integration
+
+The `core.hm-helper._1password` helper enables the system-level 1Password GUI and CLI when a Home Manager user declares them.
+The GUI package is built with `polkitPolicyOwners`, which makes it a distinct derivation from the plain `pkgs._1password-gui`.
+Home Manager references the system package, so the user profile does not install a second GUI copy.
+Set `polkitPolicyOwners` explicitly when the GUI is not declared in Home Manager but the system package is still required.

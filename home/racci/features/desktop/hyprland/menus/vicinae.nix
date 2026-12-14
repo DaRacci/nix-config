@@ -1,6 +1,11 @@
-_: {
+{
+  pkgs,
+  ...
+}:
+{
   programs.vicinae = {
     enable = true;
+    package = pkgs.vicinae.override { withLocalAI = false; };
     systemd.enable = true;
     settings = {
       telemetry.system_info = false;

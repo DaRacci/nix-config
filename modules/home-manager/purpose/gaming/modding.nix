@@ -23,7 +23,7 @@ in
   };
 
   config = mkIf cfg.enable {
-    home.packages =
+    apps.onDemand.apps =
       (optional cfg.enableSatisfactory ficsit-cli)
       ++ (optional cfg.enableBeatSaber bs-manager)
       ++ (optionals cfg.enableThunderstore [ r2modman ]);

@@ -1,9 +1,12 @@
-{ pkgs, ... }:
+{
+  pkgs,
+  ...
+}:
 let
   inherit (pkgs) keypunch vial wootility;
 in
 {
-  home.packages = [
+  apps.onDemand.apps = [
     keypunch
     vial
     wootility
