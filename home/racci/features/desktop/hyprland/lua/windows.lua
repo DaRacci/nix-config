@@ -65,3 +65,29 @@ ApplyToTag("shadow-realm", Tags.silentBullshit, {
   border_size = 0,
   opacity = "0.0",
 })
+
+hl.window_rule({
+  name = "on-demand-install",
+  match = {
+    class = "^(zenity)$",
+    title = "^(On-Demand Install: .*)$",
+  },
+  float = true,
+  pin = true,
+  no_focus = true,
+  no_initial_focus = true,
+  no_follow_mouse = true,
+  size = {
+    "monitor_w * 0.14",
+    "monitor_h * 0.18",
+  },
+  move = {
+    "monitor_w - (window_w + monitor_w * 0.01)",
+    "monitor_h * 0.01",
+  },
+  border_size = 0,
+  rounding = 12,
+  no_animation = true,
+  no_blur = true,
+  no_shadow = true,
+})

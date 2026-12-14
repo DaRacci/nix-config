@@ -88,6 +88,7 @@
 - [Browser](modules/home-manager/browser.md)
 - [Hyprland](modules/home-manager/hyprland.md)
 - [Hyprland Split-Tree Layout](modules/home-manager/hyprland-split-tree.md)
+- [On-Demand Apps](modules/home-manager/on_demand.md)
 - [Profile](modules/home-manager/profile.md)
 - [Voxtype](modules/home-manager/voxtype.md)
 - [Shell Program Set](modules/home-manager/programs/shell.md)

@@ -27,6 +27,7 @@ in
   drive-stats = pkgs.callPackage ./drive-stats { };
   lidarr-plugins = pkgs.callPackage ./lidarr-plugins { };
   hypr-gamemode = pkgs.callPackage ./hypr-gamemode { };
+  on-demand = pkgs.callPackage ./on-demand { nixPackage = pkgs.lix; };
   uvtools = pkgs.callPackage ./uvtools { };
   split-tree-overlay = pkgs.callPackage ./split-tree-overlay { };
   freecad-fasteners = (pkgs.callPackage ./freecad-addons { }).fasteners;
