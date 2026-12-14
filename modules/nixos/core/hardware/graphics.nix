@@ -5,9 +5,31 @@
   ...
 }:
 let
-  inherit (lib.types) enum listOf;
+  inherit (builtins)
+    elem
+    elemAt
+    filter
+    head
+    match
+    ;
+  inherit (lib)
+    any
+    fromHexString
+    hasInfix
+    isAttrs
+    isString
+    mesonEnable
+    mkDefault
+    mkForce
+    mkIf
+    mkOption
+    optionals
+    toLower
+    types
+    ;
+  inherit (types) bool;
   inherit (pkgs.rocmPackages) clr hipblas rocblas;
-  inherit (lib) mkOption optionals mkIf;
+
   cfg = config.hardware.graphics;
 
   mkMesa =
@@ -16,27 +38,27 @@ let
       galliumDrivers = [
         "llvmpipe"
       ]
-      ++ (lib.optionals hasAmd [
+      ++ (optionals hasAmd [
         "radeonsi"
       ])
-      ++ (lib.optionals hasNvidia [
+      ++ (optionals hasNvidia [
         "zink"
       ])
-      ++ (lib.optionals (config ? wsl) [
+      ++ (optionals (config ? wsl) [
         "d3d12"
       ]);
 
       vulkanDrivers = [
         "swrast"
       ]
-      ++ (lib.optionals hasAmd [
+      ++ (optionals hasAmd [
         "amd"
       ])
-      ++ (lib.optionals (config ? wsl) [
+      ++ (optionals (config ? wsl) [
         "microsoft-experimental"
       ]);
 
-      eglPlatforms = lib.optionals (!config.host.device.isHeadless) [
+      eglPlatforms = optionals (!config.host.device.isHeadless) [
         "x11"
         "wayland"
       ];
@@ -46,45 +68,88 @@ let
 
         mesonFlags = old.mesonFlags ++ [
           # Not compiling nouveau so disable it.
-          (lib.mesonEnable "gallium-xa" false)
+          (mesonEnable "gallium-xa" false)
         ];
 
         outputs =
-          let
-            removals = lib.optionals (!config.host.device.isHeadless) [
-              "spirv2dxil"
-            ];
-          in
-          builtins.filter (out: !(builtins.elem out removals)) old.outputs;
+          old.outputs
+          |> filter (out: !(elem out (optionals (!config.host.device.isHeadless) [ "spirv2dxil" ])));
       });
 
-  testHas =
-    manufacturer:
-    if cfg.manufacturer == null then
-      false
-    else if builtins.isString cfg.manufacturer then
-      cfg.manufacturer == manufacturer
-    else if builtins.isList cfg.manufacturer then
-      builtins.elem manufacturer cfg.manufacturer
+  facterReport = config.hardware.facter.report or { };
+  facterCards = facterReport.hardware.graphics_card or [ ];
+  facterVendor =
+    card:
+    let
+      vendor = card.vendor or "";
+    in
+    if isAttrs vendor then
+      vendor.name or ""
+    else if isString vendor then
+      vendor
     else
-      false;
+      "";
+  vendorHex =
+    card:
+    let
+      vendor = card.vendor or "";
+    in
+    if isAttrs vendor then toLower (vendor.hex or "") else "";
+  cardDrivers = card: card.driver_modules or [ ];
+  cardName = card: toLower (facterVendor card);
 
-  hasNvidia = testHas "nvidia";
-  hasAmd = testHas "amd";
+  isNvidiaCard =
+    card:
+    elem "nvidia" (cardDrivers card) || vendorHex card == "10de" || hasInfix "nvidia" (cardName card);
+
+  isAmdCard =
+    card:
+    elem "amdgpu" (cardDrivers card)
+    || vendorHex card == "1002"
+    || hasInfix "advanced micro devices" (cardName card)
+    || hasInfix "amd" (cardName card);
+
+  hasNvidia = any isNvidiaCard facterCards;
+  hasAmd = any isAmdCard facterCards;
+
+  # AMD integrated devices use IDs below 24576 (0x6000), discrete devices above it.
+  amdDeviceId = card: (card.device or { }).value or 0;
+  isIntegratedAmdCard = card: isAmdCard card && amdDeviceId card < 24576;
+  hasIntegratedAmd = any isIntegratedAmdCard facterCards;
+  hasDiscreteAmd = any (card: isAmdCard card && !isIntegratedAmdCard card) facterCards;
+
+  pciBusId =
+    card:
+    let
+      matchedBusId = match "([0-9a-fA-F]{4}):([0-9a-fA-F]{2}):([0-9a-fA-F]{2})\\.([0-7])" (
+        card.sysfs_bus_id or ""
+      );
+    in
+    if matchedBusId == null then
+      null
+    else
+      let
+        domain = fromHexString (elemAt matchedBusId 0);
+        bus = fromHexString (elemAt matchedBusId 1);
+        device = fromHexString (elemAt matchedBusId 2);
+        function = fromHexString (elemAt matchedBusId 3);
+      in
+      "PCI:${toString bus}@${toString domain}:${toString device}:${toString function}";
+
+  busIdFor =
+    predicate:
+    let
+      cards = filter predicate facterCards;
+    in
+    if cards == [ ] then null else pciBusId (head cards);
+
+  nvidiaBusId = busIdFor isNvidiaCard;
+  amdgpuBusId = busIdFor isAmdCard;
 in
 {
   options.hardware.graphics = {
-    manufacturer = mkOption {
-      type = listOf (enum [
-        "amd"
-        "nvidia"
-      ]);
-      default = [ ];
-      description = "The manufacturer of your GPU(s)";
-    };
-
     reduceMesa = mkOption {
-      type = lib.types.bool;
+      type = bool;
       default = true;
       description = ''
         Whether or not to reduce the Mesa drivers to only the ones that are required for the system.
@@ -94,45 +159,60 @@ in
     };
 
     hasAcceleration = mkOption {
-      type = lib.types.bool;
+      type = bool;
       default = hasNvidia || hasAmd;
       readOnly = true;
       description = "Whether or not the system has GPU acceleration";
     };
 
     hasNvidia = mkOption {
-      type = lib.types.bool;
+      type = bool;
       default = hasNvidia;
       readOnly = true;
       description = "Whether or not the system has an Nvidia GPU";
     };
 
     hasAmd = mkOption {
-      type = lib.types.bool;
+      type = bool;
       default = hasAmd;
       readOnly = true;
       description = "Whether or not the system has an AMD GPU";
     };
+
+    hasIntegratedAmd = mkOption {
+      type = bool;
+      default = hasIntegratedAmd;
+      readOnly = true;
+      description = "Whether or not the system has integrated AMD graphics";
+    };
+
+    hasDiscreteAmd = mkOption {
+      type = bool;
+      default = hasDiscreteAmd;
+      readOnly = true;
+      description = "Whether or not the system has discrete AMD graphics";
+    };
+
   };
 
-  config = mkIf (cfg.manufacturer != [ ]) {
+  config = mkIf (hasNvidia || hasAmd) {
     services.xserver.videoDrivers =
-      (lib.optionals hasNvidia [ "nvidia" ])
-      ++ (lib.optionals hasAmd [ "amdgpu" ])
-      ++ (lib.optionals ((builtins.length cfg.manufacturer) == 0)) [
-        "modesetting"
-        "fbdev"
-      ];
+      (optionals hasNvidia [ "nvidia" ]) ++ (optionals hasAmd [ "amdgpu" ]);
 
     hardware = {
       graphics = {
         enable = true;
-        package = mkIf cfg.reduceMesa (lib.mkForce (mkMesa pkgs.mesa));
-        package32 = mkIf cfg.reduceMesa (lib.mkForce (mkMesa pkgs.pkgsi686Linux.mesa));
+        package = mkIf cfg.reduceMesa (mkForce (mkMesa pkgs.mesa));
+        package32 = mkIf cfg.reduceMesa (mkForce (mkMesa pkgs.pkgsi686Linux.mesa));
       };
 
       nvidia-container-toolkit.enable = hasNvidia;
       nvidia = mkIf hasNvidia {
+        prime = {
+          nvidiaBusId = mkIf (nvidiaBusId != null) (mkDefault nvidiaBusId);
+          amdgpuBusId = mkIf (amdgpuBusId != null) (mkDefault amdgpuBusId);
+        };
+
         package = config.boot.kernelPackages.nvidiaPackages.latest;
         open = true;
         nvidiaSettings = true;
@@ -145,10 +225,10 @@ in
     };
 
     boot = {
-      blacklistedKernelModules = lib.optionals hasNvidia [ "nova_core" ];
+      blacklistedKernelModules = optionals hasNvidia [ "nova_core" ];
       kernelModules =
-        lib.optionals hasAmd [ "amdgpu" ]
-        ++ lib.optionals hasNvidia [
+        optionals hasAmd [ "amdgpu" ]
+        ++ optionals hasNvidia [
           "nvidia"
           "nvidia-drm"
           "nvidia-uvm"
@@ -165,7 +245,8 @@ in
     };
 
     # https://wiki.nixos.org/wiki/AMD_GPU#HIP
-    systemd.tmpfiles.rules = mkIf hasAmd (
+    # Only discrete AMD needs /opt/rocm; iGPU display does not use HIP.
+    systemd.tmpfiles.rules = mkIf hasDiscreteAmd (
       let
         rocmEnv = pkgs.symlinkJoin {
           name = "rocm-combined";

@@ -20,9 +20,65 @@ let
     enum
     str
     ;
+  inherit (builtins)
+    attrNames
+    concatMap
+    elem
+    fromJSON
+    isAttrs
+    listToAttrs
+    pathExists
+    readFile
+    ;
+  inherit (lib)
+    any
+    nameValuePair
+    toLower
+    ;
 
   hostsByType = getHostsByType self;
   serverHostnamesEnum = enum hostsByType.server;
+
+  hostReports = concatMap (
+    deviceType:
+    map (host: {
+      inherit host;
+      path = "${self}/hosts/${deviceType}/${host}/facter.json";
+    }) hostsByType.${deviceType}
+  ) (attrNames hostsByType);
+
+  acceleratorFromReport =
+    report:
+    let
+      cards = report.hardware.graphics_card or [ ];
+      vendorHex =
+        card:
+        let
+          vendor = card.vendor or "";
+        in
+        if isAttrs vendor then toLower (vendor.hex or "") else "";
+      isNvidia = card: elem "nvidia" (card.driver_modules or [ ]) || vendorHex card == "10de";
+      isAmd = card: elem "amdgpu" (card.driver_modules or [ ]) || vendorHex card == "1002";
+      hasNvidia = any isNvidia cards;
+      hasAmd = any isAmd cards;
+    in
+    # CUDA wins on dual-GPU hosts, because OpenMPI asserts against both.
+    if hasNvidia then
+      [ "cuda" ]
+    else if hasAmd then
+      [ "rocm" ]
+    else
+      [ ];
+
+  facterAccelerators = listToAttrs (
+    concatMap (
+      entry:
+      if pathExists entry.path then
+        [ (nameValuePair entry.host (acceleratorFromReport (fromJSON (readFile entry.path)))) ]
+      else
+        [ ]
+    ) hostReports
+  );
 in
 {
   options.allocations = {
@@ -33,12 +89,15 @@ in
           "rocm"
         ])
       );
-      default = { };
+      default = facterAccelerators;
+      defaultText = "detected from each host's facter.json";
       description = ''
         Define hardware accelerators allocated to a machine by hostname.
 
         The attribute names are hostnames, and the values are lists of
         accelerator types assigned to that host.
+
+        Defaults to the GPU vendors detected in each host's `facter.json`.
       '';
       example = {
         cudaAndRocmHost = [

@@ -15,6 +15,7 @@ in
     ./bluetooth.nix
     ./cooling.nix
     ./display.nix
+    ./facter.nix
     ./openrgb.nix
     ./graphics.nix
   ];

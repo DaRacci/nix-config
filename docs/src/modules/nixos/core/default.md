@@ -71,6 +71,7 @@ Most feature pages document their own `core.<name>` option namespaces, while som
 - [Containers](containers.md)
 - [Display Manager](display_manager.md)
 - [Gaming](gaming.md)
+- [Hardware Facter](facter.md)
 - [Default Groups](default_groups.md)
 - [Locale](locale.md)
 - [Nix](nix.md)

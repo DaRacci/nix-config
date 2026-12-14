@@ -11,9 +11,31 @@ let
     str
     int
     bool
+    nullOr
     ;
 
   cfg = config.hardware.storage;
+
+  rootFacter = cfg.root.facter;
+  facterDisks = config.hardware.facter.report.hardware.disk or [ ];
+  rootDisk =
+    if rootFacter == null then
+      null
+    else
+      lib.findFirst (
+        disk:
+        (rootFacter.model == null || (disk.model or null) == rootFacter.model)
+        && (rootFacter.serial == null || (disk.serial or null) == rootFacter.serial)
+      ) null facterDisks;
+  rootDevPath =
+    if rootFacter == null then
+      null
+    else if rootDisk == null then
+      throw "hardware.storage.root.facter did not match any disk in hardware.facter.report"
+    else
+      lib.findFirst (name: lib.hasPrefix "/dev/disk/by-id/" name)
+        (throw "hardware.storage.root.facter matched a disk without a /dev/disk/by-id name")
+        (rootDisk.unix_device_names or [ ]);
 in
 {
   imports = [
@@ -47,8 +69,35 @@ in
 
           devPath = mkOption {
             type = str;
+            default = rootDevPath;
+            defaultText = lib.literalExpression "the /dev/disk/by-id name from hardware.facter.report";
             description = ''
               The path to the device to use as the root device.
+
+              Defaults to the matching disk's `/dev/disk/by-id` name when `facter` is set.
+            '';
+          };
+
+          facter = mkOption {
+            default = null;
+            type = nullOr (submodule {
+              options = {
+                model = mkOption {
+                  type = nullOr str;
+                  default = null;
+                  description = "Disk model to match in hardware.facter.report.";
+                };
+
+                serial = mkOption {
+                  type = nullOr str;
+                  default = null;
+                  description = "Disk serial to match in hardware.facter.report.";
+                };
+              };
+            });
+            description = ''
+              Select the root disk from hardware.facter.report by model and/or serial.
+              When set, `devPath` defaults to the matching disk's `/dev/disk/by-id` path.
             '';
           };
 

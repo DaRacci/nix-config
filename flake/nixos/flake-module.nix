@@ -40,11 +40,6 @@ let
     |> listToAttrs;
 
   allocations = {
-    accelerators = {
-      nixmi = [ "cuda" ];
-      nixai = [ ];
-    };
-
     server = {
       ioPrimaryCoordinator = "nixio";
       monitoringPrimaryHost = "nixmon";
