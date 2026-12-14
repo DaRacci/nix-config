@@ -41,6 +41,7 @@ General purpose application server for replacing cloud services with self-hosted
   `hosts/server/nixcloud/home-assistant/proxy.nix` seeds the `stable` slot from the Nix `http` config on every service start,
   so changes to `http.trusted_proxies` (or any other `http` setting) apply on the next restart with no manual step.
   The `http:` block is intentionally omitted from `configuration.yaml`, so the migration repair warning does not appear.
+
 ## References
 
 - [Server Module](../../modules/nixos/server/default.md)
