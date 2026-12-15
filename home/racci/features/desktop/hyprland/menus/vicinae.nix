@@ -96,8 +96,10 @@
 
   wayland.windowManager.hyprland.custom-settings.lua.luaModules = [ ../lua/vicinae.lua ];
 
+  # `.config/vicinae/settings.json` is managed by Home Manager.
+  # Persisting the directory restores stale symlinks and backup files on boot,
+  # which makes Home Manager activation fail before WirePlumber loads its rules.
   user.files.persistence.directories = [
-    ".config/vicinae"
     ".local/share/vicinae"
   ];
 }

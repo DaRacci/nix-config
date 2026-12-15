@@ -67,17 +67,19 @@ in
   };
 
   core.audio = {
-    disabledDevices = [
-      "alsa_card.pci-0000_01_00.1" # Dedicated GPU
-      "alsa_card.pci-0000_74_00.1" # HDMI Audio
-      "alsa_card.usb-Generic_USB_Audio-00"
+    disableFacterDevices = true;
+    facterKeepDevices = [
+      "152a:85dd" # SMSL SU8 USB2.0
+      "1235:8218" # Focusrite Scarlett Solo 4th Gen
+    ];
 
-      "alsa_input.usb-C-Media_Electronics_Inc._USB_Advanced_Audio_Device-00.*" # Acasis Dock
-      "alsa_output.usb-C-Media_Electronics_Inc._USB_Advanced_Audio_Device-00.*" # Acasis Dock
+    disabledDevices = [
+      "~alsa_input.usb-C-Media_Electronics_Inc._USB_Advanced_Audio_Device-00.*" # Acasis Dock
+      "~alsa_output.usb-C-Media_Electronics_Inc._USB_Advanced_Audio_Device-00.*" # Acasis Dock
     ];
 
     updateDevices = {
-      "alsa_output.usb-SMSL_SMSL_SU8_USB2.0-00.*" = {
+      "~alsa_output.usb-SMSL_SMSL_SU8_USB2.0-00.*" = {
         "session.suspend-timeout-seconds" = 0;
       };
     };

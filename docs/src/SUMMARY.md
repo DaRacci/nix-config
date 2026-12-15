@@ -82,6 +82,7 @@
 
 # Home-Manager Modules
 
+- [Audio](modules/home-manager/audio.md)
 - [DIY & Making](modules/home-manager/diy.md)
 - [Development](modules/home-manager/development.md)
 - [AI Editors & Assistants](modules/home-manager/ai.md)

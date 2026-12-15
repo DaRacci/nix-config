@@ -39,6 +39,7 @@ These modules allow for modular and reusable configurations across different hos
   - `Programs`
     - [Shell Program Set](home-manager/programs/shell.md)
     - [list-ephemeral](home-manager/programs/list_ephemeral.md)
+  - [Audio](home-manager/audio.md)
   - [DIY & Making](home-manager/diy.md)
   - [Development](home-manager/development.md)
   - [AI Editors & Assistants](home-manager/ai.md)
