@@ -87,7 +87,7 @@ hl.window_rule({
   },
   border_size = 0,
   rounding = 12,
-  no_animation = true,
+  no_anim = true,
   no_blur = true,
   no_shadow = true,
 })
