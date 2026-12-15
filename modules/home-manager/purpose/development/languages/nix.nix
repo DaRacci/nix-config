@@ -8,8 +8,20 @@
 }:
 let
   inherit (lib) getExe optional;
-in
 
+  flakePrelude = ''
+    let
+      root = toString ./.;
+      hasFlake = builtins.pathExists (root + "/flake.nix");
+      f = if hasFlake then builtins.getFlake root else null;
+      hostFile = if builtins.pathExists /etc/hostname then builtins.replaceStrings ["\n"] [""] (builtins.readFile /etc/hostname) else "";
+      nixosNames = if f == null then [] else builtins.attrNames (f.nixosConfigurations or {});
+      host = if builtins.elem hostFile nixosNames then hostFile else if nixosNames != [] then builtins.head nixosNames else null;
+      homeNames = if f == null then [] else builtins.attrNames (f.homeConfigurations or {});
+      homeName = if homeNames != [] then builtins.head homeNames else null;
+    in
+  '';
+in
 import ./mkLanguage.nix rec {
   inherit
     config
@@ -30,12 +42,48 @@ import ./mkLanguage.nix rec {
         "--inlay-hints"
       ];
       settings = {
-        nixpkgs.expr = "import (builtins.getFlake \"/persist/nix-config\").inputs.nixpkgs { }";
-        options = rec {
-          nixos.expr = "(builtins.getFlake \"/persist/nix-config\").nixosConfigurations.(builtins.replaceStrings [\"\\n\"] [\"\"] (builtins.readFile /etc/hostname)).options";
-          home-manager.expr = "${nixos.expr}.home-manager.users.type.getSubOptions []";
-          flake-parts.expr = "(builtins.getFlake \"/persist/nix-config\").debug.options";
-          flake-parts2.expr = "(builtins.getFlake \"/persist/nix-config\").currentSystem.options";
+        nixpkgs.expr = flakePrelude + ''
+          if hasFlake && (f.inputs ? nixpkgs) then
+            import f.inputs.nixpkgs { }
+          else
+            import <nixpkgs> { }
+        '';
+        options = {
+          nixos.expr = flakePrelude + ''
+            if host != null
+              && (f ? nixosConfigurations)
+              && (f.nixosConfigurations ? ''${host})
+              && (f.nixosConfigurations.''${host} ? options) then
+                f.nixosConfigurations.''${host}.options
+              else
+                { }
+          '';
+          home-manager.expr = flakePrelude + ''
+            if host != null
+              && (f ? nixosConfigurations)
+              && (f.nixosConfigurations ? ''${host})
+              && (f.nixosConfigurations.''${host} ? options)
+              && (f.nixosConfigurations.''${host}.options ? home-manager) then
+                f.nixosConfigurations.''${host}.options.home-manager.users.type.getSubOptions []
+              else
+                { }
+          '';
+          standalone-home.expr = flakePrelude + ''
+            if homeName != null
+              && (f ? homeConfigurations)
+              && (f.homeConfigurations ? ''${homeName})
+              && (f.homeConfigurations.''${homeName} ? options) then
+                f.homeConfigurations.''${homeName}.options
+              else
+                { }
+          '';
+          flake-parts.expr = flakePrelude + ''
+            let
+              debugOptions = if (f ? debug) && (f.debug ? options) then f.debug.options else { };
+              currentOptions = if (f ? currentSystem) && (f.currentSystem ? options) then f.currentSystem.options else { };
+            in
+            debugOptions // currentOptions
+          '';
         };
       };
     }
