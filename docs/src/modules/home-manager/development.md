@@ -102,6 +102,8 @@ so modules only declare `languages = [ "csharp" ]`, never `"C#"` and `"c-sharp"`
 - **Signing** - when a key is available, git signs by default with the SSH key and verifies against a generated allowed-signers file;
   Jujutsu signs at push time only, with the same key and the same allowed-signers file, choosing commits with
   `revsets.git-sign-on-push = "~signed() & mine()"`, which selects your own commits that are not signed yet.
+- **jjui actions** bind `x p` and `x P` to async push actions, and `x d` to `jj-desc`, which runs through the
+  `jj ai-desc` alias as a background task and refreshes revisions when it finishes.
 - **`enableJJDescWrapper`** installs a `jj-desc` wrapper using `ai.aliases.singleTurn`.
   `jj-desc` is a single-turn, non-agentic LLM consumer: one request, no repeated turns over generated output.
   Its API-key secret is declared from the provider registry.

@@ -248,6 +248,15 @@ in
                 ''exec jj-pre-push --checker prek push "$@"''
                 ""
               ];
+              ai-desc = [
+                "util"
+                "exec"
+                "--"
+                "sh"
+                "-c"
+                ''exec jj-desc "$@" >&2''
+                "sh"
+              ];
             };
 
             fsmonitor = {
@@ -311,14 +320,7 @@ in
                   end
 
                   local revset = table.concat(toProcess, "|")
-                  local capture = [[f=$(mktemp) && trap 'rm -f "$f"' EXIT && jj-desc -r "$1" 2>&1 | tee "$f" >/dev/null; cat "$f"]]
-                  local output, err = jj("util", "exec", "--", "sh", "-c", capture, "sh", revset)
-                  if err ~= nil then
-                    flash(err)
-                  elseif output:match("%S") ~= nil then
-                    flash(output)
-                  end
-
+                  jj_async("ai-desc", "-r", revset)
                   revisions.refresh()
                 '';
               }
