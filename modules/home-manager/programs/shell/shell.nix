@@ -75,10 +75,6 @@ in
               | from tsv --flexible --no-infer
           }
 
-          let zoxide_completer = {|place: record|
-            $place.command | skip 1 | ${lib.getExe config.programs.zoxide.package} query -l ...$in | lines | where {|x| $x != $env.PWD}
-          }
-
           let external_completer = {|place: record|
             # if the current command is an alias, get it's expansion
             let expanded_alias = (scope aliases | where name == $place.command.0 | $in.0?.expansion?)
@@ -93,7 +89,6 @@ in
 
             match $place.command.0 {
               # git | nix | nix-shell | nix-store | nix-* => $fish_completer
-              __zoxide_z | __zoxide_zi => $zoxide_completer
               _ => $carapace_completer
             } | do $in $place
           }
@@ -118,6 +113,29 @@ in
       };
 
       user.files.persistence.files = [ ".config/nushell/history.txt" ];
+    })
+
+    (mkIf cfg.enableNushell {
+      # Must run after the zoxide integration defines its aliases.
+      programs.nushell.extraConfig = lib.mkOrder 2001 ''
+        def zoxide_completer [place: record] {
+          $place.command
+          | skip 1
+          | ${lib.getExe config.programs.zoxide.package} query -l ...$in
+          | lines
+          | where {|x| $x != $env.PWD}
+        }
+
+        @complete zoxide_completer
+        def --env --wrapped z [...rest: directory] {
+          __zoxide_z ...$rest
+        }
+
+        @complete zoxide_completer
+        def --env --wrapped zi [...rest: string] {
+          __zoxide_zi ...$rest
+        }
+      '';
     })
   ];
 }

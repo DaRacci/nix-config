@@ -40,6 +40,7 @@ The module asserts that every child switch is only enabled while its parent is, 
   Atuin keeps shell history in sync with the self-hosted server at `atuin.racci.dev`.
 - **Fish** - enabled through `enableFish`, with history persisted.
 - **Nushell** - enabled through `enableNushell`, with a carapace-backed external completer, fish as a fallback completer and zoxide for directory jumps.
+  The `z` and `zi` wrappers carry `@complete` completers, since Nushell only runs the external completer for external commands.
 - **Prompt** - `starship` is enabled whenever the set is enabled.
 - **Completions** - `carapace` is enabled for non-server hosts.
   The Nushell integration is configured by hand rather than by the module, so it is switched off in `completions.nix`.
