@@ -318,6 +318,11 @@ in
             Set preferences shared by all profiles.
           */
           Preferences = {
+            #TODO:https://bugzilla.mozilla.org/show_bug.cgi?id=2097947
+            "layers.gpu-process.enabled" = lib.mkIf (
+              osConfig != null && osConfig.hardware.graphics.hasNvidia
+            ) lock-false;
+
             # Privacy
             "browser.topsites.contile.enabled" = lock-false;
             "browser.formfill.enable" = lock-false;
