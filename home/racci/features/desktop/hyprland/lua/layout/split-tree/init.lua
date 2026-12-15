@@ -47,12 +47,12 @@ local function setSaveTimerEnabled(enabled)
   end
 end
 
-local function markPersistDirty()
-  persistDirty = true
-  setSaveTimerEnabled(true)
-end
+-- Create the timer lazily; creating it while Hyprland validates config crashes.
+local function ensureSaveTimer()
+  if saveTimer or not (hl and hl.timer) then
+    return saveTimer
+  end
 
-if hl and hl.timer then
   saveTimer = hl.timer(function()
     if not persistDirty then
       setSaveTimerEnabled(false)
@@ -62,7 +62,15 @@ if hl and hl.timer then
     persistDirty = false
     layoutPersist.save(snapshot())
   end, { timeout = SAVE_INTERVAL_MS, type = "repeat" })
-  saveTimer:set_enabled(false)
+  saveTimerEnabled = true
+  saveTimer:set_enabled(true)
+  return saveTimer
+end
+
+local function markPersistDirty()
+  persistDirty = true
+  ensureSaveTimer()
+  setSaveTimerEnabled(true)
 end
 
 -- Remove a window's leaf from any workspace tree that holds it.

@@ -22,13 +22,15 @@ let
     take
     ;
   inherit (types)
-    listOf
     attrsOf
+    bool
+    listOf
     nullOr
     path
     str
     ;
   cfg = config.wayland.windowManager.hyprland.custom-settings.lua;
+  hyprlandCfg = config.wayland.windowManager.hyprland;
 
   # Extract all @PLACEHOLDER@ names from a file content as a list of strings (without @ signs).
   # Used to scope variable substitution to only placeholders actually present in each file.
@@ -89,6 +91,72 @@ let
       builtins.substring (baseLen + 1) (-1) targetStr
     else
       targetStr;
+
+  hyprlandPackage =
+    if hyprlandCfg.finalPackage != null then hyprlandCfg.finalPackage else pkgs.hyprland;
+
+  hyprConfigFiles = lib.filterAttrs (name: _: lib.hasPrefix "hypr/" name) config.xdg.configFile;
+
+  luaCheckScript = pkgs.writeText "check-hyprland-lua.lua" ''
+    for _, path in ipairs(arg) do
+      local chunk, err = loadfile(path)
+      if not chunk then
+        io.stderr:write(err, "\n")
+        os.exit(1)
+      end
+    end
+  '';
+
+  validationPrelude = pkgs.writeText "hyprland-validation-prelude.lua" ''
+    local validationOn = hl.on
+    hl.on = function(event, callback, ...)
+      local subscription = validationOn(event, callback, ...)
+      if subscription and subscription.remove then
+        subscription:remove()
+      end
+      return subscription
+    end
+  '';
+
+  configValidation = pkgs.runCommand "hyprland-config-validation" { } ''
+    set -euo pipefail
+
+    export HOME="$TMPDIR/home"
+    export XDG_CONFIG_HOME="$TMPDIR/config"
+    export XDG_RUNTIME_DIR="$TMPDIR/runtime"
+    export XDG_STATE_HOME="$TMPDIR/state"
+
+    mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR" "$XDG_STATE_HOME"
+    chmod 700 "$XDG_RUNTIME_DIR"
+
+    ${lib.concatStringsSep "\n" (
+      lib.mapAttrsToList (name: entry: ''
+        src=${lib.escapeShellArg "${entry.source}"}
+        target="$XDG_CONFIG_HOME/${name}"
+        mkdir -p "$(dirname "$target")"
+        if [ -d "$src" ]; then
+          mkdir -p "$target"
+          cp -RL --no-preserve=mode "$src/." "$target/"
+        else
+          cp -L --no-preserve=mode "$src" "$target"
+        fi
+      '') hyprConfigFiles
+    )}
+
+    find "$XDG_CONFIG_HOME/hypr" -type f -name '*.lua' \
+      -exec ${pkgs.lua5_5}/bin/lua ${luaCheckScript} {} +
+
+    # Event callbacks, such as config.reloaded, run during verification.
+    # Detach them so validation never spawns processes.
+    cat ${validationPrelude} "$XDG_CONFIG_HOME/hypr/hyprland.lua" > "$TMPDIR/hyprland.lua"
+    mv "$TMPDIR/hyprland.lua" "$XDG_CONFIG_HOME/hypr/hyprland.lua"
+
+    cd "$TMPDIR"
+    env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
+      ${hyprlandPackage}/bin/Hyprland --verify-config
+
+    touch $out
+  '';
 in
 {
   options.wayland.windowManager.hyprland.custom-settings.lua = {
@@ -132,6 +200,15 @@ in
       default = { };
       description = ''
         Application binds to generate in Lua config.
+      '';
+    };
+
+    validate = mkOption {
+      type = bool;
+      default = true;
+      description = ''
+        Validate the generated Hyprland config and every generated Lua file at build time.
+        Syntax checks all Lua files, then runs `Hyprland --verify-config` in an isolated config directory.
       '';
     };
   };
@@ -196,7 +273,10 @@ in
           listToAttrs processed
         else
           { };
+    })
 
+    (mkIf (cfg.enable && cfg.validate && hyprlandCfg.configType == "lua") {
+      home.checks = [ configValidation ];
     })
   ];
 }

@@ -93,6 +93,9 @@ Defines `custom-settings.lua`, the Lua config generation subsystem:
   Each attr key is a bind string and each attr value is a command string.
   Rendered into `@applicationBinds@` as Lua table entries consumed by `binds.lua`.
   Generated Lua iterates over those table entries and creates `hl.bind(..., hl.dsp.exec_cmd(...))` calls for each bind/command pair.
+- **`validate`**, a boolean (default `true`): validates the generated Hyprland config and all Lua files at build time.
+  The module assembles the generated `hypr/*` files in an isolated directory, syntax-checks every `.lua` file with Lua, detaches Lua event subscriptions so verification does not spawn processes, and runs `Hyprland --verify-config`.
+  The validation derivation is added to `home.checks`, so it builds as a dependency of the Home Manager generation and fails the build without running during activation.
 
 #### Lua bind pattern
 
@@ -257,6 +260,7 @@ Shared type definitions used across the modules:
 - Variable substitution is per-file: each Lua module only receives replacements for `@placeholder@` tokens it actually contains.
   A variable defined but unused by a given module is silently ignored for that module.
   A placeholder referenced by a module but missing from `variables` is an error.
-- Unknown dispatchers in Lua raise a runtime error from Hyprland's Lua parser, not a build-time error.
+- Syntax errors and invalid Hyprland config keys fail the build through the `validate` derivation; runtime-only Lua errors can still occur after startup.
+- Eager `hl.timer(...)` calls at Lua load time crash `Hyprland --verify-config`; create timers lazily.
 - CamelCase naming in Nix (e.g. `fullscreenState`, `idleInhibit`, `keepAspectRatio`, `noCloseFor`, `forceRgbx`,
   `syncFullscreen`) is translated to snake_case in the Lua output.
