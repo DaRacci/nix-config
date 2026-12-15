@@ -73,6 +73,14 @@ in
       "1235:8218" # Focusrite Scarlett Solo 4th Gen
     ];
 
+    profilePriorities = {
+      "alsa_card.usb-SMSL_SMSL_SU8_USB2.0-00" = [ "pro-audio" ];
+      "alsa_card.usb-Focusrite_Scarlett_Solo_4th_Gen_S1VXX1F360DBE3-00" = [ "pro-audio" ];
+    };
+
+    defaultSink = "alsa_output.usb-SMSL_SMSL_SU8_USB2.0-00.pro-output-0";
+    defaultSource = "alsa_input.usb-Focusrite_Scarlett_Solo_4th_Gen_S1VXX1F360DBE3-00.pro-input-0";
+
     disabledDevices = [
       "~alsa_input.usb-C-Media_Electronics_Inc._USB_Advanced_Audio_Device-00.*" # Acasis Dock
       "~alsa_output.usb-C-Media_Electronics_Inc._USB_Advanced_Audio_Device-00.*" # Acasis Dock

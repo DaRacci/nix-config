@@ -26,6 +26,7 @@ let
     bool
     int
     listOf
+    nullOr
     oneOf
     str
     ;
@@ -38,8 +39,12 @@ let
   updatedDevicesPath = "wireplumber/wireplumber.conf.d/50-update-devices.conf";
   disabledDevicesPath = "wireplumber/wireplumber.conf.d/51-disabled-devices.conf";
   disabledNodesPath = "wireplumber/wireplumber.conf.d/52-disabled-nodes.conf";
+  profilePrioritiesPath = "wireplumber/wireplumber.conf.d/53-profile-priorities.conf";
+  defaultNodesPath = "wireplumber/wireplumber.conf.d/54-default-nodes.conf";
 
   getType = target: if hasPrefix "alsa_card" target then "device" else "node";
+
+  defaultNodePriority = 4000;
 
   facterReport = if osConfig == null then { } else osConfig.hardware.facter.report or { };
 
@@ -113,6 +118,26 @@ let
   renderMatch =
     match: concatStringsSep "\n" (mapAttrsToList (key: value: "${key} = ${toJSON value}") match);
 
+  profilePriorityRules = mapAttrsToList (deviceName: priorities: ''
+    {
+      matches = [
+        {
+          device.name = ${toJSON deviceName}
+        }
+      ]
+
+      actions = {
+        update-props = {
+          priorities = [ ${concatStringsSep ", " (map toJSON priorities)} ]
+        }
+      }
+    }
+  '') cfg.profilePriorities;
+
+  defaultNodeNames = unique (
+    (if cfg.defaultSink != null then [ cfg.defaultSink ] else [ ])
+    ++ (if cfg.defaultSource != null then [ cfg.defaultSource ] else [ ])
+  );
 in
 {
   options.core.audio = {
@@ -176,6 +201,38 @@ in
       '';
     };
 
+    profilePriorities = mkOption {
+      type = attrsOf (listOf str);
+      default = { };
+      example = {
+        "alsa_card.pci-0000_01_00.1" = [
+          "pro-audio"
+          "output:analog-stereo"
+        ];
+      };
+      description = ''
+        Preferred WirePlumber profiles per device name, most preferred first.
+        Generates `device.profile.priority.rules` rules.
+      '';
+    };
+
+    defaultSink = mkOption {
+      type = nullOr str;
+      default = null;
+      example = "alsa_output.usb-SMSL_SMSL_SU8_USB2.0-00.pro-output-0";
+      description = ''
+        Node name to prefer as the default audio sink by raising its `priority.session`.
+      '';
+    };
+
+    defaultSource = mkOption {
+      type = nullOr str;
+      default = null;
+      example = "alsa_input.usb-Focusrite_Scarlett_Solo_4th_Gen_S1VXX1F360DBE3-00.pro-input-0";
+      description = ''
+        Node name to prefer as the default audio source by raising its `priority.session`.
+      '';
+    };
   };
 
   config = mkIf cfg.enable {
@@ -261,6 +318,36 @@ in
         '';
       };
 
+      "${profilePrioritiesPath}" = mkIf (cfg.profilePriorities != { }) {
+        text = ''
+          device.profile.priority.rules = [
+            ${concatStringsSep "\n" profilePriorityRules}
+          ]
+        '';
+      };
+
+      "${defaultNodesPath}" = mkIf (defaultNodeNames != [ ]) {
+        text = ''
+          monitor.alsa.rules = [{
+            matches = [
+              ${pipe defaultNodeNames [
+                (map (name: ''
+                  {
+                    node.name = ${toJSON name}
+                  }
+                ''))
+                (concatStringsSep "\n")
+              ]}
+            ]
+
+            actions = {
+              update-props = {
+                priority.session = ${toString defaultNodePriority}
+              }
+            }
+          }]
+        '';
+      };
     };
 
     core.uwsm.sliceAllocation.background = [ "playerctld" ];

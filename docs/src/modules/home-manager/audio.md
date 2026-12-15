@@ -3,7 +3,7 @@
 ## Purpose
 
 `core.audio` manages PipeWire/WirePlumber device rules from Home Manager.
-It generates WirePlumber configuration fragments for disabling devices and updating node properties.
+It generates WirePlumber configuration fragments for disabling devices, updating node properties, choosing device profiles, and preferring default sinks and sources.
 
 ## Entry Point
 
@@ -24,6 +24,8 @@ All fragments live under `~/.config/wireplumber/wireplumber.conf.d/`:
 | `50-update-devices.conf` | `monitor.alsa.rules` applying `updateDevices` properties |
 | `51-disabled-devices.conf` | `device.disabled = true` rules for explicit and facter devices |
 | `52-disabled-nodes.conf` | `node.disabled = true` rules for disabled node names |
+| `53-profile-priorities.conf` | `device.profile.priority.rules` from `profilePriorities` |
+| `54-default-nodes.conf` | `priority.session = 4000` rules for `defaultSink` / `defaultSource` |
 
 Fragments are only written when their corresponding option is non-empty.
 
@@ -40,6 +42,14 @@ PCI entries are matched by their derived `alsa_card.pci-*` name; USB entries are
 Report entries are deduplicated across interfaces.
 
 Devices that are not in the report, such as unplugged peripherals, can still be listed in `disabledDevices`.
+
+### Profiles and default nodes
+
+`profilePriorities` maps a device name to an ordered list of preferred WirePlumber profiles.
+The module writes `device.profile.priority.rules`, so `pro-audio` is selected without stored state.
+
+`defaultSink` and `defaultSource` name the preferred PipeWire node names.
+The module raises their `priority.session` to `4000` with `monitor.alsa.rules`, which picks them as defaults on a fresh tmpfs home without relying on `~/.local/state/wireplumber`.
 
 ### Boot activation note
 
