@@ -29,6 +29,7 @@ local Tags = {
   barDropdown = "bar-dropdown",
   contextMenu = "context-menu",
   pictureInPicture = "picture-in-picture",
+  electron = "electron",
   -- Windows tagged with this are useless to be sent to a void workspace and not seen by the user.
   silentBullshit = "silent-bullshit",
 }
@@ -146,6 +147,19 @@ TagByMatch(Tags.sensitive, {
   Class("1password"),
   Class("bitwarden"),
   Class("org.keepassxc.KeePassXC"),
+})
+
+TagByMatch(Tags.electron, {
+  Class("1password"),
+  Class("bitwarden"),
+  Class("code"),
+  Class("discord"),
+  Class("feishin"),
+  Class("hermes"),
+  Class("kopia-ui"),
+  Class("md.obsidian"),
+  Class("md.obsidian.Obsidian"),
+  Class("teams-for-linux"),
 })
 
 TagByMatch(Tags.system, {

@@ -49,6 +49,10 @@ ApplyToTag("hide-screenshare", Tags.sensitive, {
   no_screen_share = true
 })
 
+ApplyToTag("no-auto-hdr", Tags.electron, {
+  no_auto_hdr = true,
+})
+
 ApplyToTag("align-to-bar", Tags.barDropdown, {
   float = true,
   size = { "window_w * 0.33", "window_h * 0.33" },

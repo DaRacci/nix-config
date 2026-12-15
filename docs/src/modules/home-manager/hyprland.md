@@ -262,5 +262,6 @@ Shared type definitions used across the modules:
   A placeholder referenced by a module but missing from `variables` is an error.
 - Syntax errors and invalid Hyprland config keys fail the build through the `validate` derivation; runtime-only Lua errors can still occur after startup.
 - Eager `hl.timer(...)` calls at Lua load time crash `Hyprland --verify-config`; create timers lazily.
+- Electron windows are tagged with `electron` and receive `no_auto_hdr = true` so fullscreen Electron apps do not trigger the auto HDR path on HDR-capable monitors.
 - CamelCase naming in Nix (e.g. `fullscreenState`, `idleInhibit`, `keepAspectRatio`, `noCloseFor`, `forceRgbx`,
   `syncFullscreen`) is translated to snake_case in the Lua output.
