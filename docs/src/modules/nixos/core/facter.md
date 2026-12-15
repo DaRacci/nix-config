@@ -130,8 +130,9 @@ It does not own the repository's NVIDIA PRIME offload policy, storage layout, LU
 ## Privacy
 
 Raw reports include unique identifiers: disk, monitor, USB, Bluetooth, sound, mouse and controller serials, plus possible UUIDs and MAC addresses.
-The committed `hosts/desktop/nixmi/facter.json` is redacted: keys matching `serial`, `uuid`, `hw_addr` and `mac_address` were removed.
-Do not commit an unredacted report to a public repository; keep the original locally or in a private store.
+The committed `hosts/desktop/nixmi/facter.json` drops keys matching `uuid`, `hw_addr` and `mac_address`, and drops `serial` keys outside `hardware.disk`.
+Disk serials remain because `hardware.storage.root.facter.serial` selects the root disk from them.
+Do not commit an otherwise unredacted report to a public repository; keep the original locally or in a private store.
 `nixos-facter` has no built-in redaction flag, but `--hardware` selects probes.
 Omitting `usb`, `monitor`, `bluetooth`, `sound` and `scsi` avoids those sections,
 while `block` still exposes disk serials and supplies the initrd modules Facter needs.

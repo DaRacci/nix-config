@@ -70,9 +70,11 @@ Create `hosts/{device-type}/{hostname}/hardware.nix`:
 }
 ```
 
-## 3. Add Hardware Acceleration (Optional)
+## 3. Add Hardware Acceleration
 
-If your host supports hardware acceleration, add it to `allocations.accelerators` in `flake/nixos/flake-module.nix`:
+`allocations.accelerators` defaults to the GPU vendors detected in each host's `hosts/<type>/<host>/facter.json`.
+Generate and commit the report as described in [Hardware Facter](../modules/nixos/core/facter.md): NVIDIA hardware gets `cuda`, AMD-only hardware gets `rocm`, and dual-GPU hosts prefer `cuda`.
+To override the detected values, define the full `allocations.accelerators` attribute set in `flake/nixos/flake-module.nix`, because a definition replaces the detected default:
 
 ```nix
 allocations.accelerators = {

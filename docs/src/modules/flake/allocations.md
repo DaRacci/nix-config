@@ -13,7 +13,7 @@ and which servers act as distributed builders, all in a single place, and then p
 - **Supporting files**:
   - **Supporting file**: [`modules/flake/apply/system.nix`](../../../../modules/flake/apply/system.nix) - maps allocations onto NixOS options per system
   - **Supporting file**: [`modules/flake/apply/home-manager.nix`](../../../../modules/flake/apply/home-manager.nix) - Home-Manager apply placeholder
-  - **Supporting file**: [`flake/nixos/flake-module.nix`](../../../../flake/nixos/flake-module.nix) - sets the actual allocation values
+  - **Supporting file**: [`flake/nixos/flake-module.nix`](../../../../flake/nixos/flake-module.nix) - sets the server role values
     and declares the `allocations` flake output
   - **Supporting file**: [`flake/default.nix`](../../../../flake/default.nix) - routes that output through the `nixos` partition
   - **Supporting file**: [`lib/builders/default.nix`](../../../../lib/builders/default.nix) - builder that consumes allocations
@@ -23,7 +23,7 @@ and which servers act as distributed builders, all in a single place, and then p
 The allocation system has three layers:
 
 1. **Option Definitions** in `modules/flake/allocations.nix` declare the available allocation options.
-1. **Configuration** in `flake/nixos/flake-module.nix` sets the actual values for those options.
+1. **Configuration** in `flake/nixos/flake-module.nix` sets the server role values, while `allocations.accelerators` defaults to GPU detection from each host's `facter.json`.
 1. **Apply Modules** in `modules/flake/apply/` propagate allocation values into each NixOS or Home-Manager configuration via `specialArgs`.
 
 ### Data Flow
@@ -31,7 +31,7 @@ The allocation system has three layers:
 ```mermaid
 graph LR
     ALLOC["allocations.nix<br/>Define the options, their types and defaults"]
-    FLAKE["flake-module.nix<br/>Set which host gets which value"]
+    FLAKE["flake-module.nix<br/>Set server role values and publish the allocations output"]
     APPLY["apply/system.nix<br/>Map each value onto a NixOS option through specialArgs"]
     ALLOC --> FLAKE --> APPLY
 ```
@@ -47,7 +47,8 @@ The apply module then conditionally maps those allocations to NixOS module optio
 
 Maps hostnames to their available hardware accelerators `cuda` and `rocm`.
 Used by the builder system to configure `nixpkgs` with the correct `cudaSupport` / `rocmSupport` flags per host.
-Hosts not listed default to no accelerators.
+The default is derived from each host's `hosts/<type>/<host>/facter.json`: NVIDIA hardware gets `cuda`, AMD-only hardware gets `rocm`, and dual-GPU hosts prefer `cuda` because OpenMPI asserts against enabling both.
+Hosts without a facter report have no entry, hosts whose report names no NVIDIA or AMD GPU have an entry mapped to an empty list, and the builder treats both as having no accelerators.
 The builder reads `allocations.accelerators.${hostname}` and sets the corresponding nixpkgs config flags.
 
 #### `allocations.hostTypes`
@@ -86,16 +87,15 @@ It is a no-op that reserves the apply stage for home-manager-level allocations.
 
 ### Flake Output
 
-`flake/nixos/flake-module.nix` also publishes the declared set as the `allocations` flake output, so a consumer
+`flake/nixos/flake-module.nix` publishes its declared allocations as the `allocations` flake output, so a consumer
 outside this flake can read the role assignments instead of restating them:
 
 ```bash
 nix eval .#allocations --json
 ```
 
-The output holds the two declared trees, `accelerators` and `server`.
-It does not hold `allocations.hostTypes`, which the option module derives from host discovery rather than from a
-declaration.
+The output holds the declared `server` tree.
+It does not hold the auto-detected `allocations.accelerators` or `allocations.hostTypes`, which the option module derives rather than takes from the declaration.
 
 ## References
 
