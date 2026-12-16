@@ -60,25 +60,20 @@ To use the server module, it must be explicitly enabled in the host configuratio
 
 ## Operational Notes / Assumptions
 
-### Generic Primary-Host Helpers
+### Primary-Host Helpers
 
-Generic helpers parameterised by any primary-host option value.
-These are used by submodules to check role assignment and fetch remote configuration:
+Each helper below is bound to one primary-host option.
+No role-agnostic variant exists yet, so a submodule that checks another role compares against that role's primary-host option directly:
 
-- **`isPrimaryHost primaryHost value`**: Returns `true` if `value` matches `primaryHost`.
+- **`isIOPrimaryHost value`**: Returns `true` if `value` matches `server.ioPrimaryHost`.
   Accepts either a raw hostname string or an attrset with a `host.name` attribute.
-- **`isThisPrimaryHost primaryHost`**: Shorthand for `isPrimaryHost primaryHost config`, which checks whether the current host is the primary for a given role.
-- **`getPrimaryHostConfig primaryHost`**: Returns the NixOS configuration of the host designated as the primary for a given role.
-  On the primary host itself this returns `config` locally; on other hosts it fetches the remote configuration via `self.nixosConfigurations`.
-- **`getPrimaryHostAttr primaryHost attrPath`**: Retrieves a specific attribute, expressed as a dot-separated path, from the primary host's configuration.
-- **`getOthersWhereExcept primaryHost func`**: Returns a list of server hostnames, excluding the given primary host, where `func` returns `true`.
-  Useful for discovering non-primary nodes that match certain criteria.
-
-### IO Helper Aliases
-
-The IO-specific helpers (`isIOPrimaryHost`, `isThisIOPrimaryHost`, `primaryIOHostConfig`,
-`getIOPrimaryHostAttr`, `getOthersWhere`) are aliases for the generic helpers, hard-wired to `server.ioPrimaryHost`.
-Use the generic helpers in new submodules, so role-agnostic code does not depend on the IO role.
+- **`isThisIOPrimaryHost`**: Shorthand for `isIOPrimaryHost config`, which checks whether the current host is the IO Coordinator.
+- **`isMonitoringPrimaryHost value`** and **`isThisMonitoringPrimaryHost`**: The same pair of checks against `server.monitoringPrimaryHost`.
+- **`primaryIOHostConfig`**: The NixOS configuration of the IO Coordinator.
+  On the IO Coordinator itself this is `config`; on every other host it is fetched from `self.nixosConfigurations`.
+- **`getIOPrimaryHostAttr attrPath`**: Returns one attribute, given as a dot-separated path, from `primaryIOHostConfig`, or `null` when the path is absent.
+- **`getOthersWhere func`**: Returns the hostnames of the servers where `func` returns `true`, excluding the IO Coordinator.
+  Useful for discovering non-IO nodes that match certain criteria.
 
 ### Server Attribute Collection
 
