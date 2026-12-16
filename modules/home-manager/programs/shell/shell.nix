@@ -75,7 +75,10 @@ in
               | from tsv --flexible --no-infer
           }
 
-          let external_completer = {|place: record|
+          let external_completer = {|place|
+            # nixcommunity/nh's autoload wrapper forwards the old spans list which we need to normalise.
+            let place = if ($place | describe) == "record" { $place } else { { command: $place } }
+
             # if the current command is an alias, get it's expansion
             let expanded_alias = (scope aliases | where name == $place.command.0 | $in.0?.expansion?)
 
