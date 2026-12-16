@@ -6,8 +6,8 @@ The database submodule provides a managed interface for PostgreSQL and Redis acr
 It centralises database configuration on the Database Coordinator, the host named by `config.server.ioPrimaryHost`,
 while allowing client services to declaratively request databases.
 It automates provisioning of PostgreSQL databases and roles, management of Redis database IDs via static mappings,
-synchronisation of service lifecycle with database availability using the [DB
-Guardian](../../../components/db_guardian.md), and automated password handling via SOPS secrets.
+synchronisation of service lifecycle with database availability using the [Service
+Guardian](../../../components/service_guardian.md), and automated password handling via SOPS secrets.
 
 ## Entry Point
 
@@ -16,7 +16,7 @@ The module is implemented across several files in `modules/nixos/server/database
 - **Main file**: [default.nix](../../../../../modules/nixos/server/database/default.nix): Core options and connection management.
 - **Supporting file**: [postgres.nix](../../../../../modules/nixos/server/database/postgres.nix): PostgreSQL-specific provisioning and secrets.
 - **Supporting file**: [redis.nix](../../../../../modules/nixos/server/database/redis.nix): Redis-specific ID mappings and security.
-- **Supporting file**: [guardian.nix](../../../../../modules/nixos/server/database/guardian.nix): Lifecycle synchronisation and the [DB Guardian](../../../components/db_guardian.md).
+- **Supporting file**: [guardian.nix](../../../../../modules/nixos/server/database/guardian.nix): Lifecycle synchronisation and the [Service Guardian](../../../components/service_guardian.md).
 
 ### Options
 
@@ -59,29 +59,28 @@ Redis management uses a similar aggregation pattern:
 - **Password Management**: A shared password for the primary Redis instance is managed via `REDIS/PASSWORD` in SOPS.
 - **Tooling**: Use the `update-redis-mappings` command to update the shared mapping file when adding new Redis clients.
 
-### DB Guardian Coordination
+### Service Guardian Coordination
 
-Lifecycle management is handled by the [DB Guardian](../../../components/db_guardian.md).
-Guardian communication is mutually authenticated TLS. The coordinator presents a client certificate,
-each guardian presents a per-host server certificate, and both sides trust only the DB Guardian Intermediate CA.
+Lifecycle management is handled by the [Service Guardian](../../../components/service_guardian.md), which wraps the upstream
+`systemd-service-guardian` flake.
 
-- **On Clients**: Services that use these database modules are automatically bound to `db-databases.target`.
+- **On clients**: Services that use these database modules are automatically bound to `db-databases.target`.
   This ensures they only start when the remote databases are reachable and stop before the databases go offline.
   Reachability and readiness checks are handled by the shared `wait-for-db-tools` package.
-- **On Database Coordinator**: The `db-database-coordinator` service manages the `drain` and `undrain` signals sent to clients during system startup and shutdown.
-  It is bound to PostgreSQL and Redis, restarts with either database, and retries a failed `undrain` every 30 seconds until every client is reachable.
-  While active, `db-database-coordinator-reconcile.timer` re-sends `undrain` every 5 minutes so clients that stop their target later are recovered automatically.
+- **On the Database Coordinator**: `service-guardian-coordinator.service` starts and stops `db-databases.target` on
+  every listener, and `service-guardian-reconcile.timer` re-asserts the state every 5 minutes while the coordinator is
+  active.
 
 ## Secrets
 
 - `POSTGRES/<DB_NAME_UPPER>_PASSWORD`: Per-database role password, provisioned during `postgresql-setup`.
 - `REDIS/PASSWORD`: Shared password for the primary Redis instance.
-- `db-guardian/CA_CERT`: Trust anchor for both sides, stored as a binary SOPS file under `hosts/server/<host>/db-guardian-tls/`.
-  It exists on every host that runs a guardian and on the database primary, and holds the DB Guardian intermediate rather than the fleet root.
-- `db-guardian/SERVER_CERT`, `db-guardian/SERVER_KEY`: Per-guardian-host server material, under the same directory.
-  Rotating either restarts `db-guardian.service` on that host.
-- `db-guardian/CLIENT_CERT`, `db-guardian/CLIENT_KEY`: Coordinator material, under the database primary's host directory.
-  Rotating either restarts `db-database-coordinator.service` on the primary.
+- `service-guardian/CA_CERT`: Trust anchor for both sides, stored as a binary SOPS file under `hosts/server/<host>/service-guardian-tls/`.
+  It exists on every host that runs a guardian and on the database primary, and holds the Service Guardian intermediate rather than the fleet root.
+- `service-guardian/SERVER_CERT`, `service-guardian/SERVER_KEY`: Per-guardian-host server material, under the same directory.
+  Rotating either restarts `service-guardian.service` on that host.
+- `service-guardian/CLIENT_CERT`, `service-guardian/CLIENT_KEY`: Coordinator material, under the database primary's host directory.
+  Rotating either restarts `service-guardian-coordinator.service` on the primary.
 
 ## Operational Notes / Assumptions
 
@@ -92,6 +91,6 @@ each guardian presents a per-host server certificate, and both sides trust only 
 
 ## References
 
-- [DB Guardian](../../../components/db_guardian.md)
+- [Service Guardian](../../../components/service_guardian.md)
 - [Shared Data](../../../data.md)
 - [Database Coordinator](../../../hosts/server/nixio.md)

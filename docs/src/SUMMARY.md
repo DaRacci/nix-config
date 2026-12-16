@@ -6,7 +6,7 @@
 
 # Components
 
-- [DB Guardian](components/db_guardian.md)
+- [Service Guardian](components/service_guardian.md)
 - [Server Monitoring](components/server_monitoring.md)
 
 # Security

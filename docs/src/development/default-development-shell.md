@@ -45,14 +45,14 @@ When `--db` already exists, the command copies it to `<db>.bak-<timestamp>` befo
 The staging vault uses an ephemeral key file, so only the real vault's password is requested.
 Pass `--password-file` to read the vault password from a file instead of prompting.
 
-`provision-db-guardian-certs` issues DB Guardian server certificates for guardian hosts
+`provision-service-guardian-certs` issues Service Guardian server certificates for guardian hosts
 and a client certificate for the database primary, reading the intermediate CA from a KeePassXC vault:
 
 ```bash
-provision-db-guardian-certs --vault pki.kdbx --vault-password-file vault-pass nixcloud
+provision-service-guardian-certs --vault pki.kdbx --vault-password-file vault-pass nixcloud
 ```
 
-The DB Guardian helper writes `hosts/server/<host>/db-guardian-tls/{CA_CERT,SERVER_CERT,SERVER_KEY}`, adds `CLIENT_CERT`
+The Service Guardian helper writes `hosts/server/<host>/service-guardian-tls/{CA_CERT,SERVER_CERT,SERVER_KEY}`, adds `CLIENT_CERT`
 and `CLIENT_KEY` for the primary, and encrypts every file with `sops`.
 Hosts and the primary default to the values derived from the flake.
 The coordinator certificate is issued by default; use `--skip-client` to omit it,

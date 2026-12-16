@@ -22,7 +22,7 @@ Services are gated per host via [flake allocations](../../modules/flake/allocati
 
 ## Operational Notes / Assumptions
 
-- Servers depend on the Database Coordinator for startup ordering, as described in [DB Guardian](../../components/db_guardian.md).
+- Servers depend on the Database Coordinator for startup ordering, as described in [Service Guardian](../../components/service_guardian.md).
 - Shared secrets for all server hosts are stored in the [shared file](../../../../hosts/server/secrets.yaml).
 
 ## References

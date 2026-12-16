@@ -17,12 +17,12 @@ const VAULT_CERT_ATTACHMENT = "cert.pem"
 const VAULT_KEY_ATTACHMENT = "key.pem"
 const VAULT_ROOT_GROUP = "PKI"
 
-# Issue DB Guardian server and coordinator leaves from the offline intermediate.
+# Issue Service Guardian server and coordinator leaves from the offline intermediate.
 #
-# The DB Guardian intermediate certificate and key are read from a KeePassXC vault.
+# The Service Guardian intermediate certificate and key are read from a KeePassXC vault.
 # Newly issued leaves are merged back into the same vault through `pki2kdbx`.
 def main [
-  --vault: path # KeePassXC database holding the DB Guardian intermediate
+  --vault: path # KeePassXC database holding the Service Guardian intermediate
   --vault-password-file: path # Vault password file; prompts when omitted
   --vault-key-file: path # KeePassXC key file for the vault
   --vault-no-password # Unlock the vault with a key file only
@@ -34,7 +34,7 @@ def main [
   --primary-host: string # Database primary; derived from the flake when omitted
   --output-dir: path # Repository root; defaults to GIT_ROOT
   --work-dir: path # Temporary key/CSR directory; a temporary directory is used by default
-  --force # Overwrite existing DB Guardian certificate files
+  --force # Overwrite existing Service Guardian certificate files
   --include-client # Issue the coordinator client certificate
   --skip-client # Do not issue the coordinator client certificate
   --dry-run # Print planned work without writing or encrypting files
@@ -79,32 +79,32 @@ def main [
         log info $"Would issue coordinator client certificate for ($primary) and merge it into the vault"
       }
     } else {
-      let material = vault-ca-pair $credentials $work.path $intermediate_entry --name "db-guardian-intermediate" --cert-attachment $cert_attachment --key-attachment $key_attachment
+      let material = vault-ca-pair $credentials $work.path $intermediate_entry --name "service-guardian-intermediate" --cert-attachment $cert_attachment --key-attachment $key_attachment
       validate-ca-cert $material.cert --common-name $intermediate_common_name
       validate-key-pair $material.cert --key-data $material.key
 
       let server_leaves = $guardian_hosts | each {|host|
         (
-          provision-leaf $output $work.path $host "db-guardian-tls" "server" $material.cert --ca-key-data $material.key
+          provision-leaf $output $work.path $host "service-guardian-tls" "server" $material.cert --ca-key-data $material.key
             --name $host --common-name $host
             --san [ $"DNS:($host)" $"DNS:($host).localdomain" $"DNS:($host).($topology.domain)" ]
             --key-usage "critical,digitalSignature,keyEncipherment"
             --extended-key-usage "serverAuth"
-            --serial-name "db-guardian-intermediate"
-            --label $"DB Guardian server certificate for ($host)"
+            --serial-name "service-guardian-intermediate"
+            --label $"Service Guardian server certificate for ($host)"
             --force=$force
         )
       } | compact
 
       let client_leaves = if $include_client {
         [ (
-          provision-leaf $output $work.path $primary "db-guardian-tls" "client" $material.cert --ca-key-data $material.key
-            --name "db-guardian-client" --common-name $CLIENT_COMMON_NAME
+          provision-leaf $output $work.path $primary "service-guardian-tls" "client" $material.cert --ca-key-data $material.key
+            --name "service-guardian-client" --common-name $CLIENT_COMMON_NAME
             --san [ $"DNS:($CLIENT_COMMON_NAME)" ]
             --key-usage "critical,digitalSignature"
             --extended-key-usage "clientAuth"
-            --serial-name "db-guardian-intermediate"
-            --label $"DB Guardian coordinator client certificate on ($primary)"
+            --serial-name "service-guardian-intermediate"
+            --label $"Service Guardian coordinator client certificate on ($primary)"
             --force=$force
         ) ] | compact
       } else {
@@ -115,7 +115,7 @@ def main [
     }
   } catch {|err|
     release-work-dir $work
-    fail $"DB Guardian certificate provisioning failed: ($err.msg)"
+    fail $"Service Guardian certificate provisioning failed: ($err.msg)"
   }
 
   release-work-dir $work
