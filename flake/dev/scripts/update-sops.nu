@@ -141,8 +141,7 @@ def get-allocations [] {
       in { io = cfg.server.ioPrimaryHost; storage = cfg.server.storagePrimaryHost; }
     '# --json | from json
   } catch {|err|
-    log warning $"Could not read primary-host allocations; skipping storage TLS rule: ($err.msg)"
-    { io: null, storage: null }
+    fail $"Could not read primary-host allocations: ($err.msg)"
   }
 }
 
