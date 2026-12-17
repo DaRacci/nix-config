@@ -12,11 +12,18 @@ import ./mkLanguage.nix {
 
   lsp = [
     {
-      name = "roslyn-ls";
+      name = "roslyn";
       package = pkgs.roslyn-ls;
       binary = "Microsoft.CodeAnalysis.LanguageServer";
       args = [ "--stdio" ];
       filetypes = [ ".cs" ];
+      editors.zed.binary = {
+        path = "Microsoft.CodeAnalysis.LanguageServer";
+        arguments = [
+          "--stdio"
+          "--autoLoadProjects"
+        ];
+      };
     }
   ];
 

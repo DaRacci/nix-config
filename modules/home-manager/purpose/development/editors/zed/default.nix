@@ -12,6 +12,7 @@ let
     shellcheck
     shfmt
     zlib
+    openssl
     ;
   inherit (lib)
     mkEnableOption
@@ -60,7 +61,22 @@ let
     shfmt
 
     zlib
+    openssl
   ];
+
+  wrappedPackage = pkgs.symlinkJoin {
+    name = "${lib.getName pkgs.zed-editor}-wrapped-${lib.getVersion pkgs.zed-editor}";
+    paths = [ pkgs.zed-editor ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/zeditor \
+        --suffix PATH : ${lib.makeBinPath (cfg.extraPackages ++ rendered.extraPackages)}
+    '';
+    passthru = {
+      inherit (pkgs.zed-editor) remote_server remoteServerExecutableName;
+    };
+    meta = pkgs.zed-editor.meta;
+  };
 
   defaultSettings = {
     load_direnv = "direct";
@@ -265,8 +281,9 @@ in
   config = mkIf cfg.enable {
     programs.zed-editor = {
       enable = true;
+      package = wrappedPackage;
       installRemoteServer = cfg.installRemoteServer;
-      extraPackages = cfg.extraPackages ++ rendered.extraPackages;
+      extraPackages = [ ];
       extensions = cfg.extensions ++ rendered.extensions;
       userSettings = lib.foldl' lib.recursiveUpdate { } [
         defaultSettings
@@ -275,7 +292,7 @@ in
       ];
     };
 
-    xdg.mimeApps.defaultApplicationPackages = [ pkgs.zed-editor ];
+    xdg.mimeApps.defaultApplicationPackages = [ wrappedPackage ];
 
     user.files.persistence.directories = [
       ".config/zed"

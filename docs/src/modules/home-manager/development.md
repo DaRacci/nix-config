@@ -134,6 +134,7 @@ so modules only declare `languages = [ "csharp" ]`, never `"C#"` and `"c-sharp"`
 
 - Binaries resolve from `PATH` by default.
   Hard-coding `binary.path` in Zed bypasses direnv; descriptors therefore add packages to the editor environment instead of pinning store paths.
+- Zed's exposed package is wrapped with the language packages, so desktop startup and MIME launches inherit the same `PATH` as direct launches.
 - Launch arguments are shared across editors.
   Use `editors.<name>` when an editor needs different flags, for example formatter write flags in OpenCode.
 - A server marked `providesFormatting` takes precedence over external formatter descriptors in Zed and Helix.
