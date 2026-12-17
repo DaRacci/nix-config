@@ -5,8 +5,6 @@
   ...
 }:
 let
-  inherit (lib) filterEmpty flatten;
-
   immichOwned = {
     owner = config.users.users.immich.name;
     inherit (config.users.users.immich) group;
@@ -65,22 +63,9 @@ in
 
       secretsFile = config.sops.secrets."IMMICH/ENV".path;
       environment = {
-        IMMICH_TRUSTED_PROXIES =
-          [
-            "127.0.0.1"
-            "::1"
-          ]
-          ++ (
-            self.data.network.subnets
-            |> map (subnet: [
-              subnet.ipv4.cidr
-              subnet.ipv6.cidr
-            ])
-            |> flatten
-            |> filterEmpty
-          )
-          ++ [ self.data.network.cluster.cidr ]
-          |> lib.concatStringsSep ",";
+        IMMICH_TRUSTED_PROXIES = lib.concatStringsSep "," [
+          self.data.network.cluster.hosts.${config.server.ioPrimaryHost}
+        ];
       };
 
       machine-learning.enable = true;

@@ -47,6 +47,10 @@ For example, `oauth2.nextcloud` produces the secret key `KANIDM/OAUTH2/NEXTCLOUD
 The identity module configures `security.acme` with Cloudflare DNS challenge using the three `CLOUDFLARE/*` secrets listed above.
 The ACME certificate domain defaults to `auth.racci.dev` and the certificate group is set to `kanidm` so the Kanidm service can read & serve its certs.
 
+### Trusted proxy
+
+Kanidm trusts `X-Forwarded-For` only from the IO Coordinator's cluster address, derived from `server.ioPrimaryHost`.
+
 ## References
 
 - [Kanidm Server Documentation](https://kanidm.github.io/kanidm/master/server.html)

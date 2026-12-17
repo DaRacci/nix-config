@@ -13,8 +13,6 @@ let
     match
     ;
   inherit (lib)
-    flatten
-    filterEmpty
     mkIf
     mkEnableOption
     mkOption
@@ -210,14 +208,9 @@ in
           tls_key = "${config.security.acme.certs.${cfg.tlsCertificateDomain}.directory}/key.pem";
           tls_chain = "${config.security.acme.certs.${cfg.tlsCertificateDomain}.directory}/fullchain.pem";
 
-          http_client_address_info.x-forward-for =
-            self.data.network.subnets
-            |> map (subnet: [
-              subnet.ipv4.cidr
-              subnet.ipv6.cidr
-            ])
-            |> flatten
-            |> filterEmpty;
+          http_client_address_info.x-forward-for = [
+            self.data.network.cluster.hosts.${config.server.ioPrimaryHost}
+          ];
 
           online_backup = {
             versions = cfg.backupVersions;

@@ -32,6 +32,7 @@ General purpose application server for replacing cloud services with self-hosted
 ## Operational Notes / Assumptions
 
 - All apps are exposed via the cluster's reverse proxy on the IO Coordinator.
+- Home Assistant, Immich, and Nextcloud trust forwarded client IP addresses only from the IO Coordinator's cluster address; Nextcloud also trusts loopback for local `notify_push`.
 - Applications using OAuth2/OIDC/SSO use the Identity Coordinator for authentication and authorisation.
 - Database services for these apps are provided by the cluster Database Coordinator via `server.database.postgres.*`.
 - Media storage for Nextcloud and Immich uses SeaweedFS mounts on the Storage Coordinator.
