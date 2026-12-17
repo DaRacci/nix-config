@@ -13,7 +13,6 @@ let
     concatStringsSep
     filter
     mapAttrs
-    removeAttrs
     ;
   inherit (lib)
     filterAttrs
@@ -29,7 +28,7 @@ let
     hasPrefix
     hasSuffix
     ;
-  inherit (pkgs) postgresql_17;
+  inherit (pkgs) postgresql_17 postgresql_18;
 
   fromAllServers =
     runPipe:
@@ -94,9 +93,12 @@ in
       url = "https://pgadmin.${self.data.site.domain}/";
     };
 
-    proxy.virtualHosts.pgadmin.extraConfig = ''
-      reverse_proxy http://localhost:${toString config.services.pgadmin.port}
-    '';
+    proxy.virtualHosts.pgadmin = {
+      ports = [ config.services.pgadmin.port ];
+      extraConfig = ''
+        reverse_proxy http://localhost:${toString config.services.pgadmin.port}
+      '';
+    };
   };
 
   services = {
@@ -136,8 +138,10 @@ in
       initialEmail = self.data.site.adminEmail;
       initialPasswordFile = config.sops.secrets."PGADMIN_PASSWORD".path;
       settings = {
+        DEFAULT_SERVER = "::";
         DEFAULT_BINARY_PATHS = {
           pg-17 = "${postgresql_17}/bin";
+          pg-18 = "${postgresql_18}/bin";
         };
       };
     };
