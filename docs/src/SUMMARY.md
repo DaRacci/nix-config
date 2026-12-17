@@ -110,11 +110,14 @@
 - [Server](hosts/server/overview.md)
   - [NixAI](hosts/server/nixai.md)
   - [NixArr](hosts/server/nixarr.md)
+  - [NixAuth](hosts/server/nixauth.md)
   - [NixCloud](hosts/server/nixcloud.md)
+  - [NixDb](hosts/server/nixdb.md)
   - [NixDev](hosts/server/nixdev.md)
   - [NixIO](hosts/server/nixio.md)
   - [NixMon](hosts/server/nixmon.md)
   - [NixServ](hosts/server/nixserv.md)
+  - [NixStor](hosts/server/nixstor.md)
 
 # Lib
 
