@@ -109,8 +109,8 @@ SeaweedFS SOPS entries are separate from MinIO secrets and are used for:
 - **mTLS between Caddy and SeaweedFS components**
 - **JWT-based inter-component authentication inside SeaweedFS**
 
-These entries live under the `SEAWEEDFS` secret tree on the IO primary host and include both JWT material
-and TLS certificates/keys for the SeaweedFS component set.
+These entries live under the `SEAWEEDFS` secret tree: the storage primary declares the JWT secrets,
+while the TLS certificates/keys are stored under `hosts/server/nixstor/seaweedfs-tls/`.
 
 ### TLS trust chain
 
@@ -124,7 +124,7 @@ Fleet mTLS Root CA
 
 `SEAWEEDFS/TLS/CA` is a PEM trust bundle.
 TLS material is stored as binary SOPS files under `hosts/server/nixstor/seaweedfs-tls/`: `CA`, `<SERVICE>_CRT`, and `<SERVICE>_KEY`.
-The IO primary also declares these TLS secrets so Caddy can terminate the gRPC TLS; the SOPS rule for this directory therefore includes both the storage primary and IO primary age recipients.
+The storage primary declares these TLS secrets and the JWT secrets, while the IO-only branch declares only the TLS secrets so Caddy can terminate the gRPC TLS; the SOPS rule for this directory therefore includes both the storage primary and IO primary age recipients.
 Each `SEAWEEDFS/TLS/<SERVICE>_CRT` value is a chain ordered leaf first, then the SeaweedFS intermediate.
 Leaves use both `serverAuth` and `clientAuth` because the same component certificate is used as a gRPC server and client certificate.
 The root and intermediate private keys are kept offline.
