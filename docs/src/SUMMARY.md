@@ -71,6 +71,7 @@
   - [Database](modules/nixos/server/database.md)
   - [Storage](modules/nixos/server/storage.md)
     - [SeaweedFS Evaluation](modules/nixos/server/storage/seaweedfs.md)
+  - [Identity](modules/nixos/server/identity.md)
   - [Proxy](modules/nixos/server/proxy.md)
   - [SSH](modules/nixos/server/ssh.md)
   - [Image](modules/nixos/server/image.md)
