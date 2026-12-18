@@ -84,6 +84,12 @@
       url = "github:lukaswrz/forgesync";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    ssh-guard = {
+      url = "git+https://codeberg.org/Racci/ssh-guard";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rust-overlay.follows = "rust-overlay";
+      inputs.flake-parts.follows = "flake-parts";
+    };
     # TEMPORARY: upstream nixpkgs removed the MinIO package and NixOS module.
     # Pinned to the revision this repo used before the removal until storage
     # moves off MinIO. Remove once hosts use SeaweedFS exclusively.
