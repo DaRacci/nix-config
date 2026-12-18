@@ -19,7 +19,6 @@ in
         owner = "acme";
         group = "acme";
         mode = "0400";
-        sopsFile = ../nixio/secrets.yaml;
       };
       kanidmPermissions = {
         owner = "kanidm";
