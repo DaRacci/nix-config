@@ -10,6 +10,7 @@ let
   inherit (lib)
     escapeShellArg
     literalExpression
+    mkBefore
     mkEnableOption
     mkIf
     mkOption
@@ -179,8 +180,7 @@ in
 
       settings = {
         global = {
-          # Upstream derives a world-writable tmpfiles entry from this path; the profile redirects writes to the FIFO relay.
-          audit_log = "/dev/null";
+          audit_log = auditFifo;
           audit_format = "json";
           log_tag = "ssh-guard";
           max_read_bytes = cfg.maxReadBytes;
@@ -195,10 +195,15 @@ in
         users = [ cfg.user ];
         settings = {
           rules = ruleSet.rules ++ cfg.extraRules;
-          global.audit_log = auditFifo;
         };
       };
     };
+
+    # Upstream also emits an `f` line for this path; the FIFO rule must run first.
+    systemd.tmpfiles.rules = mkBefore [
+      "d ${builtins.dirOf auditFifo} 0755 root root - -"
+      "p ${auditFifo} 0622 root root - -"
+    ];
 
     systemd.services.ssh-guard-audit = {
       description = "Relay ssh-guard audit events into a root-only log";
