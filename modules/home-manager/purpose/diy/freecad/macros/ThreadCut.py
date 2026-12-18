@@ -19,6 +19,10 @@ Parameters are ordinary properties, so any of them can carry an expression
 (``=Spreadsheet.Pitch`` and so on).
 """
 
+# FreeCAD raises generic exceptions from geometry and GUI calls.
+# A macro must not take the application down, so broad catches are deliberate.
+# ruff: noqa: BLE001, S110, S112
+
 import json
 import math
 import os
@@ -28,7 +32,7 @@ import Mesh
 import Part
 import Sketcher
 
-__version__ = "2026.12.13d"
+__version__ = "2026.12.18a"
 
 PRESETS = [
     ("M5 x 0.8 (calibrated)", 5.18, 0.80, 4.20),
@@ -36,8 +40,15 @@ PRESETS = [
     ("M4 x 0.7", 4.00, 0.70, 3.24),
     ("M3 x 0.5", 3.00, 0.50, 2.46),
 ]
-DEFAULTS = {"Major": 5.18, "Pitch": 0.80, "Length": 6.0, "Minor": 4.20,
-            "ReliefDia": 6.0, "ReliefLen": 1.5, "DrainDia": 1.5}
+DEFAULTS = {
+    "Major": 5.18,
+    "Pitch": 0.80,
+    "Length": 6.0,
+    "Minor": 4.20,
+    "ReliefDia": 6.0,
+    "ReliefLen": 1.5,
+    "DrainDia": 1.5,
+}
 
 
 # --------------------------------------------------------------- geometry
@@ -73,7 +84,7 @@ def cutter_ridge(pitch, length, r_major, r_minor, seg=64):
     bodies, a segfault - the band is tessellated, welded, then cut once.
     """
     dz = pitch / float(seg)
-    n = max(8, int(round(length / dz)))
+    n = max(8, round(length / dz))
     dz = length / float(n)
     half = pitch * 0.25
     verts = []
@@ -81,8 +92,12 @@ def cutter_ridge(pitch, length, r_major, r_minor, seg=64):
         z = i * dz
         ang = 2.0 * math.pi * (z / pitch)
         ca, sa = math.cos(ang), math.sin(ang)
-        for radius, offset in ((r_minor, 0.0), (r_major, half),
-                               (r_major, -half), (r_minor, 0.0)):
+        for radius, offset in (
+            (r_minor, 0.0),
+            (r_major, half),
+            (r_major, -half),
+            (r_minor, 0.0),
+        ):
             verts.append(App.Vector(radius * ca, radius * sa, z + offset))
     facets = []
     for i in range(n):
@@ -104,8 +119,9 @@ def cutter_ridge(pitch, length, r_major, r_minor, seg=64):
         raise ValueError("the helical band did not tessellate")
     # Part.Solid() on an open shell is an abort inside OCC, not an exception.
     if not shell.isClosed():
-        raise ValueError("the helical band came out open - refusing to build a "
-                         "solid from it")
+        raise ValueError(
+            "the helical band came out open - refusing to build a solid from it"
+        )
     return Part.makeCylinder(r_major, length).cut(Part.Solid(shell))
 
 
@@ -126,6 +142,7 @@ def make_cutter(major, pitch, length, minor):
         return _CUTTER_CACHE[key][0].copy(), _CUTTER_CACHE[key][1]
     try:
         import screw_maker
+
         cutter = screw_maker.Screw().CreateInnerThreadCutter(major, pitch, length)
         if cutter is not None and cutter.Solids:
             _CUTTER_CACHE[key] = (cutter, "fasteners")
@@ -150,8 +167,9 @@ def hole_sites(sketch):
     for geo in sketch.Geometry:
         name = geo.__class__.__name__
         if name == "Circle":
-            sites.append((App.Vector(geo.Center), App.Vector(geo.Axis),
-                          float(geo.Radius)))
+            sites.append(
+                (App.Vector(geo.Center), App.Vector(geo.Axis), float(geo.Radius))
+            )
         elif name == "Point":
             sites.append((App.Vector(geo.X, geo.Y, geo.Z), App.Vector(0, 0, 1), 0.0))
     return sites
@@ -230,7 +248,7 @@ def _triangles(shape, tol=0.05, max_faces=120000):
         # Bigger than a measurement is worth: the callers all degrade to "no
         # idea", which keeps the geometry checkable by eye instead of spending
         # hundreds of MB to answer a question about a 6 mm thread.
-        raise ValueError("%d faces is too many to ray-cast" % len(shape.Faces))
+        raise ValueError(f"{len(shape.Faces)} faces is too many to ray-cast")
     key = (shape.hashCode(), round(float(tol), 6), len(shape.Faces))
     hit = _TRIANGLE_CACHE.get(key)
     if hit is not None:
@@ -276,9 +294,14 @@ def _crossings(points, faces, low, high, origin, step, length):
         p0 = App.Vector(points[a])
         p1 = App.Vector(points[b])
         p2 = App.Vector(points[c])
-        if (min(p0.x, p1.x, p2.x) > high[0] or max(p0.x, p1.x, p2.x) < low[0]
-                or min(p0.y, p1.y, p2.y) > high[1] or max(p0.y, p1.y, p2.y) < low[1]
-                or min(p0.z, p1.z, p2.z) > high[2] or max(p0.z, p1.z, p2.z) < low[2]):
+        if (
+            min(p0.x, p1.x, p2.x) > high[0]
+            or max(p0.x, p1.x, p2.x) < low[0]
+            or min(p0.y, p1.y, p2.y) > high[1]
+            or max(p0.y, p1.y, p2.y) < low[1]
+            or min(p0.z, p1.z, p2.z) > high[2]
+            or max(p0.z, p1.z, p2.z) < low[2]
+        ):
             continue
         hit = _ray_triangle(origin, step, p0, p1, p2)
         # A crossing at the origin is the surface the ray starts on; which side
@@ -303,8 +326,13 @@ def _inside(shape, point, tol=0.05):
     bounding-box filtered - but the answer only depends on the point, and
     every caller asks about the same handful of points, so it is cached.
     """
-    key = (shape.hashCode(), round(point.x, 4), round(point.y, 4),
-           round(point.z, 4), round(float(tol), 6))
+    key = (
+        shape.hashCode(),
+        round(point.x, 4),
+        round(point.y, 4),
+        round(point.z, 4),
+        round(float(tol), 6),
+    )
     hit = _INSIDE_CACHE.get(key)
     if hit is not None:
         return hit
@@ -316,8 +344,13 @@ def _inside(shape, point, tol=0.05):
     size = math.sqrt(sum((box[i + 3] - box[i]) ** 2 for i in range(3))) + 1.0
     count = 0
     for a, b, c in faces:
-        gap = _ray_triangle(point, step, App.Vector(points[a]),
-                            App.Vector(points[b]), App.Vector(points[c]))
+        gap = _ray_triangle(
+            point,
+            step,
+            App.Vector(points[a]),
+            App.Vector(points[b]),
+            App.Vector(points[c]),
+        )
         if gap is not None and 0.0 < gap <= size:
             count += 1
     answer = (count % 2) == 1
@@ -426,7 +459,7 @@ def find_drain(shape, start, axis, reach=40.0):
 
 
 def thread_count(length, pitch):
-    return int(math.floor(length / pitch + 1e-9))
+    return math.floor(length / pitch + 1e-9)
 
 
 # ------------------------------------------------------------------ picking
@@ -472,7 +505,7 @@ def fit_circle(points):
     """
     pts = [App.Vector(p) for p in points]
     if len(pts) < 3:
-        raise ValueError("need at least 3 points, got %d" % len(pts))
+        raise ValueError(f"need at least 3 points, got {len(pts)}")
     middle = App.Vector(0, 0, 0)
     for point in pts:
         middle = middle + point
@@ -596,8 +629,10 @@ def _fit_or_split(points, tol, depth=0):
         if not any((point - other).Length < 1e-6 for other in unique):
             unique.append(point)
     if len(unique) < 3:
-        return None, ("%d point(s) - pick 4 edges round the circle, or 1 full "
-                      "circular edge" % len(unique))
+        return None, (
+            f"{len(unique)} point(s) - pick 4 edges round the circle, or 1 full "
+            "circular edge"
+        )
     try:
         centre, normal, radius, spread = fit_circle(unique)
     except ValueError as exc:
@@ -606,15 +641,20 @@ def _fit_or_split(points, tol, depth=0):
     # that is not one hole at all.
     limit = max(tol, 0.02 * radius)
     if spread <= limit:
-        return [{"centre": centre, "normal": normal, "radius": radius,
-                 "spread": spread}], ""
+        return [
+            {"centre": centre, "normal": normal, "radius": radius, "spread": spread}
+        ], ""
     if depth >= 2:
-        return None, ("picks are %.2f mm off one circle - pick the edges of one "
-                      "hole at a time" % spread)
+        return None, (
+            f"picks are {spread:.2f} mm off one circle - pick the edges of one "
+            "hole at a time"
+        )
     halves = _two_clusters(unique)
     if halves is None:
-        return None, ("picks are %.2f mm off one circle - pick the edges of one "
-                      "hole at a time" % spread)
+        return None, (
+            f"picks are {spread:.2f} mm off one circle - pick the edges of one "
+            "hole at a time"
+        )
     found = []
     for half in halves:
         sites, why = _fit_or_split(half, tol, depth + 1)
@@ -632,9 +672,14 @@ def _midpoint(element):
 
 
 def _note(site):
-    return ("%s: O%.2f at (%.2f, %.2f, %.2f), spread %.3f mm"
-            % (site["from"], 2.0 * site["radius"], site["centre"].x,
-               site["centre"].y, site["centre"].z, site["spread"]))
+    return "{}: O{:.2f} at ({:.2f}, {:.2f}, {:.2f}), spread {:.3f} mm".format(
+        site["from"],
+        2.0 * site["radius"],
+        site["centre"].x,
+        site["centre"].y,
+        site["centre"].z,
+        site["spread"],
+    )
 
 
 def sites_from_selection(selection, tol=0.4):
@@ -651,7 +696,7 @@ def sites_from_selection(selection, tol=0.4):
     for obj, names in selection:
         shape = getattr(obj, "Shape", None)
         if shape is None:
-            notes.append("%s has no shape" % _label(obj))
+            notes.append(f"{_label(obj)} has no shape")
             continue
         edges = []
         vertices = []
@@ -659,20 +704,26 @@ def sites_from_selection(selection, tol=0.4):
             try:
                 element = shape.getElement(name)
             except Exception:
-                notes.append("%s: %s not found" % (_label(obj), name))
+                notes.append(f"{_label(obj)}: {name} not found")
                 continue
             if element.ShapeType == "Vertex":
                 vertices.append(element)
             elif element.ShapeType == "Edge":
                 edges.append(element)
             else:
-                notes.append("%s: %s is a %s - pick edges or vertices"
-                             % (_label(obj), name, element.ShapeType))
+                notes.append(
+                    f"{_label(obj)}: {name} is a {element.ShapeType} - pick edges or vertices"
+                )
 
         direct = circle_from_edge(edges[0]) if len(edges) == 1 else None
         if direct is not None:
-            site = {"centre": direct[0], "normal": direct[1],
-                    "radius": direct[2], "spread": 0.0, "from": _label(obj)}
+            site = {
+                "centre": direct[0],
+                "normal": direct[1],
+                "radius": direct[2],
+                "spread": 0.0,
+                "from": _label(obj),
+            }
             site["outward"] = _mouth_normal(shape, edges, site["normal"])
             sites.append(site)
             notes.append(_note(site))
@@ -685,19 +736,20 @@ def sites_from_selection(selection, tol=0.4):
         for vertex in vertices:
             points.append(App.Vector(vertex.Point))
         if not points:
-            notes.append("%s: nothing picked on it" % _label(obj))
+            notes.append(f"{_label(obj)}: nothing picked on it")
             continue
         found, why = _fit_or_split(points, tol)
         if not found:
-            notes.append("%s: %s" % (_label(obj), why))
+            notes.append(f"{_label(obj)}: {why}")
             continue
         elements = edges + vertices
         for site in found:
             site["from"] = _label(obj)
             # Only this rim's own faces can say which way is out of the part.
             reach = 1.6 * site["radius"] + 1.0
-            near = [el for el in elements
-                    if (_midpoint(el) - site["centre"]).Length < reach]
+            near = [
+                el for el in elements if (_midpoint(el) - site["centre"]).Length < reach
+            ]
             site["outward"] = _mouth_normal(shape, near, site["normal"])
             sites.append(site)
             notes.append(_note(site))
@@ -716,7 +768,11 @@ def _solid_base(body):
             return candidate
     # An un-recomputed base feature has no Tip yet, but it is still the solid.
     base = getattr(body, "BaseFeature", None)
-    if base is not None and getattr(base, "Shape", None) is not None and base.Shape.Solids:
+    if (
+        base is not None
+        and getattr(base, "Shape", None) is not None
+        and base.Shape.Solids
+    ):
         return base
     return None
 
@@ -744,23 +800,45 @@ def _shape_fingerprint(shape):
         return shape.hashCode()
     except Exception:
         box = shape.BoundBox
-        return (len(shape.Faces), len(shape.Edges), round(shape.Volume, 6),
-                round(box.XMin, 6), round(box.XMax, 6), round(box.YMin, 6),
-                round(box.YMax, 6), round(box.ZMin, 6), round(box.ZMax, 6))
+        return (
+            len(shape.Faces),
+            len(shape.Edges),
+            round(shape.Volume, 6),
+            round(box.XMin, 6),
+            round(box.XMax, 6),
+            round(box.YMin, 6),
+            round(box.YMax, 6),
+            round(box.ZMin, 6),
+            round(box.ZMax, 6),
+        )
 
 
 def _site_key(holes, placement):
     """Where the threads go: every centre, axis and radius, plus the placement."""
-    sites = [(round(centre.x, 7), round(centre.y, 7), round(centre.z, 7),
-              round(axis.x, 7), round(axis.y, 7), round(axis.z, 7),
-              round(radius, 7))
-             for centre, axis, radius in holes]
+    sites = [
+        (
+            round(centre.x, 7),
+            round(centre.y, 7),
+            round(centre.z, 7),
+            round(axis.x, 7),
+            round(axis.y, 7),
+            round(axis.z, 7),
+            round(radius, 7),
+        )
+        for centre, axis, radius in holes
+    ]
     rot = placement.Rotation
     base = placement.Base
-    return (tuple(sites),
-            round(base.x, 7), round(base.y, 7), round(base.z, 7),
-            round(rot.Q[0], 7), round(rot.Q[1], 7),
-            round(rot.Q[2], 7), round(rot.Q[3], 7))
+    return (
+        tuple(sites),
+        round(base.x, 7),
+        round(base.y, 7),
+        round(base.z, 7),
+        round(rot.Q[0], 7),
+        round(rot.Q[1], 7),
+        round(rot.Q[2], 7),
+        round(rot.Q[3], 7),
+    )
 
 
 def clear_cache(doc=None):
@@ -805,19 +883,22 @@ class ThreadCut:
             # OCC aborts the process on a zero-radius cylinder or a degenerate
             # sweep; refuse the numbers here where it is still catchable.
             if not 0.0 < major <= 100.0 or not 0.0 < pitch <= 20.0:
-                raise ValueError("thread size out of range: major %.2f pitch %.2f"
-                                 % (major, pitch))
+                raise ValueError(
+                    f"thread size out of range: major {major:.2f} pitch {pitch:.2f}"
+                )
             if not 0.0 < length <= 500.0:
-                raise ValueError("length %.2f is out of range" % length)
+                raise ValueError(f"length {length:.2f} is out of range")
             if minor >= major:
-                raise ValueError("minor O%.2f is not smaller than major O%.2f"
-                                 % (minor, major))
+                raise ValueError(
+                    f"minor O{minor:.2f} is not smaller than major O{major:.2f}"
+                )
             if thread_count(length, pitch) < 1:
-                raise ValueError("length %.2f is shorter than one turn of %.2f"
-                                 % (length, pitch))
+                raise ValueError(
+                    f"length {length:.2f} is shorter than one turn of {pitch:.2f}"
+                )
             holes = hole_sites(obj.Hole)
             if not holes:
-                raise ValueError("sketch %s has no circles or points" % obj.Hole.Name)
+                raise ValueError(f"sketch {obj.Hole.Name} has no circles or points")
             placement = obj.Hole.Placement
             bore = float(obj.Bore)
             # The ribbon only cuts thread material, so the bore is always cleared
@@ -827,23 +908,34 @@ class ThreadCut:
             clear_r = max(bore, 2.0 * (cutter_inner_radius(major, pitch) + 0.02)) / 2.0
             # makeCylinder() with a zero radius aborts the process, so the
             # relief has to have a diameter as well as a length.
-            relief = (bool(obj.Relief) and float(obj.ReliefLen) > 0.0
-                      and float(obj.ReliefDia) > 0.0)
+            relief = (
+                bool(obj.Relief)
+                and float(obj.ReliefLen) > 0.0
+                and float(obj.ReliefDia) > 0.0
+            )
             drain = bool(obj.Drain) and float(obj.DrainDia) > 0.0
             # Everything below this line is expensive: per hole, a handful of
             # ray casts against the tessellation to find the surface and the
             # drain (they were `shape.common(line)` booleans, which segfault).
             # Only do it when the inputs really moved.
-            key = (obj.Hole.Name,
-                   round(major, 7), round(pitch, 7), round(length, 7),
-                   round(minor, 7), round(bore, 7),
-                   relief, round(float(obj.ReliefDia), 7),
-                   round(float(obj.ReliefLen), 7),
-                   drain, round(float(obj.DrainDia), 7),
-                   round(float(obj.Axis.x), 7), round(float(obj.Axis.y), 7),
-                   round(float(obj.Axis.z), 7),
-                   _site_key(holes, placement),
-                   _shape_fingerprint(base))
+            key = (
+                obj.Hole.Name,
+                round(major, 7),
+                round(pitch, 7),
+                round(length, 7),
+                round(minor, 7),
+                round(bore, 7),
+                relief,
+                round(float(obj.ReliefDia), 7),
+                round(float(obj.ReliefLen), 7),
+                drain,
+                round(float(obj.DrainDia), 7),
+                round(float(obj.Axis.x), 7),
+                round(float(obj.Axis.y), 7),
+                round(float(obj.Axis.z), 7),
+                _site_key(holes, placement),
+                _shape_fingerprint(base),
+            )
             slot = (obj.Document.Name, obj.Name)
             hit = _RESULT_CACHE.get(slot)
             if hit is not None and hit["key"] == key and hit["status"].startswith("ok"):
@@ -865,8 +957,9 @@ class ThreadCut:
                     behind = _material_length(base, where, -axis, length)
                     axis = axis if ahead >= behind else -axis
                 else:
-                    axis = drill_axis(base, where,
-                                      placement.Rotation.multVec(sketch_axis), length)
+                    axis = drill_axis(
+                        base, where, placement.Rotation.multVec(sketch_axis), length
+                    )
                 # The sketch may sit on the surface or inside the material; the
                 # run has to start at the surface or the mouth of the hole keeps
                 # a cap of material over it.
@@ -885,7 +978,7 @@ class ThreadCut:
                 deep = _material_length(base, entry, axis, length)
                 if deep < length - 0.05:
                     if deep > 0.05:
-                        notes.append("blind: %.1f of %.1f mm" % (deep, length))
+                        notes.append(f"blind: {deep:.1f} of {length:.1f} mm")
                     else:
                         # No material on the axis at all: the bore is already
                         # open, which is what a picked hole looks like.
@@ -895,8 +988,9 @@ class ThreadCut:
                 tools.append(clearing)
 
                 if relief:
-                    beyond = Part.makeCylinder(float(obj.ReliefDia) / 2.0,
-                                               float(obj.ReliefLen))
+                    beyond = Part.makeCylinder(
+                        float(obj.ReliefDia) / 2.0, float(obj.ReliefLen)
+                    )
                     beyond.Placement = App.Placement(far, rot_to(axis))
                     tools.append(beyond)
 
@@ -904,11 +998,10 @@ class ThreadCut:
                     got = find_drain(base, far, axis)
                     if got is not None:
                         vec, went = got
-                        pipe = Part.makeCylinder(float(obj.DrainDia) / 2.0,
-                                                 went + 0.3)
+                        pipe = Part.makeCylinder(float(obj.DrainDia) / 2.0, went + 0.3)
                         pipe.Placement = App.Placement(far, rot_to(vec))
                         tools.append(pipe)
-                        notes.append("drain %.1f mm" % went)
+                        notes.append(f"drain {went:.1f} mm")
                     else:
                         notes.append("drain skipped (no open face)")
 
@@ -921,8 +1014,9 @@ class ThreadCut:
             # segfaults the *next* boolean instead of failing.
             shape = base.cut(cutter)
             if len(base.Faces) < 2000 and not shape.isValid():
-                raise ValueError("the cut produced an invalid solid - kept the "
-                                 "previous shape")
+                raise ValueError(
+                    "the cut produced an invalid solid - kept the previous shape"
+                )
             if not shape.Solids:
                 raise ValueError("the cut removed the whole body")
             obj.Shape = shape
@@ -930,19 +1024,25 @@ class ThreadCut:
             obj.Threads = thread_count(length, pitch)
             obj.Removed = round(base.Volume - obj.Shape.Volume, 3)
             detail = ", ".join(notes)
-            obj.Status = "ok (%s cutter)%s" % ("+".join(sorted(modes)),
-                                              " - " + detail if detail else "")
-            _RESULT_CACHE[slot] = {"key": key, "shape": obj.Shape,
-                                   "holes": len(holes),
-                                   "threads": thread_count(length, pitch),
-                                   "removed": obj.Removed, "status": obj.Status}
+            obj.Status = "ok ({} cutter){}".format(
+                "+".join(sorted(modes)),
+                " - " + detail if detail else "",
+            )
+            _RESULT_CACHE[slot] = {
+                "key": key,
+                "shape": obj.Shape,
+                "holes": len(holes),
+                "threads": thread_count(length, pitch),
+                "removed": obj.Removed,
+                "status": obj.Status,
+            }
         except Exception as exc:
             # Never wipe the Body because a sketch was mid-edit - and never let a
             # cached result stand in for a build that just failed.
             _RESULT_CACHE.pop((obj.Document.Name, obj.Name), None)
             obj.Shape = keep
-            obj.Status = "failed: %s" % exc
-            App.Console.PrintWarning("ThreadCut: %s\n" % exc)
+            obj.Status = f"failed: {exc}"
+            App.Console.PrintWarning(f"ThreadCut: {exc}\n")
 
 
 class ThreadCutViewProvider:
@@ -970,11 +1070,19 @@ class ThreadCutViewProvider:
     def getEditDialog(self, mode=0, create=False):
         return None
 
+    def claimChildren(self):
+        """Show the consumed hole sketch under the feature, like a Pad."""
+        obj = getattr(self, "Object", None)
+        if obj is None and getattr(self, "ViewObject", None) is not None:
+            obj = getattr(self.ViewObject, "Object", None)
+        hole = getattr(obj, "Hole", None) if obj is not None else None
+        return [hole] if hole is not None else []
+
     def doubleClicked(self, vobj):
         try:
             show_panel(vobj.Object)
         except Exception as exc:
-            App.Console.PrintWarning("ThreadCut: %s\n" % exc)
+            App.Console.PrintWarning(f"ThreadCut: {exc}\n")
         return True
 
     def __getstate__(self):
@@ -984,34 +1092,81 @@ class ThreadCutViewProvider:
         return None
 
 
-def make_feature(doc, body, hole, major=None, pitch=None, length=None,
-                 minor=None, bore=None, axis=None, name="Threads"):
+def _hide_sketch(sketch):
+    """Hide a sketch consumed by the feature, as PartDesign does for Pad/Pocket."""
+    if sketch is None:
+        return
+    try:
+        sketch.Visibility = False
+    except Exception:
+        pass
+    try:
+        view = getattr(sketch, "ViewObject", None)
+        if view is not None:
+            view.Visibility = False
+    except Exception:
+        pass
+
+
+def make_feature(
+    doc,
+    body,
+    hole,
+    major=None,
+    pitch=None,
+    length=None,
+    minor=None,
+    bore=None,
+    axis=None,
+    name="Threads",
+):
     obj = doc.addObject("PartDesign::FeaturePython", name)
-    obj.addProperty("App::PropertyLink", "Hole", "Thread",
-                    "Sketch whose circles are the holes")
+    obj.addProperty(
+        "App::PropertyLink", "Hole", "Thread", "Sketch whose circles are the holes"
+    )
     obj.addProperty("App::PropertyLength", "Major", "Thread", "Thread major diameter")
     obj.addProperty("App::PropertyLength", "Pitch", "Thread", "Thread pitch")
     obj.addProperty("App::PropertyLength", "Length", "Thread", "Threaded length")
-    obj.addProperty("App::PropertyLength", "Minor", "Thread",
-                    "Minor diameter; 0 derives it from major and pitch")
-    obj.addProperty("App::PropertyLength", "Bore", "Thread",
-                    "Bore to cut first; 0 assumes the hole already exists")
-    obj.addProperty("App::PropertyVector", "Axis", "Thread",
-                    "Drill direction; zero means take it from the sketch and the surface")
-    obj.addProperty("App::PropertyBool", "Relief", "Thread",
-                    "Cut a relief cylinder behind the thread")
+    obj.addProperty(
+        "App::PropertyLength",
+        "Minor",
+        "Thread",
+        "Minor diameter; 0 derives it from major and pitch",
+    )
+    obj.addProperty(
+        "App::PropertyLength",
+        "Bore",
+        "Thread",
+        "Bore to cut first; 0 assumes the hole already exists",
+    )
+    obj.addProperty(
+        "App::PropertyVector",
+        "Axis",
+        "Thread",
+        "Drill direction; zero means take it from the sketch and the surface",
+    )
+    obj.addProperty(
+        "App::PropertyBool",
+        "Relief",
+        "Thread",
+        "Cut a relief cylinder behind the thread",
+    )
     obj.addProperty("App::PropertyLength", "ReliefDia", "Thread", "Relief diameter")
     obj.addProperty("App::PropertyLength", "ReliefLen", "Thread", "Relief length")
-    obj.addProperty("App::PropertyBool", "Drain", "Thread",
-                    "Cut a drain that reaches an open face")
+    obj.addProperty(
+        "App::PropertyBool", "Drain", "Thread", "Cut a drain that reaches an open face"
+    )
     obj.addProperty("App::PropertyLength", "DrainDia", "Thread", "Drain diameter")
     obj.addProperty("App::PropertyInteger", "Holes", "Thread", "Holes found").Holes = 0
-    obj.addProperty("App::PropertyInteger", "Threads", "Thread",
-                    "Turns over the length").Threads = 0
-    obj.addProperty("App::PropertyFloat", "Removed", "Thread",
-                    "Volume removed").Removed = 0.0
-    obj.addProperty("App::PropertyString", "Status", "Thread",
-                    "Last build result").Status = ""
+    obj.addProperty(
+        "App::PropertyInteger", "Threads", "Thread", "Turns over the length"
+    ).Threads = 0
+    obj.addProperty(
+        "App::PropertyFloat", "Removed", "Thread", "Volume removed"
+    ).Removed = 0.0
+    obj.addProperty(
+        "App::PropertyString", "Status", "Thread", "Last build result"
+    ).Status = ""
     for readonly in ("Holes", "Threads", "Removed", "Status"):
         try:
             obj.setPropertyStatus(readonly, "ReadOnly")
@@ -1031,13 +1186,15 @@ def make_feature(doc, body, hole, major=None, pitch=None, length=None,
     obj.DrainDia = DEFAULTS["DrainDia"]
     base = _solid_base(body)
     if base is None:
-        raise ValueError("body %s has no solid to cut into - add the wall "
-                         "first" % body.Name)
+        raise ValueError(
+            f"body {body.Name} has no solid to cut into - add the wall first"
+        )
     obj.BaseFeature = base
     ThreadCut(obj)
     if App.GuiUp:
         ThreadCutViewProvider(obj.ViewObject)
     body.addObject(obj)
+    _hide_sketch(hole)
     doc.recompute()
     return obj
 
@@ -1079,8 +1236,9 @@ def orient_sites(shape, sites):
         if outward is not None:
             axis = _unit(outward) * -1.0
         else:
-            axis = _into_material(shape, App.Vector(site["centre"]),
-                                  _unit(site["normal"]))
+            axis = _into_material(
+                shape, App.Vector(site["centre"]), _unit(site["normal"])
+            )
         copy = dict(site)
         copy["axis"] = axis
         out.append(copy)
@@ -1094,7 +1252,10 @@ def group_by_normal(sites, tol_deg=1.5):
     for site in sites:
         want = _unit(site.get("axis") or site["normal"])
         for group in groups:
-            if abs(want.dot(_unit(group[0].get("axis") or group[0]["normal"]))) >= limit:
+            if (
+                abs(want.dot(_unit(group[0].get("axis") or group[0]["normal"])))
+                >= limit
+            ):
                 group.append(site)
                 break
         else:
@@ -1114,22 +1275,29 @@ def sketch_from_sites(body, sites, name="HoleCircles"):
     # come in global.
     local_frame = body.getGlobalPlacement().inverse()
     first = sites[0].get("axis") or sites[0]["normal"]
-    place = local_frame.multiply(App.Placement(App.Vector(sites[0]["centre"]),
-                                               rot_to(first)))
+    place = local_frame.multiply(
+        App.Placement(App.Vector(sites[0]["centre"]), rot_to(first))
+    )
     sketch = body.newObject("Sketcher::SketchObject", name)
     sketch.Placement = place
     inverse = place.inverse()
     for site in sites:
         here = inverse.multVec(App.Vector(site["centre"]))
-        sketch.addGeometry(Part.Circle(App.Vector(here.x, here.y, 0.0),
-                                       App.Vector(0, 0, 1),
-                                       float(site["radius"])), False)
+        sketch.addGeometry(
+            Part.Circle(
+                App.Vector(here.x, here.y, 0.0),
+                App.Vector(0, 0, 1),
+                float(site["radius"]),
+            ),
+            False,
+        )
         index = len(sketch.Geometry) - 1
         sketch.addConstraint(Sketcher.Constraint("DistanceX", index, 3, here.x))
         sketch.addConstraint(Sketcher.Constraint("DistanceY", index, 3, here.y))
-        sketch.addConstraint(Sketcher.Constraint("Radius", index,
-                                                 float(site["radius"])))
-    sketch.Label = "Hole circles %d" % len(sites)
+        sketch.addConstraint(
+            Sketcher.Constraint("Radius", index, float(site["radius"]))
+        )
+    sketch.Label = f"Hole circles {len(sites)}"
     doc.recompute()
     return sketch
 
@@ -1148,20 +1316,27 @@ def add_sites_to_sketch(sketch, sites, tol=0.05):
         for geo in sketch.Geometry:
             if geo.__class__.__name__ != "Circle":
                 continue
-            if (App.Vector(geo.Center) - local).Length < tol:
-                if abs(float(geo.Radius) - float(site["radius"])) < tol:
-                    present = True
-                    break
+            if (App.Vector(geo.Center) - local).Length < tol and abs(
+                float(geo.Radius) - float(site["radius"])
+            ) < tol:
+                present = True
+                break
         if present:
             continue
-        sketch.addGeometry(Part.Circle(App.Vector(local.x, local.y, 0.0),
-                                       App.Vector(0, 0, 1),
-                                       float(site["radius"])), False)
+        sketch.addGeometry(
+            Part.Circle(
+                App.Vector(local.x, local.y, 0.0),
+                App.Vector(0, 0, 1),
+                float(site["radius"]),
+            ),
+            False,
+        )
         index = len(sketch.Geometry) - 1
         sketch.addConstraint(Sketcher.Constraint("DistanceX", index, 3, local.x))
         sketch.addConstraint(Sketcher.Constraint("DistanceY", index, 3, local.y))
-        sketch.addConstraint(Sketcher.Constraint("Radius", index,
-                                                 float(site["radius"])))
+        sketch.addConstraint(
+            Sketcher.Constraint("Radius", index, float(site["radius"]))
+        )
         added.append(site)
     return added
 
@@ -1175,16 +1350,22 @@ def build_from_sites(doc, body, sites, values):
     """
     base = _solid_base(body)
     if base is None:
-        raise ValueError("body %s has no solid to thread" % body.Name)
+        raise ValueError(f"body {body.Name} has no solid to thread")
     oriented = orient_sites(base.Shape, sites)
     made = []
     for group in group_by_normal(oriented):
         sketch = sketch_from_sites(body, group)
         axis = _unit(group[0]["axis"])
-        obj = make_feature(doc, body, sketch,
-                           major=values["Major"], pitch=values["Pitch"],
-                           length=values["Length"], minor=values["Minor"],
-                           axis=axis)
+        obj = make_feature(
+            doc,
+            body,
+            sketch,
+            major=values["Major"],
+            pitch=values["Pitch"],
+            length=values["Length"],
+            minor=values["Minor"],
+            axis=axis,
+        )
         # apply_values() would put the panel's Axis back, zero included.
         effective = dict(values)
         effective["Axis"] = axis
@@ -1253,10 +1434,15 @@ def preview(hole, major, pitch, length, minor=0.0):
     holes = hole_sites(hole)
     minor = minor or minor_from_major(major, pitch)
     inner = cutter_inner_radius(major, pitch)
-    return {"holes": len(holes), "threads": thread_count(length, pitch),
-            "pitch": pitch, "major": major, "minor": minor,
-            "inner_radius": inner,
-            "wall": (inner - minor / 2.0) if minor else 0.0}
+    return {
+        "holes": len(holes),
+        "threads": thread_count(length, pitch),
+        "pitch": pitch,
+        "major": major,
+        "minor": minor,
+        "inner_radius": inner,
+        "wall": (inner - minor / 2.0) if minor else 0.0,
+    }
 
 
 # -------------------------------------------------------------------- state
@@ -1294,6 +1480,7 @@ def save_state(values):
 def selected_face_normal():
     """Normal of a selected face, if exactly one is selected."""
     import FreeCADGui as Gui
+
     for item in Gui.Selection.getSelectionEx():
         for sub in item.SubElementNames:
             if not sub.startswith("Face"):
@@ -1309,6 +1496,7 @@ def selected_face_normal():
 
 def _selected_sketches():
     import FreeCADGui as Gui
+
     picked = []
     for item in Gui.Selection.getSelectionEx():
         if item.Object.TypeId == "Sketcher::SketchObject":
@@ -1322,6 +1510,7 @@ class ThreadTaskPanel:
     def __init__(self, existing=None):
         import FreeCADGui as Gui
         from PySide6 import QtWidgets
+
         self._gui = Gui
         self._existing = existing
         self._picks = []
@@ -1353,17 +1542,29 @@ class ThreadTaskPanel:
 
         state = load_state()
         if existing is not None:
-            state = {"Major": float(existing.Major), "Pitch": float(existing.Pitch),
-                     "Length": float(existing.Length), "Minor": float(existing.Minor)}
+            state = {
+                "Major": float(existing.Major),
+                "Pitch": float(existing.Pitch),
+                "Length": float(existing.Length),
+                "Minor": float(existing.Minor),
+            }
         self.cb_preset = QtWidgets.QComboBox()
         self.cb_preset.addItem("(custom)", None)
         for label, major, pitch, minor in PRESETS:
             self.cb_preset.addItem(label, (major, pitch, minor))
         form.addRow("Preset", self.cb_preset)
-        self.sp_major = spin(1.0, 60.0, 0.05, float(state.get("Major", DEFAULTS["Major"])))
-        self.sp_pitch = spin(0.1, 6.0, 0.05, float(state.get("Pitch", DEFAULTS["Pitch"])))
-        self.sp_len = spin(0.5, 200.0, 0.5, float(state.get("Length", DEFAULTS["Length"])))
-        self.sp_minor = spin(0.0, 60.0, 0.05, float(state.get("Minor", DEFAULTS["Minor"])))
+        self.sp_major = spin(
+            1.0, 60.0, 0.05, float(state.get("Major", DEFAULTS["Major"]))
+        )
+        self.sp_pitch = spin(
+            0.1, 6.0, 0.05, float(state.get("Pitch", DEFAULTS["Pitch"]))
+        )
+        self.sp_len = spin(
+            0.5, 200.0, 0.5, float(state.get("Length", DEFAULTS["Length"]))
+        )
+        self.sp_minor = spin(
+            0.0, 60.0, 0.05, float(state.get("Minor", DEFAULTS["Minor"]))
+        )
         form.addRow("Major mm", self.sp_major)
         form.addRow("Pitch mm", self.sp_pitch)
         form.addRow("Length mm", self.sp_len)
@@ -1374,15 +1575,22 @@ class ThreadTaskPanel:
         f2 = QtWidgets.QFormLayout(extra)
         self.chk_rel = QtWidgets.QCheckBox("Add relief behind the thread")
         self.chk_rel.setChecked(bool(state.get("Relief", False)))
-        self.sp_rdia = spin(0.5, 40.0, 0.25, float(state.get("ReliefDia", DEFAULTS["ReliefDia"])))
-        self.sp_rlen = spin(0.0, 40.0, 0.25, float(state.get("ReliefLen", DEFAULTS["ReliefLen"])))
+        self.sp_rdia = spin(
+            0.5, 40.0, 0.25, float(state.get("ReliefDia", DEFAULTS["ReliefDia"]))
+        )
+        self.sp_rlen = spin(
+            0.0, 40.0, 0.25, float(state.get("ReliefLen", DEFAULTS["ReliefLen"]))
+        )
         f2.addRow(self.chk_rel)
         f2.addRow("Relief O", self.sp_rdia)
         f2.addRow("Relief length", self.sp_rlen)
         self.chk_drain = QtWidgets.QCheckBox(
-            "Add drain (searched direction, must reach an open face)")
+            "Add drain (searched direction, must reach an open face)"
+        )
         self.chk_drain.setChecked(bool(state.get("Drain", True)))
-        self.sp_ddia = spin(0.3, 20.0, 0.25, float(state.get("DrainDia", DEFAULTS["DrainDia"])))
+        self.sp_ddia = spin(
+            0.3, 20.0, 0.25, float(state.get("DrainDia", DEFAULTS["DrainDia"]))
+        )
         f2.addRow(self.chk_drain)
         f2.addRow("Drain O", self.sp_ddia)
         layout.addWidget(extra)
@@ -1394,7 +1602,8 @@ class ThreadTaskPanel:
         hint = QtWidgets.QLabel(
             "Select four short edges round a hole (or their vertices), or one "
             "circular edge, then press Pick. An imported mesh counts: a "
-            "tessellated bore has no round edge, only short straight ones.")
+            "tessellated bore has no round edge, only short straight ones."
+        )
         hint.setWordWrap(True)
         f3.addRow(hint)
         buttons = QtWidgets.QHBoxLayout()
@@ -1420,8 +1629,15 @@ class ThreadTaskPanel:
         layout.addWidget(self.note)
 
         self.cb_preset.currentIndexChanged.connect(self._preset)
-        for widget in (self.sp_major, self.sp_pitch, self.sp_len, self.sp_minor,
-                       self.sp_rdia, self.sp_rlen, self.sp_ddia):
+        for widget in (
+            self.sp_major,
+            self.sp_pitch,
+            self.sp_len,
+            self.sp_minor,
+            self.sp_rdia,
+            self.sp_rlen,
+            self.sp_ddia,
+        ):
             widget.valueChanged.connect(self.refresh)
         self.chk_rel.toggled.connect(self.refresh)
         self.chk_drain.toggled.connect(self.refresh)
@@ -1462,16 +1678,19 @@ class ThreadTaskPanel:
                 group = None
             if group is not None and group.TypeId == "PartDesign::Body":
                 return group
-        bodies = [o for o in App.ActiveDocument.Objects
-                  if o.TypeId == "PartDesign::Body"]
+        bodies = [
+            o for o in App.ActiveDocument.Objects if o.TypeId == "PartDesign::Body"
+        ]
         return bodies[0] if len(bodies) == 1 else None
 
     def _pick(self):
         try:
-            selection = [(item.Object, list(item.SubElementNames))
-                         for item in self._gui.Selection.getSelectionEx()]
+            selection = [
+                (item.Object, list(item.SubElementNames))
+                for item in self._gui.Selection.getSelectionEx()
+            ]
         except Exception as exc:
-            self.note.setText("cannot read the selection: %s" % exc)
+            self.note.setText(f"cannot read the selection: {exc}")
             return
         if not selection:
             self.note.setText("Nothing selected - pick 4 edges round a hole first.")
@@ -1479,15 +1698,21 @@ class ThreadTaskPanel:
         sites, notes = sites_from_selection(selection)
         seen = []
         for site in sites:
-            if any((site["centre"] - old["centre"]).Length < 0.05
-                   and abs(site["radius"] - old["radius"]) < 0.05
-                   for old in self._picks):
+            if any(
+                (site["centre"] - old["centre"]).Length < 0.05
+                and abs(site["radius"] - old["radius"]) < 0.05
+                for old in self._picks
+            ):
                 notes.append("already picked: O%.2f" % (2.0 * site["radius"]))
                 continue
             self._picks.append(site)
             seen.append(site)
         self.lbl_picks.setText(self._picks_text())
-        head = "%d circle(s) picked" % len(self._picks) if self._picks else "no circles picked"
+        head = (
+            f"{len(self._picks)} circle(s) picked"
+            if self._picks
+            else "no circles picked"
+        )
         self.note.setText("\n".join([head] + notes))
         self.refresh()
 
@@ -1502,9 +1727,15 @@ class ThreadTaskPanel:
             return "no circles picked"
         lines = []
         for site in self._picks:
-            lines.append("O%.2f at (%.2f, %.2f, %.2f)  %s"
-                         % (2.0 * site["radius"], site["centre"].x,
-                            site["centre"].y, site["centre"].z, site["from"]))
+            lines.append(
+                "O{:.2f} at ({:.2f}, {:.2f}, {:.2f})  {}".format(
+                    2.0 * site["radius"],
+                    site["centre"].x,
+                    site["centre"].y,
+                    site["centre"].z,
+                    site["from"],
+                )
+            )
         return "\n".join(lines)
 
     def _preset(self, index):
@@ -1517,16 +1748,18 @@ class ThreadTaskPanel:
         self.sp_minor.setValue(minor)
 
     def values(self):
-        return {"Axis": selected_face_normal(),
-                "Major": round(self.sp_major.value(), 3),
-                "Pitch": round(self.sp_pitch.value(), 3),
-                "Length": round(self.sp_len.value(), 3),
-                "Minor": round(self.sp_minor.value(), 3),
-                "Relief": self.chk_rel.isChecked(),
-                "ReliefDia": round(self.sp_rdia.value(), 3),
-                "ReliefLen": round(self.sp_rlen.value(), 3),
-                "Drain": self.chk_drain.isChecked(),
-                "DrainDia": round(self.sp_ddia.value(), 3)}
+        return {
+            "Axis": selected_face_normal(),
+            "Major": round(self.sp_major.value(), 3),
+            "Pitch": round(self.sp_pitch.value(), 3),
+            "Length": round(self.sp_len.value(), 3),
+            "Minor": round(self.sp_minor.value(), 3),
+            "Relief": self.chk_rel.isChecked(),
+            "ReliefDia": round(self.sp_rdia.value(), 3),
+            "ReliefLen": round(self.sp_rlen.value(), 3),
+            "Drain": self.chk_drain.isChecked(),
+            "DrainDia": round(self.sp_ddia.value(), 3),
+        }
 
     def _targets(self):
         if self._existing is not None:
@@ -1544,32 +1777,38 @@ class ThreadTaskPanel:
         body = self._target_body()
         extras = []
         if self.chk_rel.isChecked():
-            extras.append("relief O%.1f x %.1f" % (self.sp_rdia.value(),
-                                                   self.sp_rlen.value()))
+            extras.append(
+                f"relief O{self.sp_rdia.value():.1f} x {self.sp_rlen.value():.1f}"
+            )
         if self.chk_drain.isChecked():
-            extras.append("drain O%.1f, direction searched at build"
-                          % self.sp_ddia.value())
+            extras.append(
+                f"drain O{self.sp_ddia.value():.1f}, direction searched at build"
+            )
         extras.append("axis from each picked circle, turned into the material")
         diameters = [2.0 * site["radius"] for site in self._picks]
         small = [d for d in diameters if d < minor * 0.9]
         if small:
-            extras.append("O%.2f is under the tap core O%.2f - looks like a "
-                          "clearance or drain hole, not a thread"
-                          % (min(small), minor))
+            extras.append(
+                f"O{min(small):.2f} is under the tap core O{minor:.2f} - looks like a "
+                "clearance or drain hole, not a thread"
+            )
         big = [d for d in diameters if d > major * 1.05]
         if big:
-            extras.append("O%.2f is wider than the thread's major O%.2f - a "
-                          "ribbon cutter removes nothing from that wall"
-                          % (max(big), major))
+            extras.append(
+                f"O{max(big):.2f} is wider than the thread's major O{major:.2f} - a "
+                "ribbon cutter removes nothing from that wall"
+            )
         self.txt.setText(
-            "holes   %d circle(s) picked\n"
-            "threads %d turns over %.2f mm\n"
-            "major   %.3f   pitch %.3f   minor %.3f\n"
-            "picked  %s"
-            % (count, thread_count(lengths, pitch), lengths, major, pitch, minor,
-               ", ".join("O%.2f" % d for d in diameters)))
-        head = ("body  %s\n" % body.Label) if body is not None else (
-            "no PartDesign Body found - select it in the tree first\n")
+            f"holes   {count} circle(s) picked\n"
+            f"threads {thread_count(lengths, pitch)} turns over {lengths:.2f} mm\n"
+            f"major   {major:.3f}   pitch {pitch:.3f}   minor {minor:.3f}\n"
+            f"picked  {', '.join(f'O{d:.2f}' for d in diameters)}"
+        )
+        head = (
+            (f"body  {body.Label}\n")
+            if body is not None
+            else ("no PartDesign Body found - select it in the tree first\n")
+        )
         self.note.setText(head + "\n".join(extras))
 
     def refresh(self):
@@ -1578,44 +1817,54 @@ class ThreadTaskPanel:
             return
         hole = self._targets()
         if hole is None:
-            self.txt.setText("Select the sketch holding the hole circles or points, "
-                             "or pick circles off the model")
+            self.txt.setText(
+                "Select the sketch holding the hole circles or points, "
+                "or pick circles off the model"
+            )
             return
         try:
-            p = preview(hole, self.sp_major.value(), self.sp_pitch.value(),
-                        self.sp_len.value(), self.sp_minor.value())
+            p = preview(
+                hole,
+                self.sp_major.value(),
+                self.sp_pitch.value(),
+                self.sp_len.value(),
+                self.sp_minor.value(),
+            )
         except Exception as exc:
-            self.txt.setText("cannot preview: %s" % exc)
+            self.txt.setText(f"cannot preview: {exc}")
             return
         self.txt.setText(
-            "holes   %d site(s)\n"
-            "threads %d turns over %.2f mm\n"
-            "major   %.3f   pitch %.3f\n"
-            "minor   %.3f (bore reaches r %.3f)"
-            % (p["holes"], p["threads"], self.sp_len.value(),
-               p["major"], p["pitch"], p["minor"], p["inner_radius"]))
+            f"holes   {p['holes']} site(s)\n"
+            f"threads {p['threads']} turns over {self.sp_len.value():.2f} mm\n"
+            f"major   {p['major']:.3f}   pitch {p['pitch']:.3f}\n"
+            f"minor   {p['minor']:.3f} (bore reaches r {p['inner_radius']:.3f})"
+        )
         extras = []
         if self.chk_rel.isChecked():
-            extras.append("relief O%.1f x %.1f" % (self.sp_rdia.value(), self.sp_rlen.value()))
+            extras.append(
+                f"relief O{self.sp_rdia.value():.1f} x {self.sp_rlen.value():.1f}"
+            )
         if self.chk_drain.isChecked():
-            extras.append("drain O%.1f, direction searched at build"
-                          % self.sp_ddia.value())
+            extras.append(
+                f"drain O{self.sp_ddia.value():.1f}, direction searched at build"
+            )
         face = selected_face_normal()
         if face.Length > 1e-9:
-            extras.append("axis from the selected face: (%.2f, %.2f, %.2f)"
-                          % (face.x, face.y, face.z))
+            extras.append(
+                f"axis from the selected face: ({face.x:.2f}, {face.y:.2f}, {face.z:.2f})"
+            )
         elif self._existing is not None and self._existing.Axis.Length > 1e-9:
-            extras.append("axis fixed: (%.2f, %.2f, %.2f)"
-                          % (self._existing.Axis.x, self._existing.Axis.y,
-                             self._existing.Axis.z))
+            extras.append(
+                f"axis fixed: ({self._existing.Axis.x:.2f}, {self._existing.Axis.y:.2f}, {self._existing.Axis.z:.2f})"
+            )
         else:
             extras.append("axis from the sketch plane and the nearest surface")
-        self.note.setText("hole sketch  %s\n%s"
-                          % (hole.Name, "\n".join(extras)))
+        self.note.setText("hole sketch  {}\n{}".format(hole.Name, "\n".join(extras)))
 
     def getStandardButtons(self):
         from PySide6 import QtWidgets
-        return (QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+
+        return QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel
 
     def accept(self):
         doc = App.ActiveDocument
@@ -1628,12 +1877,14 @@ class ThreadTaskPanel:
                 doc.commitTransaction()
             except Exception as exc:
                 doc.abortTransaction()
-                self.txt.setText("ABORTED: %s" % exc)
+                self.txt.setText(f"ABORTED: {exc}")
                 return
             if added:
                 App.Console.PrintMessage(
-                    "ThreadCut: %d circle(s) added to %s, %d hole(s) now\n"
-                    % (len(added), self._existing.Hole.Name, self._existing.Holes))
+                    f"ThreadCut: {len(added)} circle(s) added to "
+                    f"{self._existing.Hole.Name}, "
+                    f"{self._existing.Holes} hole(s) now\n"
+                )
             save_state(values)
             self._gui.Control.closeDialog()
             return
@@ -1641,8 +1892,10 @@ class ThreadTaskPanel:
         if self._picks:
             body = self._target_body()
             if body is None:
-                self.txt.setText("No PartDesign Body to thread: select the Body in "
-                                 "the tree, or pick circles on a part inside one.")
+                self.txt.setText(
+                    "No PartDesign Body to thread: select the Body in "
+                    "the tree, or pick circles on a part inside one."
+                )
                 return
             doc.openTransaction("Thread cut")
             try:
@@ -1650,12 +1903,14 @@ class ThreadTaskPanel:
                 doc.commitTransaction()
             except Exception as exc:
                 doc.abortTransaction()
-                self.txt.setText("ABORTED: %s" % exc)
+                self.txt.setText(f"ABORTED: {exc}")
                 return
             for obj, sketch in made:
                 App.Console.PrintMessage(
-                    "ThreadCut: %s from %s (%d hole(s)), %d turns, %.2f mm3 removed\n"
-                    % (obj.Name, sketch.Name, obj.Holes, obj.Threads, obj.Removed))
+                    f"ThreadCut: {obj.Name} from {sketch.Name} "
+                    f"({obj.Holes} hole(s)), {obj.Threads} turns, "
+                    f"{obj.Removed:.2f} mm3 removed\n"
+                )
             save_state(values)
             self._gui.Control.closeDialog()
             return
@@ -1676,20 +1931,27 @@ class ThreadTaskPanel:
             return
         doc.openTransaction("Thread cut")
         try:
-            obj = make_feature(doc, body, hole,
-                               major=values["Major"], pitch=values["Pitch"],
-                               length=values["Length"], minor=values["Minor"],
-                               axis=values.get("Axis"))
+            obj = make_feature(
+                doc,
+                body,
+                hole,
+                major=values["Major"],
+                pitch=values["Pitch"],
+                length=values["Length"],
+                minor=values["Minor"],
+                axis=values.get("Axis"),
+            )
             doc.commitTransaction()
         except Exception as exc:
             doc.abortTransaction()
-            self.txt.setText("ABORTED: %s" % exc)
+            self.txt.setText(f"ABORTED: {exc}")
             return
         doc.recompute()
         save_state(values)
         App.Console.PrintMessage(
-            "ThreadCut: %s, %d hole(s), %d turns, %.2f mm3 removed\n"
-            % (obj.Name, obj.Holes, obj.Threads, obj.Removed))
+            f"ThreadCut: {obj.Name}, {obj.Holes} hole(s), "
+            f"{obj.Threads} turns, {obj.Removed:.2f} mm3 removed\n"
+        )
         self._gui.Control.closeDialog()
 
     def reject(self):
@@ -1700,6 +1962,7 @@ class ThreadTaskPanel:
 def show_panel(existing=None):
     """Open the task panel - from the macro, or by double-clicking the feature."""
     import FreeCADGui as Gui
+
     # A second run must replace the open panel: FreeCAD otherwise leaves the old
     # instance docked and shows nothing new, which reads as "the button did nothing".
     try:

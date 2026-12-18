@@ -28,29 +28,52 @@ import os
 import FreeCAD as App
 import Part
 
-__version__ = "2026.11.29a"
+__version__ = "2026.12.19a"
 
-DEFAULTS = {"Aperture": 12.0, "Strut": 1.5, "Overshoot": 500.0}
+PATTERNS = ("Square", "Round", "Diamond", "Hex")
+DEFAULTS = {
+    "Pattern": "Square",
+    "Aperture": 12.0,
+    "Strut": 1.5,
+    "Overshoot": 500.0,
+    "WholeOnly": False,
+}
 MARGIN = 0.5  # mm of cut either side of the measured material
 
 
-def _outer_face(sketch, min_area=1e-6):
-    """The sketch's biggest closed wire as a planar face, in world coordinates."""
-    best = None
-    for wire in sketch.Shape.Wires:
-        if not wire.isClosed():
-            continue
-        try:
-            face = Part.Face(wire)
-        except Exception:
-            continue
-        if face.Area < min_area:
-            continue
-        if best is None or face.Area > best.Area:
-            best = face
-    if best is None:
+def _profile_faces(sketch, min_area=1e-6):
+    """Every closed profile in the sketch as a planar face, in world coords.
+
+    A sketch does not have to be one joined loop: several disconnected areas (or
+    an outline with a hole) are all profiles of the one zone. FaceMakerBullseye
+    nests wires, so a hole is subtracted from the face that surrounds it instead
+    of being vented as a second positive area.
+    """
+    wires = [w for w in sketch.Shape.Wires if w.isClosed()]
+    if not wires:
         raise ValueError(f"sketch {sketch.Name} has no closed profile")
-    return best
+    faces = []
+    try:
+        shape = Part.makeFace(Part.makeCompound(wires), "Part::FaceMakerBullseye")
+        faces = [f for f in shape.Faces if f.Area >= min_area]
+    except Exception:
+        faces = []
+    if not faces:
+        for wire in wires:
+            try:
+                face = Part.Face(wire)
+            except Exception:
+                continue
+            if face.Area >= min_area:
+                faces.append(face)
+    if not faces:
+        raise ValueError(f"sketch {sketch.Name} has no closed profile")
+    return faces
+
+
+def _outer_face(sketch, min_area=1e-6):
+    """The sketch's biggest closed profile as a planar face."""
+    return max(_profile_faces(sketch, min_area), key=lambda face: face.Area)
 
 
 def _prism(face, normal, half):
@@ -58,6 +81,264 @@ def _prism(face, normal, half):
     solid = face.extrude(normal * (2.0 * half))
     solid.translate(normal * -half)
     return solid
+
+
+def _ring_points(wire, inverse, deflection=0.05):
+    """A wire as a closed polyline in sketch coordinates (curves sampled)."""
+    pts = []
+    try:
+        raw = wire.discretize(Deflection=deflection)
+    except Exception:
+        raw = [v.Point for v in wire.Vertexes]
+    for point in raw:
+        local = inverse.multVec(point)
+        pair = (local.x, local.y)
+        if (
+            not pts
+            or abs(pair[0] - pts[-1][0]) > 1e-9
+            or abs(pair[1] - pts[-1][1]) > 1e-9
+        ):
+            pts.append(pair)
+    if (
+        len(pts) > 1
+        and abs(pts[0][0] - pts[-1][0]) < 1e-9
+        and abs(pts[0][1] - pts[-1][1]) < 1e-9
+    ):
+        pts.pop()
+    return pts
+
+
+def _polygons_from_faces(faces, placement):
+    """Each profile face as (outer ring, [hole rings]) in sketch coordinates."""
+    inverse = placement.inverse()
+    polygons = []
+    for face in faces:
+        outer = _ring_points(face.OuterWire, inverse)
+        holes = [
+            _ring_points(wire, inverse)
+            for wire in face.Wires
+            if not wire.isSame(face.OuterWire)
+        ]
+        polygons.append((outer, holes))
+    return polygons
+
+
+def _profile_polygons(sketch):
+    return _polygons_from_faces(_profile_faces(sketch), sketch.Placement)
+
+
+def _clip_half(pts, axis, value, keep_greater):
+    """Sutherland-Hodgman clip of a polygon by one axis-aligned half-plane."""
+    if not pts:
+        return []
+    out = []
+    prev = pts[-1]
+    prev_in = prev[axis] >= value if keep_greater else prev[axis] <= value
+    for cur in pts:
+        cur_in = cur[axis] >= value if keep_greater else cur[axis] <= value
+        if cur_in != prev_in:
+            denom = cur[axis] - prev[axis]
+            ratio = (value - prev[axis]) / denom if denom else 0.0
+            if axis == 0:
+                out.append((value, prev[1] + ratio * (cur[1] - prev[1])))
+            else:
+                out.append((prev[0] + ratio * (cur[0] - prev[0]), value))
+        if cur_in:
+            out.append(cur)
+        prev, prev_in = cur, cur_in
+    return out
+
+
+def _poly_area(pts):
+    if len(pts) < 3:
+        return 0.0
+    area = 0.0
+    for i, (ax, ay) in enumerate(pts):
+        bx, by = pts[(i + 1) % len(pts)]
+        area += ax * by - bx * ay
+    return abs(area) * 0.5
+
+
+def _convex_clip_area(subject, clip):
+    """Area of subject polygon inside a CCW convex clip polygon."""
+    out = list(subject)
+    for i in range(len(clip)):
+        if not out:
+            return 0.0
+        ax, ay = clip[i]
+        bx, by = clip[(i + 1) % len(clip)]
+        ex, ey = bx - ax, by - ay
+
+        def side(point, ax=ax, ay=ay, ex=ex, ey=ey):
+            return ex * (point[1] - ay) - ey * (point[0] - ax)
+
+        inp = out
+        out = []
+        prev = inp[-1]
+        pv = side(prev)
+        pin = pv >= -1e-12
+        for cur in inp:
+            cv = side(cur)
+            cin = cv >= -1e-12
+            if cin != pin:
+                denom = pv - cv
+                t = pv / denom if abs(denom) > 1e-15 else 0.0
+                out.append(
+                    (
+                        prev[0] + t * (cur[0] - prev[0]),
+                        prev[1] + t * (cur[1] - prev[1]),
+                    )
+                )
+            if cin:
+                out.append(cur)
+            prev, pv, pin = cur, cv, cin
+    return _poly_area(out)
+
+
+OUTLINE_SEGMENTS = 128
+_OUTLINE_CACHE = {}
+
+
+def _aperture_points(pattern, aperture):
+    """CCW outline of one aperture at the origin in sketch coordinates.
+
+    Aperture is the side (Square), diameter (Round), tip-to-tip diagonal
+    (Diamond), or flat-to-flat width across X (Hex, pointy-top).
+    """
+    key = (pattern, round(float(aperture), 6))
+    cached = _OUTLINE_CACHE.get(key)
+    if cached is not None:
+        return cached
+    a = float(aperture)
+    if pattern == "Square":
+        pts = [
+            (-a / 2.0, -a / 2.0),
+            (a / 2.0, -a / 2.0),
+            (a / 2.0, a / 2.0),
+            (-a / 2.0, a / 2.0),
+        ]
+    elif pattern == "Diamond":
+        pts = [(a / 2.0, 0.0), (0.0, a / 2.0), (-a / 2.0, 0.0), (0.0, -a / 2.0)]
+    elif pattern == "Hex":
+        r = a / math.sqrt(3.0)
+        pts = [
+            (
+                r * math.cos(math.radians(30 + 60 * k)),
+                r * math.sin(math.radians(30 + 60 * k)),
+            )
+            for k in range(6)
+        ]
+    elif pattern == "Round":
+        r = a / 2.0
+        pts = [
+            (
+                r * math.cos(2.0 * math.pi * k / OUTLINE_SEGMENTS),
+                r * math.sin(2.0 * math.pi * k / OUTLINE_SEGMENTS),
+            )
+            for k in range(OUTLINE_SEGMENTS)
+        ]
+    else:
+        raise ValueError(f"unknown pattern {pattern}")
+    _OUTLINE_CACHE[key] = pts
+    return pts
+
+
+def _aperture_face(pattern, aperture):
+    """One aperture as a planar face at the origin, z=0."""
+    if pattern == "Round":
+        circle = Part.Circle(App.Vector(0, 0, 0), App.Vector(0, 0, 1), aperture / 2.0)
+        return Part.Face(Part.Wire([Part.Edge(circle)]))
+    pts = _aperture_points(pattern, aperture)
+    vecs = [App.Vector(x, y, 0.0) for x, y in pts]
+    vecs.append(vecs[0])
+    return Part.Face(Part.makePolygon(vecs))
+
+
+def _aperture_poly_area(pattern, aperture):
+    return _poly_area(_aperture_points(pattern, aperture))
+
+
+def _pattern_pitch(pattern, aperture, strut):
+    px = aperture + strut
+    if pattern == "Hex":
+        return px, math.sqrt(3.0) / 2.0 * px
+    return px, px
+
+
+def _pattern_half_extents(pattern, aperture):
+    if pattern == "Hex":
+        return aperture / 2.0, aperture / math.sqrt(3.0)
+    return aperture / 2.0, aperture / 2.0
+
+
+def _poly_rect_area(poly, x0, y0, x1, y1):
+    """Area of a polygon inside an axis-aligned rectangle."""
+    pts = _clip_half(poly, 0, x0, True)
+    pts = _clip_half(pts, 0, x1, False)
+    pts = _clip_half(pts, 1, y0, True)
+    pts = _clip_half(pts, 1, y1, False)
+    return _poly_area(pts)
+
+
+def _profile_area_in_rect(polygons, x0, y0, x1, y1):
+    """Area of the union of profile polygons inside a rectangle."""
+    area = 0.0
+    for outer, holes in polygons:
+        part = _poly_rect_area(outer, x0, y0, x1, y1)
+        if part <= 0.0:
+            continue
+        for hole in holes:
+            part -= _poly_rect_area(hole, x0, y0, x1, y1)
+        if part > 0.0:
+            area += part
+    return area
+
+
+def _profile_area_in_convex(polygons, clip_pts, cx, cy):
+    shifted = [(cx + x, cy + y) for x, y in clip_pts]
+    area = 0.0
+    for outer, holes in polygons:
+        part = _convex_clip_area(outer, shifted)
+        if part <= 0.0:
+            continue
+        for hole in holes:
+            part -= _convex_clip_area(hole, shifted)
+        if part > 0.0:
+            area += part
+    return area
+
+
+def _profile_area_in_aperture(polygons, pattern, aperture, cx, cy):
+    if pattern == "Square":
+        half = aperture / 2.0
+        return _profile_area_in_rect(
+            polygons, cx - half, cy - half, cx + half, cy + half
+        )
+    return _profile_area_in_convex(
+        polygons, _aperture_points(pattern, aperture), cx, cy
+    )
+
+
+def _profile_area(polygons):
+    area = 0.0
+    for outer, holes in polygons:
+        part = _poly_area(outer)
+        for hole in holes:
+            part -= _poly_area(hole)
+        area += max(part, 0.0)
+    return area
+
+
+def _whole_in(polygons, cx, cy, aperture, tolerance=1e-4, pattern="Square"):
+    if pattern == "Square":
+        half = aperture / 2.0
+        got = _profile_area_in_rect(
+            polygons, cx - half, cy - half, cx + half, cy + half
+        )
+        return got >= aperture * aperture - tolerance
+    full = _aperture_poly_area(pattern, aperture)
+    got = _profile_area_in_aperture(polygons, pattern, aperture, cx, cy)
+    return got >= full - max(tolerance, 1e-6 * full)
 
 
 def _material_span(shape, point, normal, reach=1000.0):
@@ -88,18 +369,50 @@ def _material_span(shape, point, normal, reach=1000.0):
     return None
 
 
-def _extent(face, placement):
-    """The profile's bounds in sketch coordinates, from its vertices."""
+def _extent(faces, placement):
+    """The profile's bounds in sketch coordinates, from its sampled outline."""
+    if not isinstance(faces, (list, tuple)):
+        faces = [faces]
     inverse = placement.inverse()
-    pts = [inverse.multVec(v.Point) for v in face.OuterWire.Vertexes]
-    xs = [p.x for p in pts]
-    ys = [p.y for p in pts]
+    xs = []
+    ys = []
+    for face in faces:
+        for x, y in _ring_points(face.OuterWire, inverse):
+            xs.append(x)
+            ys.append(y)
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def _centres(face, placement, aperture, pitch, offx=0.0, offy=0.0):
-    """Centre of every aperture, plus the column and row counts."""
-    x0, y0, x1, y1 = _extent(face, placement)
+def _centres(faces, placement, aperture, pitch, offx=0.0, offy=0.0, pattern="Square"):
+    """Centre of every aperture in the grid, plus the column and row counts."""
+    x0, y0, x1, y1 = _extent(faces, placement)
+    if pattern == "Hex":
+        px = pitch
+        py = math.sqrt(3.0) / 2.0 * px
+        width = aperture
+        height = 2.0 * aperture / math.sqrt(3.0)
+        span_x = x1 - x0
+        span_y = y1 - y0
+        cx0 = (x0 + x1) / 2.0
+        cy0 = (y0 + y1) / 2.0
+        ny = max(2 * (math.ceil((span_y / 2.0 + height / 2.0) / py - 1e-9) - 1) + 1, 1)
+        n0 = max(2 * (math.ceil((span_x / 2.0 + width / 2.0) / px - 1e-9) - 1) + 1, 1)
+        n1 = 2 * max(math.ceil((1.0 + (span_x - width) / px) / 2.0 - 1e-9), 1)
+        mid = (ny - 1) // 2
+        spots = []
+        per_row = []
+        for j in range(ny):
+            y = cy0 + (j - mid) * py + offy
+            if (j - mid) % 2 == 0:
+                count = n0
+                offsets = [(k - (n0 // 2)) * px for k in range(n0)]
+            else:
+                count = n1
+                offsets = [(k - (n1 // 2) + 0.5) * px for k in range(n1)]
+            per_row.append(count)
+            for dx in offsets:
+                spots.append((cx0 + dx + offx, y))
+        return spots, max(per_row), ny
 
     def run(low, high):
         span = high - low
@@ -124,50 +437,198 @@ def _centres(face, placement, aperture, pitch, offx=0.0, offy=0.0):
     return spots, nx, ny
 
 
-def preview(zone, aperture, strut, offx=0.0, offy=0.0):
+def _boundary_coords(faces, placement):
+    """Every meaningful profile boundary coordinate, in sketch coordinates."""
+    inverse = placement.inverse()
+    xs = []
+    ys = []
+    for face in faces:
+        for wire in face.Wires:
+            for edge in wire.Edges:
+                try:
+                    pts = [inverse.multVec(p) for p in edge.discretize(Deflection=0.05)]
+                except Exception:
+                    pts = [inverse.multVec(v.Point) for v in edge.Vertexes]
+                if not pts:
+                    continue
+                xs.extend(
+                    (pts[0].x, pts[-1].x, min(p.x for p in pts), max(p.x for p in pts))
+                )
+                ys.extend(
+                    (pts[0].y, pts[-1].y, min(p.y for p in pts), max(p.y for p in pts))
+                )
+    return xs, ys
+
+
+def _phase_values(coords, start, size, pitch):
+    """Candidate grid offsets (one axis): edge-aligned phases plus midpoints."""
+    half = pitch / 2.0
+    values = {0.0}
+    for coord in coords:
+        for edge in (coord, coord - size):
+            phase = (edge - start) % pitch
+            if phase > half:
+                phase -= pitch
+            values.add(round(phase, 6))
+    ordered = sorted(values)
+    extra = []
+    for i, low in enumerate(ordered):
+        high = ordered[i + 1] if i + 1 < len(ordered) else ordered[0] + pitch
+        middle = (low + high) / 2.0
+        if middle > half:
+            middle -= pitch
+        extra.append(round(middle, 6))
+    return sorted(values.union(extra))
+
+
+def _centroid_of_faces(faces, placement):
+    total = sum(face.Area for face in faces)
+    if total <= 0:
+        return 0.0, 0.0
+    point = App.Vector(
+        sum(face.CenterOfMass.x * face.Area for face in faces) / total,
+        sum(face.CenterOfMass.y * face.Area for face in faces) / total,
+        sum(face.CenterOfMass.z * face.Area for face in faces) / total,
+    )
+    local = placement.inverse().multVec(point)
+    return local.x, local.y
+
+
+def _fit_offsets(faces, placement, aperture, pitch, pattern="Square"):
+    """Offset (dx, dy) that fits the most whole apertures, centred on the profile."""
+    spots, _nx, _ny = _centres(faces, placement, aperture, pitch, 0.0, 0.0, pattern)
+    if not spots:
+        return 0.0, 0.0
+    polygons = _polygons_from_faces(faces, placement)
+    xs, ys = _boundary_coords(faces, placement)
+    half_x, half_y = _pattern_half_extents(pattern, aperture)
+    _px, py = _pattern_pitch(pattern, aperture, pitch - aperture)
+    base_sx = spots[0][0] - half_x
+    base_sy = spots[0][1] - half_y
+    dxs = _phase_values(xs, base_sx, 2.0 * half_x, pitch)
+    if pattern == "Hex":
+        shifted = []
+        for value in dxs:
+            other = value + pitch / 2.0
+            if other > pitch / 2.0:
+                other -= pitch
+            shifted.append(round(other, 6))
+        dxs = sorted(set(dxs).union(shifted))
+    dys = _phase_values(ys, base_sy, 2.0 * half_y, py)
+    target_x, target_y = _centroid_of_faces(faces, placement)
+    best = None
+    best_key = None
+    for dx in dxs:
+        for dy in dys:
+            kept = []
+            for cx, cy in spots:
+                mx, my = cx + dx, cy + dy
+                if _whole_in(polygons, mx, my, aperture, pattern=pattern):
+                    kept.append((mx, my))
+            if kept:
+                mid_x = (min(p[0] for p in kept) + max(p[0] for p in kept)) / 2.0
+                mid_y = (min(p[1] for p in kept) + max(p[1] for p in kept)) / 2.0
+                centre_dist = abs(mid_x - target_x) + abs(mid_y - target_y)
+                key = (len(kept), -centre_dist, -(abs(dx) + abs(dy)))
+            else:
+                key = (0, 0.0, -(abs(dx) + abs(dy)))
+            if best_key is None or key > best_key:
+                best_key = key
+                best = (dx, dy)
+    return best if best is not None else (0.0, 0.0)
+
+
+def preview(
+    zone,
+    aperture,
+    strut,
+    offx=0.0,
+    offy=0.0,
+    fill=None,
+    whole_only=False,
+    pattern="Square",
+):
     """What the vent would be, without creating it - for live panel feedback."""
-    face = _outer_face(zone)
-    pitch = aperture + strut
-    spots, nx, ny = _centres(face, zone.Placement, aperture, pitch, offx, offy)
-    x0, y0, x1, y1 = _extent(face, zone.Placement)
+    pattern = pattern if pattern in PATTERNS else "Square"
+    faces = _profile_faces(zone)
+    polygons = _polygons_from_faces(faces, zone.Placement)
+    pitch_x, pitch_y = _pattern_pitch(pattern, aperture, strut)
+    if whole_only:
+        dx, dy = _fit_offsets(faces, zone.Placement, aperture, pitch_x, pattern)
+        offx += dx
+        offy += dy
+    spots, nx, ny = _centres(
+        faces, zone.Placement, aperture, pitch_x, offx, offy, pattern
+    )
+    fill_polygons = _profile_polygons(fill) if fill is not None else []
+    profile = _profile_area(polygons)
+    full_area = _aperture_poly_area(pattern, aperture)
+    whole_tol = max(1e-4, 1e-6 * full_area)
+    kept = 0
     area = 0.0
     for cx, cy in spots:
-        wide = min(cx + aperture / 2.0, x1) - max(cx - aperture / 2.0, x0)
-        tall = min(cy + aperture / 2.0, y1) - max(cy - aperture / 2.0, y0)
-        if wide > 1e-6 and tall > 1e-6:
-            area += wide * tall
-    # The open area between the bars is the same for both directions of a
-    # rectangular profile, so the strut covered is the aperture minus the width
-    # of one bar - report the fraction of the profile the holes occupy.
+        inside = _profile_area_in_aperture(polygons, pattern, aperture, cx, cy)
+        if whole_only and inside < full_area - whole_tol:
+            continue
+        kept += 1
+        open_part = inside
+        if fill_polygons:
+            covered = _profile_area_in_aperture(
+                fill_polygons, pattern, aperture, cx, cy
+            )
+            open_part = max(0.0, open_part - covered)
+        area += open_part
+    x0, y0, x1, y1 = _extent(faces, zone.Placement)
     box = (x1 - x0) * (y1 - y0)
     return {
         "nx": nx,
         "ny": ny,
-        "pitch": pitch,
-        "count": len(spots),
+        "pitch": pitch_x,
+        "pitch_x": pitch_x,
+        "pitch_y": pitch_y,
+        "pattern": pattern,
+        "count": kept,
         "open": area,
         "box": box,
-        "openness": (area / box) if box else 0.0,
-        "profile": face.Area,
+        "openness": (area / profile) if profile else 0.0,
+        "profile": profile,
+        "profiles": len(faces),
     }
 
 
 def _grid(
-    face, placement, aperture, pitch, half, offx=0.0, offy=0.0, zmin=None, zmax=None
+    faces,
+    placement,
+    aperture,
+    pitch,
+    half,
+    offx=0.0,
+    offy=0.0,
+    zmin=None,
+    zmax=None,
+    whole_only=False,
+    pattern="Square",
 ):
     """Every aperture as a solid, laid out symmetrically about the profile."""
-    spots, nx, ny = _centres(face, placement, aperture, pitch, offx, offy)
+    if whole_only:
+        dx, dy = _fit_offsets(faces, placement, aperture, pitch, pattern)
+        offx += dx
+        offy += dy
+    spots, nx, ny = _centres(faces, placement, aperture, pitch, offx, offy, pattern)
+    if whole_only:
+        polygons = _polygons_from_faces(faces, placement)
+        spots = [
+            (cx, cy)
+            for cx, cy in spots
+            if _whole_in(polygons, cx, cy, aperture, pattern=pattern)
+        ]
     solids = []
     for cx, cy in spots:
         low, high = (-half, half) if zmin is None else (zmin, zmax)
-        tool = Part.makeBox(
-            aperture,
-            aperture,
-            high - low,
-            App.Vector(-aperture / 2.0, -aperture / 2.0, low),
-        )
+        face = _aperture_face(pattern, aperture)
+        tool = face.extrude(App.Vector(0.0, 0.0, high - low))
         tool.Placement = placement.multiply(
-            App.Placement(App.Vector(cx, cy, 0.0), App.Rotation())
+            App.Placement(App.Vector(cx, cy, low), App.Rotation())
         )
         solids.append(tool)
     return solids, nx, ny
@@ -177,6 +638,7 @@ class Vent:
     """Proxy: recomputed by FreeCAD whenever a linked sketch or a property moves."""
 
     def __init__(self, obj):
+        self.version = __version__
         obj.Proxy = self
 
     def execute(self, obj):
@@ -188,7 +650,11 @@ class Vent:
             return
         try:
             normal = obj.Zone.Placement.Rotation.multVec(App.Vector(0, 0, 1))
-            face = _outer_face(obj.Zone)
+            faces = _profile_faces(obj.Zone)
+            main_face = max(faces, key=lambda face: face.Area)
+            profile_area = sum(face.Area for face in faces)
+            whole_only = bool(getattr(obj, "WholeOnly", False))
+            pattern = _pattern_of(obj)
             # PropertyLength comes back as a Quantity; the maths below is in mm.
             aperture = float(obj.Aperture)
             pitch = aperture + float(obj.Strut)
@@ -201,7 +667,7 @@ class Vent:
                 span = (-depth, depth)
                 thickness = 2.0 * depth
             elif base is not None:
-                found = _material_span(base, face.CenterOfMass, normal)
+                found = _material_span(base, main_face.CenterOfMass, normal)
                 if found is not None:
                     thickness = found[1] - found[0]
                     span = (found[0] - MARGIN, found[1] + MARGIN)
@@ -209,13 +675,15 @@ class Vent:
                 half = max(float(obj.Overshoot), 1.0)
                 span = (-half, half)
                 thickness = 2.0 * half
-                obj.Depth = "override %.2f mm" % (2 * half)
+                obj.Depth = f"override {2 * half:.2f} mm"
             else:
-                obj.Depth = "%.2f mm" % (span[1] - span[0])
+                obj.Depth = f"{span[1] - span[0]:.2f} mm"
             reach = max(abs(span[0]), abs(span[1]))
-            zone_solid = _prism(face, normal, reach)
+            zone_solid = Part.makeCompound(
+                [_prism(face, normal, reach) for face in faces]
+            )
             solids, nx, ny = _grid(
-                face,
+                faces,
                 obj.Zone.Placement,
                 aperture,
                 pitch,
@@ -224,31 +692,44 @@ class Vent:
                 offy,
                 span[0],
                 span[1],
+                whole_only,
+                pattern,
             )
             if not solids:
                 obj.Shape = keep
                 obj.Status = "no apertures fit the zone"
                 return
-            cutter = solids[0]
-            for solid in solids[1:]:
-                cutter = cutter.fuse(solid)
+            # One compound tool instead of fusing every box into the next: the
+            # cascade was N boolean ops and dominated the rebuild (27 boxes:
+            # 0.17 s fused vs 0.06 s as a compound, same cut).
+            cutter = Part.makeCompound(solids)
             if obj.Fill is not None:
-                cutter = cutter.cut(_prism(_outer_face(obj.Fill), normal, reach))
+                fill_faces = _profile_faces(obj.Fill)
+                if fill_faces:
+                    cutter = cutter.cut(
+                        Part.makeCompound(
+                            [_prism(face, normal, reach) for face in fill_faces]
+                        )
+                    )
             cutter = cutter.common(zone_solid)
+            if not cutter.Solids:
+                obj.Shape = keep
+                obj.Status = "no apertures fit the zone"
+                return
             if base is None:
                 raise ValueError("no base solid - the Body's tip has no material")
+            base_volume = base.Volume
             obj.Shape = base.cut(cutter)
             obj.Grid = f"{nx} x {ny}"
             # openness = the area actually cut / the profile's own area, so a
             # fill or an L both land on the truth rather than on the grid maths.
-            cut = base.Volume - obj.Shape.Volume if base is not None else 0.0
-            profile = float(face.Area)
+            cut = base_volume - obj.Shape.Volume
             obj.Openness = (
-                round((cut / max(thickness, 1e-6)) / profile, 4) if profile > 0 else 0.0
+                round((cut / max(thickness, 1e-6)) / profile_area, 4)
+                if profile_area > 0
+                else 0.0
             )
-            obj.Removed = (
-                round((base.Volume - obj.Shape.Volume), 2) if base is not None else 0.0
-            )
+            obj.Removed = round(cut, 2)
             obj.Status = "ok"
         except Exception as exc:
             # Never wipe the Body because a sketch was mid-edit: hand back the
@@ -322,6 +803,20 @@ class VentViewProvider:
         # lives in VentFeature.FCMacro, so there is nothing to hand back here.
         return None
 
+    def claimChildren(self):
+        """Show the consumed zone/fill sketches under the feature, like a Pad."""
+        obj = getattr(self, "Object", None)
+        if obj is None and getattr(self, "ViewObject", None) is not None:
+            obj = getattr(self.ViewObject, "Object", None)
+        if obj is None:
+            return []
+        children = []
+        for name in ("Zone", "Fill"):
+            link = getattr(obj, name, None)
+            if link is not None and link not in children:
+                children.append(link)
+        return children
+
     def doubleClicked(self, vobj):
         # Opens the panel on THIS feature rather than answering the double-click
         # with silence.
@@ -356,12 +851,37 @@ def _solid_base(body):
     return None
 
 
+def _pattern_of(obj):
+    pattern = getattr(obj, "Pattern", DEFAULTS["Pattern"])
+    return pattern if pattern in PATTERNS else "Square"
+
+
+def _ensure_pattern_property(obj):
+    if "Pattern" in obj.PropertiesList:
+        return
+    obj.addProperty("App::PropertyEnumeration", "Pattern", "Vent", "Aperture shape")
+    obj.Pattern = list(PATTERNS)
+
+
 def apply_values(obj, values):
     """Write panel values onto a feature."""
     obj.Aperture = values["Aperture"]
     obj.Strut = values["Strut"]
     obj.OffsetX = values["OffsetX"]
     obj.OffsetY = values["OffsetY"]
+    if "Pattern" in values:
+        _ensure_pattern_property(obj)
+        pattern = values["Pattern"]
+        obj.Pattern = pattern if pattern in PATTERNS else "Square"
+    if "WholeOnly" in values:
+        if "WholeOnly" not in obj.PropertiesList:
+            obj.addProperty(
+                "App::PropertyBool",
+                "WholeOnly",
+                "Vent",
+                "Drop apertures clipped by the zone edge",
+            )
+        obj.WholeOnly = bool(values["WholeOnly"])
     if obj.Document:
         obj.Document.recompute()
     return obj
@@ -419,22 +939,38 @@ class VentTaskPanel:
         state = load_state()
         if existing is not None:
             state = {
+                "Pattern": getattr(existing, "Pattern", DEFAULTS["Pattern"]),
                 "Aperture": float(existing.Aperture),
                 "Strut": float(existing.Strut),
                 "OffsetX": float(existing.OffsetX),
                 "OffsetY": float(existing.OffsetY),
+                "WholeOnly": bool(getattr(existing, "WholeOnly", False)),
             }
+        self.cb_pattern = QtWidgets.QComboBox()
+        self.cb_pattern.addItems(PATTERNS)
+        pattern = state.get("Pattern", DEFAULTS["Pattern"])
+        if pattern not in PATTERNS:
+            pattern = "Square"
+        self.cb_pattern.setCurrentText(pattern)
         self.sp_ap = spin(
             0.5, 500.0, float(state.get("Aperture", DEFAULTS["Aperture"]))
         )
         self.sp_st = spin(0.2, 500.0, float(state.get("Strut", DEFAULTS["Strut"])))
         self.sp_ox = spin(-500.0, 500.0, float(state.get("OffsetX", 0.0)))
         self.sp_oy = spin(-500.0, 500.0, float(state.get("OffsetY", 0.0)))
-        form.addRow("Aperture mm", self.sp_ap)
+        form.addRow("Pattern", self.cb_pattern)
+        self.lbl_ap = QtWidgets.QLabel("Aperture mm")
+        form.addRow(self.lbl_ap, self.sp_ap)
         form.addRow("Strut mm", self.sp_st)
         form.addRow("Offset X mm", self.sp_ox)
         form.addRow("Offset Y mm", self.sp_oy)
         layout.addWidget(box)
+
+        self.chk_whole = QtWidgets.QCheckBox(
+            "Whole apertures only (stop at the last full row/column)"
+        )
+        self.chk_whole.setChecked(bool(state.get("WholeOnly", DEFAULTS["WholeOnly"])))
+        layout.addWidget(self.chk_whole)
 
         self.txt = QtWidgets.QLabel("")
         self.txt.setWordWrap(True)
@@ -447,15 +983,30 @@ class VentTaskPanel:
 
         for widget in (self.sp_ap, self.sp_st, self.sp_ox, self.sp_oy):
             widget.valueChanged.connect(self.refresh)
+        self.chk_whole.toggled.connect(self.refresh)
+        self.cb_pattern.currentTextChanged.connect(self._update_labels)
+        self.cb_pattern.currentTextChanged.connect(self.refresh)
+        self._update_labels()
         layout.addStretch(1)
         self.refresh()
 
+    def _update_labels(self):
+        suffix = {
+            "Square": "side",
+            "Round": "diameter",
+            "Diamond": "diagonal",
+            "Hex": "flat-to-flat",
+        }.get(self.cb_pattern.currentText(), "size")
+        self.lbl_ap.setText(f"Aperture ({suffix}) mm")
+
     def values(self):
         return {
+            "Pattern": self.cb_pattern.currentText(),
             "Aperture": round(self.sp_ap.value(), 3),
             "Strut": round(self.sp_st.value(), 3),
             "OffsetX": round(self.sp_ox.value(), 3),
             "OffsetY": round(self.sp_oy.value(), 3),
+            "WholeOnly": bool(self.chk_whole.isChecked()),
         }
 
     def _targets(self):
@@ -478,28 +1029,27 @@ class VentTaskPanel:
                 self.sp_st.value(),
                 self.sp_ox.value(),
                 self.sp_oy.value(),
+                fill=fill,
+                whole_only=self.chk_whole.isChecked(),
+                pattern=self.cb_pattern.currentText(),
             )
         except Exception as exc:
             self.txt.setText(f"cannot preview: {exc}")
             return
+        if abs(p["pitch_x"] - p["pitch_y"]) < 1e-9:
+            pitch_text = f"{p['pitch_x']:7.2f} mm"
+        else:
+            pitch_text = f"{p['pitch_x']:6.2f} x {p['pitch_y']:.2f} mm"
         self.txt.setText(
-            (
-                "pitch   {:7.2f} mm\n"
-                "grid    {:2d} x {:<2d}   ({} apertures)\n"
-                "open    {:7.1f} of {:.1f} mm2\n"
-                "        {:7.1f} % of the profile"
-            ).format(
-                p["pitch"],
-                p["nx"],
-                p["ny"],
-                p["count"],
-                p["open"],
-                p["box"],
-                100.0 * p["openness"],
-            )
+            f"pitch   {pitch_text}\n"
+            f"grid    {p['nx']:2d} x {p['ny']:<2d}   ({p['count']} apertures)\n"
+            f"open    {p['open']:7.1f} of {p['profile']:.1f} mm2\n"
+            f"        {100.0 * p['openness']:7.1f} % of the profile"
         )
         self.note.setText(
-            "zone  {}\nfill  {}".format(zone.Name, fill.Name if fill else "(none)")
+            f"zone  {zone.Name}  ({p['profiles']} profile"
+            f"{'' if p['profiles'] == 1 else 's'})\n"
+            f"fill  {fill.Name if fill else '(none)'}"
         )
 
     def getStandardButtons(self):
@@ -552,13 +1102,14 @@ class VentTaskPanel:
                 strut=values["Strut"],
                 offx=values["OffsetX"],
                 offy=values["OffsetY"],
+                whole_only=values["WholeOnly"],
+                pattern=values["Pattern"],
             )
             doc.commitTransaction()
         except Exception as exc:
             doc.abortTransaction()
             self.txt.setText(f"ABORTED: {exc}")
             return
-        doc.recompute()
         save_state(values)
         App.Console.PrintMessage(
             f"VentFeature: {obj.Name}, grid {obj.Grid}, {100.0 * obj.Openness:.1f}% open, removed {obj.Removed:.1f} mm3\n"
@@ -585,6 +1136,22 @@ def show_panel(existing=None):
     return panel
 
 
+def _hide_sketch(sketch):
+    """Hide a sketch consumed by the feature, as PartDesign does for Pad/Pocket."""
+    if sketch is None:
+        return
+    try:
+        sketch.Visibility = False
+    except Exception:
+        pass
+    try:
+        view = getattr(sketch, "ViewObject", None)
+        if view is not None:
+            view.Visibility = False
+    except Exception:
+        pass
+
+
 def make_feature(
     doc,
     body,
@@ -595,6 +1162,8 @@ def make_feature(
     offx=0.0,
     offy=0.0,
     name="Vent",
+    whole_only=False,
+    pattern="Square",
 ):
     """Create the feature in a Body, taking the Body's current tip as its base."""
     obj = doc.addObject("PartDesign::FeaturePython", name)
@@ -604,6 +1173,8 @@ def make_feature(
     obj.addProperty(
         "App::PropertyLink", "Fill", "Vent", "Sketch where material must stay"
     )
+    obj.addProperty("App::PropertyEnumeration", "Pattern", "Vent", "Aperture shape")
+    obj.Pattern = list(PATTERNS)
     obj.addProperty("App::PropertyLength", "Aperture", "Vent", "Opening size")
     obj.addProperty(
         "App::PropertyLength", "Strut", "Vent", "Bar width between openings"
@@ -627,6 +1198,12 @@ def make_feature(
         "Vent",
         "Fallback reach when nothing is measured",
     )
+    obj.addProperty(
+        "App::PropertyBool",
+        "WholeOnly",
+        "Vent",
+        "Drop apertures clipped by the zone edge",
+    )
     obj.addProperty("App::PropertyString", "Grid", "Vent", "Columns x rows").Grid = ""
     obj.addProperty(
         "App::PropertyString", "Status", "Vent", "Last build result"
@@ -649,12 +1226,14 @@ def make_feature(
             pass
     obj.Zone = zone
     obj.Fill = fill
+    obj.Pattern = pattern if pattern in PATTERNS else "Square"
     obj.Aperture = aperture or DEFAULTS["Aperture"]
     obj.Strut = strut if strut is not None else DEFAULTS["Strut"]
     obj.OffsetX = offx
     obj.OffsetY = offy
     obj.CutDepth = 0.0
     obj.Overshoot = DEFAULTS["Overshoot"]
+    obj.WholeOnly = bool(whole_only)
     base = _solid_base(body)
     if base is None:
         raise ValueError(
@@ -665,8 +1244,27 @@ def make_feature(
     if App.GuiUp:
         VentViewProvider(obj.ViewObject)
     body.addObject(obj)
+    _hide_sketch(zone)
+    _hide_sketch(fill)
     doc.recompute()
     return obj
+
+
+def _ours(obj):
+    """True when the proxy is this module's Vent, at this version.
+
+    Not `type(obj.Proxy) is Vent`: the launcher reloads the module on every
+    launch, and a reload makes a new class object from identical source, so the
+    identity test said "stale" every time and repair() rebound (and rebuilt)
+    every feature in the document before the panel appeared.
+    """
+    proxy = obj.Proxy
+    if proxy is None:
+        return False
+    kind = type(proxy)
+    if kind.__name__ != "Vent" or kind.__module__ != __name__:
+        return False
+    return getattr(proxy, "version", None) == __version__
 
 
 def repair(doc):
@@ -683,11 +1281,10 @@ def repair(doc):
             continue
         if "Zone" not in obj.PropertiesList:
             continue
-        # `is not Vent` as well as None: after the module is reloaded, existing
-        # proxies still point at the old class and would keep running old code.
-        if type(obj.Proxy) is not Vent:
-            Vent(obj)
-            fixed.append(obj.Name)
+        if _ours(obj):
+            continue
+        Vent(obj)
+        fixed.append(obj.Name)
     if fixed:
         doc.recompute()
     return fixed
