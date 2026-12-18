@@ -28,6 +28,8 @@ so the repository can test endpoint shape, proxy integration, and service behavi
   of every volume server.
   The API binds `127.0.0.1`; the public `master.seaweedfs.${data.site.domain}`
   vhost requires Kanidm, and internal components use gRPC.
+- **Admin listener**: the admin HTTP UI binds `[::]:23646` over HTTPS with SeaweedFS mTLS using the `ADMIN` certificate/key and `CA`.
+  Caddy on the IO Coordinator proxies to it over HTTPS with the admin client certificate.
 - **Operator auth**: admin and filer require Kanidm, and the master UI and volume UI are gated by path.
   All four share the `seaweedfs` Kanidm context, which is restricted to `sysadmin@auth.racci.dev`
   and uses one shared portal with the `seaweedfs.${data.site.domain}` cookie domain, so a login on any of them covers the rest.

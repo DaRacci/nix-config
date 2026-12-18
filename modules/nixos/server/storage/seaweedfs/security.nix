@@ -105,6 +105,13 @@ let
     key = "${sopsPh."SEAWEEDFS/JWT/FILER_READ"}"
     expires_after_seconds.read = 10
   '';
+
+  adminHttpsToml = ''
+    [https.admin]
+    cert = "${config.sops.secrets."SEAWEEDFS/TLS/ADMIN_CRT".path}"
+    key = "${config.sops.secrets."SEAWEEDFS/TLS/ADMIN_KEY".path}"
+    ca = "${config.sops.secrets."SEAWEEDFS/TLS/CA".path}"
+  '';
 in
 {
   config = mkMerge [
@@ -140,7 +147,7 @@ in
           # Admin talks to master and to the filer IAM gRPC API.
           # The filer only accepts admin Bearer tokens signed by its signing key.
           "SEAWEEDFS/SECURITY/ADMIN" = sopsCertAndKeys // {
-            content = commonSecretToml + masterJwtToml + filerJwtToml;
+            content = commonSecretToml + masterJwtToml + filerJwtToml + adminHttpsToml;
           };
         };
       };

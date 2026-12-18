@@ -42,8 +42,6 @@ in
           enable = true;
           peers = [ "none" ];
           volumeSizeLimitMB = 8192;
-          # The admin UI reads volume PublicUrl from the master's /dir/status.
-          # HTTP stays on loopback and its public vhost requires Kanidm.
         };
 
         volume = {
@@ -69,6 +67,7 @@ in
         admin = {
           enable = true;
           master = defaultMaster;
+          ip = "::";
         };
 
         worker = {
