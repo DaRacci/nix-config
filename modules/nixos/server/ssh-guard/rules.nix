@@ -8,7 +8,10 @@
   catRoots,
 }:
 let
-  inherit (lib) getExe';
+  inherit (lib)
+    concatStringsSep
+    getExe'
+    ;
 
   systemdPkg = config.systemd.package;
   systemctl = getExe' systemdPkg "systemctl";
@@ -20,6 +23,17 @@ let
   uptime = getExe' pkgs.coreutils "uptime";
   ss = getExe' pkgs.iproute2 "ss";
   curl = getExe' pkgs.curl "curl";
+
+  showProperties = concatStringsSep "," [
+    "ActiveState"
+    "SubState"
+    "UnitFileState"
+    "NRestarts"
+    "ExecMainStatus"
+    "MemoryCurrent"
+    "MainPID"
+    "TasksCurrent"
+  ];
 in
 {
   contracts = {
@@ -33,21 +47,6 @@ in
       type = "int_range";
       min = 1;
       max = 2000;
-    };
-
-    # State properties only, so `show` cannot read Environment.
-    property = {
-      type = "enum";
-      values = [
-        "ActiveState"
-        "SubState"
-        "UnitFileState"
-        "NRestarts"
-        "ExecMainStatus"
-        "MemoryCurrent"
-        "MainPID"
-        "TasksCurrent"
-      ];
     };
 
     unit_state = {
@@ -161,7 +160,7 @@ in
         }
         {
           name = "show";
-          flags = [ "--property={property}" ];
+          pre_args = [ "--property=${showProperties}" ];
           args = [ "{unit:unit_name}" ];
         }
         {
@@ -296,6 +295,7 @@ in
   ]
   ++ lib.optional (endpoints != [ ]) {
     command = "curl";
+    pre_args = [ "--fail" ];
     flags = [
       "-s"
       "-S"

@@ -8,6 +8,7 @@
 }:
 let
   inherit (lib)
+    escapeShellArg
     literalExpression
     mkEnableOption
     mkIf
@@ -23,21 +24,59 @@ let
     ;
 
   cfg = config.server.sshGuard;
+  auditFifo = "/run/ssh-guard/audit.fifo";
   ruleSet = import ./rules.nix {
     inherit config lib pkgs;
-    inherit (cfg) endpoints tailRoots lsRoots catRoots;
+    inherit (cfg)
+      endpoints
+      tailRoots
+      lsRoots
+      catRoots
+      ;
+  };
+
+  auditRelay = pkgs.writeShellApplication {
+    name = "ssh-guard-audit-relay";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      set -euo pipefail
+
+      action="$1"
+      fifo="$2"
+      log="$3"
+
+      case "$action" in
+        setup)
+          install -d -m 0755 "$(dirname "$fifo")"
+          if [ ! -p "$fifo" ]; then
+            rm -f "$fifo"
+            mkfifo -m 0622 "$fifo"
+          fi
+          chown root:root "$fifo"
+          chmod 0622 "$fifo"
+          touch "$log"
+          chown root:root "$log"
+          chmod 0600 "$log"
+          ;;
+        run)
+          while true; do
+            while IFS= read -r line; do
+              printf '%s\\n' "$line" >> "$log"
+            done < "$fifo"
+          done
+          ;;
+      esac
+    '';
   };
 in
 {
   imports = optional importExternals inputs.ssh-guard.nixosModules.default;
 
   options.server.sshGuard = {
-    enable =
-      mkEnableOption "the read-only ssh-guard observer account"
-      // {
-        default = config.host.device.role == "server";
-        defaultText = literalExpression ''config.host.device.role == "server"'';
-      };
+    enable = mkEnableOption "the read-only ssh-guard observer account" // {
+      default = config.host.device.role == "server";
+      defaultText = literalExpression ''config.host.device.role == "server"'';
+    };
 
     user = mkOption {
       type = str;
@@ -94,7 +133,7 @@ in
     auditLog = mkOption {
       type = str;
       default = "/var/log/ssh-guard-audit.log";
-      description = "File attempts are appended to.";
+      description = "Root-owned file audit events are appended to.";
     };
 
     maxReadBytes = mkOption {
@@ -140,7 +179,8 @@ in
 
       settings = {
         global = {
-          audit_log = cfg.auditLog;
+          # Upstream derives a world-writable tmpfiles entry from this path; the profile redirects writes to the FIFO relay.
+          audit_log = "/dev/null";
           audit_format = "json";
           log_tag = "ssh-guard";
           max_read_bytes = cfg.maxReadBytes;
@@ -155,7 +195,21 @@ in
         users = [ cfg.user ];
         settings = {
           rules = ruleSet.rules ++ cfg.extraRules;
+          global.audit_log = auditFifo;
         };
+      };
+    };
+
+    systemd.services.ssh-guard-audit = {
+      description = "Relay ssh-guard audit events into a root-only log";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "systemd-tmpfiles-setup.service" ];
+      before = [ "sshd.service" ];
+      serviceConfig = {
+        ExecStartPre = "${auditRelay} setup ${escapeShellArg auditFifo} ${escapeShellArg cfg.auditLog}";
+        ExecStart = "${auditRelay} run ${escapeShellArg auditFifo} ${escapeShellArg cfg.auditLog}";
+        Restart = "always";
+        RestartSec = "1s";
       };
     };
   };
