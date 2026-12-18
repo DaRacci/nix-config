@@ -71,6 +71,7 @@
   - [Database](modules/nixos/server/database.md)
   - [Storage](modules/nixos/server/storage.md)
     - [SeaweedFS Evaluation](modules/nixos/server/storage/seaweedfs.md)
+  - [Identity](modules/nixos/server/identity.md)
   - [Proxy](modules/nixos/server/proxy.md)
   - [SSH](modules/nixos/server/ssh.md)
   - [Image](modules/nixos/server/image.md)
@@ -110,11 +111,14 @@
 - [Server](hosts/server/overview.md)
   - [NixAI](hosts/server/nixai.md)
   - [NixArr](hosts/server/nixarr.md)
+  - [NixAuth](hosts/server/nixauth.md)
   - [NixCloud](hosts/server/nixcloud.md)
+  - [NixDb](hosts/server/nixdb.md)
   - [NixDev](hosts/server/nixdev.md)
   - [NixIO](hosts/server/nixio.md)
   - [NixMon](hosts/server/nixmon.md)
   - [NixServ](hosts/server/nixserv.md)
+  - [NixStor](hosts/server/nixstor.md)
 
 # Lib
 

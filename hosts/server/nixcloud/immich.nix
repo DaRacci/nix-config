@@ -5,12 +5,19 @@
   ...
 }:
 let
-  inherit (lib) filterEmpty flatten;
-
   immichOwned = {
     owner = config.users.users.immich.name;
     inherit (config.users.users.immich) group;
   };
+
+  identityDomain =
+    let
+      authHost = config.server.authPrimaryHost;
+    in
+    if authHost != null && builtins.hasAttr authHost self.nixosConfigurations then
+      self.nixosConfigurations.${authHost}.config.server.identity.domain
+    else
+      config.server.identity.domain;
 in
 {
   users = {
@@ -20,6 +27,7 @@ in
 
   sops.secrets = {
     "IMMICH/ENV" = immichOwned;
+    "KANIDM/OAUTH2/IMMICH_SECRET" = immichOwned;
   };
 
   server = {
@@ -64,22 +72,9 @@ in
 
       secretsFile = config.sops.secrets."IMMICH/ENV".path;
       environment = {
-        IMMICH_TRUSTED_PROXIES =
-          [
-            "127.0.0.1"
-            "::1"
-          ]
-          ++ (
-            self.data.network.subnets
-            |> map (subnet: [
-              subnet.ipv4.cidr
-              subnet.ipv6.cidr
-            ])
-            |> flatten
-            |> filterEmpty
-          )
-          ++ [ self.data.network.cluster.cidr ]
-          |> lib.concatStringsSep ",";
+        IMMICH_TRUSTED_PROXIES = lib.concatStringsSep "," [
+          self.data.network.cluster.hosts.${config.server.ioPrimaryHost}
+        ];
       };
 
       machine-learning.enable = true;
@@ -112,7 +107,7 @@ in
           buttonText = "Sign in with Kanidm";
           clientId = "immich";
           clientSecret._secret = config.sops.secrets."KANIDM/OAUTH2/IMMICH_SECRET".path;
-          issuerUrl = "https://auth.racci.dev/oauth2/openid/immich";
+          issuerUrl = "https://${identityDomain}/oauth2/openid/immich";
           signingAlgorithm = "ES256";
           scope = "openid email profile";
           tokenEndpointAuthMethod = "client_secret_post";

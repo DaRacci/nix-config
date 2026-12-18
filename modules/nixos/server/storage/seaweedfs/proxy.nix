@@ -21,6 +21,7 @@ let
   };
 
   cfg = config.services.seaweedfs;
+  isIOPrimary = config.server.ioPrimaryHost == config.networking.hostName;
 
   mkProxyEntry =
     {
@@ -29,6 +30,7 @@ let
       grpcPort ? null,
       aliases ? [ ],
       kanidm ? null,
+      extraConfig ? null,
     }:
     {
       inherit
@@ -37,6 +39,7 @@ let
         grpcPort
         aliases
         kanidm
+        extraConfig
         ;
       withGrpc = grpcPort != null;
     };
@@ -47,9 +50,13 @@ let
       aliases = attr.aliases or [ ];
       ports = [ attr.port ];
       kanidm = attr.kanidm or null;
-      extraConfig = ''
-        reverse_proxy http://127.0.0.1:${toString attr.port}
-      '';
+      extraConfig =
+        if (attr.extraConfig or null) != null then
+          attr.extraConfig
+        else
+          ''
+            reverse_proxy http://127.0.0.1:${toString attr.port}
+          '';
     };
 
   mkVHostGrpcFor =
@@ -143,20 +150,33 @@ let
           context = "seaweedfs";
           logoutPath = "/logout";
         };
+        extraConfig = ''
+          reverse_proxy 127.0.0.1:${toString cfg.admin.port} {
+            transport http {
+              tls_trust_pool file ${config.sops.secrets."SEAWEEDFS/TLS/CA".path}
+              tls_server_name "admin.seaweedfs.${self.data.site.domain}"
+              tls_client_auth ${config.sops.secrets."SEAWEEDFS/TLS/ADMIN_CRT".path} ${
+                config.sops.secrets."SEAWEEDFS/TLS/ADMIN_KEY".path
+              }
+            }
+          }
+        '';
       };
     });
 
   hasAnyGrpcVhosts = proxyEntries |> attrsToList |> builtins.any (entry: entry.value.withGrpc);
 in
 {
-  config = mkIf swLib.isEnabled (mkMerge [
-    {
+  config = mkMerge [
+    (mkIf (swLib.isEnabled || (isIOPrimary && config.server.storagePrimaryHost != null)) {
       server.proxy.kanidmContexts.seaweedfs = {
         allowGroups = [ "sysadmin@auth.racci.dev" ];
         sharedPortal = true;
         cookieDomain = "seaweedfs.${self.data.site.domain}";
       };
+    })
 
+    (mkIf swLib.isEnabled {
       server.proxy.virtualHosts =
         proxyEntries
         |> attrsToList
@@ -171,10 +191,10 @@ in
         )
         |> flatten
         |> builtins.listToAttrs;
-    }
+    })
 
-    (mkIf hasAnyGrpcVhosts {
+    (mkIf (hasAnyGrpcVhosts || (isIOPrimary && config.server.storagePrimaryHost != null)) {
       networking.firewall.allowedTCPPorts = [ 10443 ];
     })
-  ]);
+  ];
 }

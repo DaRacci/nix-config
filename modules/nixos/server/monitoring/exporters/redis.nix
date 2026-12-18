@@ -1,5 +1,5 @@
 {
-  isThisIOPrimaryHost,
+  isThisPrimaryHost,
   collectAllAttrs,
   ...
 }:
@@ -9,18 +9,28 @@
   ...
 }:
 let
+  inherit (builtins)
+    attrNames
+    length
+    toJSON
+    ;
   inherit (lib) mkIf;
 
   cfg = config.server.monitoring;
 
-  hasRedisInstances =
-    (collectAllAttrs "server.database.redis" |> builtins.attrNames |> builtins.length) > 0;
+  hasRedisInstances = (collectAllAttrs "server.database.redis" |> attrNames |> length) > 0;
 in
 {
   config =
-    mkIf (cfg.enable && cfg.exporters.redis.enable && isThisIOPrimaryHost && hasRedisInstances)
+    mkIf
+      (
+        cfg.enable
+        && cfg.exporters.redis.enable
+        && isThisPrimaryHost config.server.databasePrimaryHost
+        && hasRedisInstances
+      )
       {
-        sops.templates."redis-exporter-password".content = builtins.toJSON {
+        sops.templates."redis-exporter-password".content = toJSON {
           "redis://localhost:16379" = config.sops.placeholder."REDIS/PASSWORD";
         };
 

@@ -1,5 +1,5 @@
 {
-  isThisIOPrimaryHost,
+  isThisPrimaryHost,
   collectAllAttrs,
   ...
 }:
@@ -18,7 +18,13 @@ let
 in
 {
   config =
-    mkIf (cfg.enable && cfg.exporters.postgres.enable && isThisIOPrimaryHost && hasPostgresDatabases)
+    mkIf
+      (
+        cfg.enable
+        && cfg.exporters.postgres.enable
+        && isThisPrimaryHost config.server.databasePrimaryHost
+        && hasPostgresDatabases
+      )
       {
         services = {
           prometheus.exporters.postgres = {

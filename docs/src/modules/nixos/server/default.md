@@ -11,7 +11,7 @@ and providing helper functions for inter-server communication and attribute coll
 
 ## Entry Point
 
-- **Main file**: `modules/nixos/server/default.nix`
+- **Main file**: [default.nix](../../modules/nixos/server/default.nix)
 
 ### Options
 
@@ -30,7 +30,6 @@ Once enabled, it sets up the server-specific baseline:
   The activation script runs `journalctl --vacuum` on every deploy to immediately enforce the limits on existing logs.
 - **`dix` Availability**: Adds `pkgs.dix` to `environment.systemPackages`,
   because `nh` calls it to report the changes between generations when it activates a remote host.
-  `nh` owns that comparison, so the module defines no pre-switch check.
 - **`server.ioPrimaryHost`**: Specifies the hostname of the IO Coordinator.
   This host operates the reverse proxy for handling incoming traffic and manages IO-level coordination.
   This option is typically set on the coordinator host and used by other servers in the cluster for synchronisation.
@@ -62,23 +61,36 @@ To use the server module, it must be explicitly enabled in the host configuratio
 
 ### Primary-Host Helpers
 
-Each helper below is bound to one primary-host option.
-No role-agnostic variant exists yet, so a submodule that checks another role compares against that role's primary-host option directly:
+The generic helpers take a `primaryHost` argument — typically the value of a primary-host option such as
+`config.server.databasePrimaryHost` — and are exported to submodules through `importModule`:
+
+- **`isPrimaryHost primaryHost value`**: Returns `true` if `value` matches `primaryHost`.
+  Accepts either a raw hostname string or an attrset with a `host.name` attribute.
+- **`isThisPrimaryHost primaryHost`**: Shorthand for `isPrimaryHost primaryHost config`,
+  which checks whether the current host is the primary host for that role.
+- **`getPrimaryHostConfig primaryHost`**: Returns the NixOS configuration of the primary host,
+  or `null` when `primaryHost` is unset or not in `self.nixosConfigurations`.
+  On the primary host itself this is `config`; on every other host it is fetched from `self.nixosConfigurations`.
+- **`getPrimaryHostAttr primaryHost attrPath`**: Returns one attribute, given as a dot-separated path,
+  from `getPrimaryHostConfig primaryHost`, or `null` when the host or path is absent.
+- **`getOthersWhereExcept primaryHost func`**: Returns the hostnames of the servers where `func` returns `true`, excluding the given primary host.
+  Useful for discovering non-primary nodes that match certain criteria.
+
+The IO helpers below are role-specific wrappers that bind these generic helpers to `server.ioPrimaryHost`:
 
 - **`isIOPrimaryHost value`**: Returns `true` if `value` matches `server.ioPrimaryHost`.
-  Accepts either a raw hostname string or an attrset with a `host.name` attribute.
 - **`isThisIOPrimaryHost`**: Shorthand for `isIOPrimaryHost config`, which checks whether the current host is the IO Coordinator.
-- **`isMonitoringPrimaryHost value`** and **`isThisMonitoringPrimaryHost`**: The same pair of checks against `server.monitoringPrimaryHost`.
 - **`primaryIOHostConfig`**: The NixOS configuration of the IO Coordinator.
-  On the IO Coordinator itself this is `config`; on every other host it is fetched from `self.nixosConfigurations`.
-- **`getIOPrimaryHostAttr attrPath`**: Returns one attribute, given as a dot-separated path, from `primaryIOHostConfig`, or `null` when the path is absent.
+- **`getIOPrimaryHostAttr attrPath`**: Returns one attribute from `primaryIOHostConfig`.
 - **`getOthersWhere func`**: Returns the hostnames of the servers where `func` returns `true`, excluding the IO Coordinator.
-  Useful for discovering non-IO nodes that match certain criteria.
+
+The monitoring pair is the equivalent check bound to `server.monitoringPrimaryHost`, still implemented inline rather than delegating to the generic helpers:
+
+- **`isMonitoringPrimaryHost value`** and **`isThisMonitoringPrimaryHost`**.
 
 ### Server Attribute Collection
 
-- This module provides many helper functions (like `getAllAttrsFunc`, `collectAllAttrs`,
-  etc.) that are used by submodules to gather configuration data from other servers in the cluster.
+- This module provides many helper functions that are used by submodules to gather configuration data from other servers in the cluster.
 - These helpers allow for dynamic configuration based on the state of other cluster nodes, such as building a global dashboard or a reverse proxy configuration.
 - The IO Coordinator is a critical component of the cluster, as many services, such as Dashy or shared ingress, rely on it as the central point of coordination.
 

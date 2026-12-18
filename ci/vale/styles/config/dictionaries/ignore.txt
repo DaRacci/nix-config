@@ -12,12 +12,14 @@ Alertmanager
 azwallpaper
 Bazarr
 Blueman
+Cloudflare
 Codeberg
 Dashy
 dconf
 Decky
 devenv
 direnv
+Facter
 ForgeSync
 fzf
 Grafana

@@ -1,7 +1,7 @@
 {
-  isThisIOPrimaryHost,
-  getIOPrimaryHostAttr,
-  getOthersWhere,
+  isThisPrimaryHost,
+  getPrimaryHostAttr,
+  getOthersWhereExcept,
   ...
 }:
 {
@@ -15,6 +15,11 @@
   ...
 }:
 let
+  inherit (builtins)
+    attrNames
+    filter
+    length
+    ;
   inherit (lib)
     escapeShellArgs
     getExe'
@@ -26,6 +31,10 @@ let
     types
     unique
     ;
+  inherit (pkgs)
+    toybox
+    wait-for-db-tools
+    ;
   inherit (types)
     str
     listOf
@@ -35,20 +44,18 @@ let
 
   clusterDomain = self.data.network.cluster.domain;
   serversWithDatabases =
-    getOthersWhere (
-      cfg:
-      (builtins.attrNames cfg.server.database.postgres) != [ ]
-      || (builtins.attrNames cfg.server.database.redis) != [ ]
+    getOthersWhereExcept config.server.databasePrimaryHost (
+      cfg: (attrNames cfg.server.database.postgres) != [ ] || (attrNames cfg.server.database.redis) != [ ]
     )
     |> map (name: "${name}.${clusterDomain}");
-  thisHostHasPostgresDatabases = builtins.length (builtins.attrNames cfg.postgres) > 0;
-  thisHostHasRedisDatabases = builtins.length (builtins.attrNames cfg.redis) > 0;
+  thisHostHasPostgresDatabases = length (attrNames cfg.postgres) > 0;
+  thisHostHasRedisDatabases = length (attrNames cfg.redis) > 0;
   thisHostHasDatabaseDependencies = thisHostHasPostgresDatabases || thisHostHasRedisDatabases;
 
   guardianPort = 9876;
   dbHostname = cfg.host;
-  postgresPort = getIOPrimaryHostAttr "services.postgresql.settings.port";
-  redisPort = (getIOPrimaryHostAttr "services.redis.servers")."".port;
+  postgresPort = getPrimaryHostAttr config.server.databasePrimaryHost "services.postgresql.settings.port";
+  redisPort = (getPrimaryHostAttr config.server.databasePrimaryHost "services.redis.servers")."".port;
 
   guardianSopsFile = service: name: {
     sopsFile = "${hostDirectory}/service-guardian-tls/${name}";
@@ -57,11 +64,11 @@ let
   };
 
   waitForDbPrimaryCommand = escapeShellArgs [
-    (getExe' pkgs.wait-for-db-tools "wait-for-db-primary")
+    (getExe' wait-for-db-tools "wait-for-db-primary")
     cfg.host
   ];
   waitForDatabasesCommand = escapeShellArgs [
-    (getExe' pkgs.wait-for-db-tools "wait-for-db-databases")
+    (getExe' wait-for-db-tools "wait-for-db-databases")
     dbHostname
     (if thisHostHasPostgresDatabases then toString postgresPort else "")
     (if thisHostHasRedisDatabases then toString redisPort else "")
@@ -102,7 +109,7 @@ in
         }
       ];
     }
-    (mkIf (!isThisIOPrimaryHost && thisHostHasDatabaseDependencies) {
+    (mkIf (!isThisPrimaryHost config.server.databasePrimaryHost && thisHostHasDatabaseDependencies) {
       sops.secrets = {
         "service-guardian/CA_CERT" = guardianSopsFile "service-guardian.service" "CA_CERT";
         "service-guardian/SERVER_CERT" = guardianSopsFile "service-guardian.service" "SERVER_CERT";
@@ -110,20 +117,20 @@ in
       };
 
       server = {
-        network.openPortsForSources.${config.server.ioPrimaryHost}.tcp = [ guardianPort ];
+        network.openPortsForSources.${config.server.databasePrimaryHost}.tcp = [ guardianPort ];
 
         database.dependentServices =
           config.server.database.postgres // config.server.database.redis
-          |> builtins.attrNames
+          |> attrNames
           |> unique
-          |> builtins.filter (n: config.systemd.services ? ${n})
+          |> filter (n: config.systemd.services ? ${n})
           |> map (n: "${n}.service");
       };
 
-      # Target that represents "databases are online"
+      # Target that represents "database primary services are online"
       # Services bind to this target to be controlled by database availability
       systemd.targets.db-databases = {
-        description = "Databases Online";
+        description = "Database Primary Services Online";
         after = [
           "network-online.target"
           "wait-for-db-databases.service"
@@ -157,7 +164,7 @@ in
 
       systemd.services = {
         wait-for-db-primary = {
-          description = "Wait for the database primary host to become reachable";
+          description = "Wait for database primary host to become reachable";
           after = [ "dhcpd.service" ];
           wants = [
             "network.target"
@@ -172,7 +179,7 @@ in
         };
 
         wait-for-db-databases = {
-          description = "Wait for a database to become available";
+          description = "Wait for database primary services to become available";
           after = [
             "network-online.target"
             "wait-for-db-primary.service"
@@ -180,10 +187,14 @@ in
           wants = [ "network-online.target" ];
           requires = [ "wait-for-db-primary.service" ];
           path = [
-            pkgs.toybox
+            toybox
           ]
-          ++ (optional thisHostHasPostgresDatabases (getIOPrimaryHostAttr "services.postgresql.package"))
-          ++ (optional thisHostHasRedisDatabases (getIOPrimaryHostAttr "services.redis.package"));
+          ++ (optional thisHostHasPostgresDatabases (
+            getPrimaryHostAttr config.server.databasePrimaryHost "services.postgresql.package"
+          ))
+          ++ (optional thisHostHasRedisDatabases (
+            getPrimaryHostAttr config.server.databasePrimaryHost "services.redis.package"
+          ));
 
           serviceConfig = {
             Type = "oneshot";
@@ -195,7 +206,7 @@ in
       };
     })
 
-    (mkIf (isThisIOPrimaryHost && (builtins.length serversWithDatabases) > 0) {
+    (mkIf (isThisPrimaryHost config.server.databasePrimaryHost && (length serversWithDatabases) > 0) {
       sops.secrets = {
         "service-guardian/CA_CERT" = guardianSopsFile "service-guardian-coordinator.service" "CA_CERT";
         "service-guardian/CLIENT_CERT" =

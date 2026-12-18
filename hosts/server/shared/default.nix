@@ -1,7 +1,11 @@
 {
   modulesPath,
+  lib,
   ...
 }:
+let
+  inherit (lib) mkDefault;
+in
 {
   imports = [
     "${modulesPath}/virtualisation/proxmox-lxc.nix"
@@ -14,8 +18,20 @@
     getty.autologinUser = "root";
 
     metrics = {
-      enable = true;
-      upgradeStatus.uptimeKuma.enable = true;
+      enable = mkDefault true;
+      upgradeStatus = {
+        enable = mkDefault true;
+        uptimeKuma.enable = mkDefault true;
+      };
+      hacompanion = {
+        enable = mkDefault true;
+        sensor = {
+          cpu_usage.enable = true;
+          uptime.enable = true;
+          memory.enable = true;
+          load_avg.enable = true;
+        };
+      };
     };
   };
 

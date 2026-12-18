@@ -1,6 +1,6 @@
 {
-  isThisIOPrimaryHost,
-  getIOPrimaryHostAttr,
+  isThisPrimaryHost,
+  getPrimaryHostAttr,
   collectAllAttrs,
   ...
 }:
@@ -11,6 +11,12 @@
   ...
 }:
 let
+  inherit (builtins)
+    attrNames
+    attrValues
+    concatStringsSep
+    length
+    ;
   inherit (lib)
     mkOption
     mkMerge
@@ -18,6 +24,7 @@ let
     types
     mapAttrsToList
     literalExpression
+    unique
     ;
   inherit (types)
     attrsOf
@@ -30,11 +37,11 @@ let
 
   staticDbIdMappings = self.data.redis.mappings;
 
-  redisPort = (getIOPrimaryHostAttr "services.redis.servers")."".port;
-  hasRedisInstances = builtins.length (builtins.attrNames cfg) > 0;
+  redisPort = (getPrimaryHostAttr config.server.databasePrimaryHost "services.redis.servers")."".port;
+  hasRedisInstances = length (attrNames cfg) > 0;
   allRedisInstances = collectAllAttrs "server.database.redis";
-  allRedisPrefixNames = allRedisInstances |> builtins.attrNames;
-  anyConfiguredRedisAnywhere = (allRedisInstances |> builtins.attrNames |> builtins.length) > 0;
+  allRedisPrefixNames = allRedisInstances |> attrNames;
+  anyConfiguredRedisAnywhere = (allRedisInstances |> attrNames |> length) > 0;
 in
 {
   options.server.database.redis = mkOption {
@@ -72,7 +79,7 @@ in
               type = int;
               default = redisPort;
               defaultText = literalExpression ''
-                (getIOPrimaryHostAttr "services.redis.servers")."".port
+                (getPrimaryHostAttr config.server.databasePrimaryHost "services.redis.servers")."".port
               '';
               readOnly = true;
             };
@@ -83,30 +90,29 @@ in
   };
 
   config = mkMerge [
-    (mkIf (isThisIOPrimaryHost && anyConfiguredRedisAnywhere) {
+    (mkIf (isThisPrimaryHost config.server.databasePrimaryHost && anyConfiguredRedisAnywhere) {
       assertions = [
         {
-          assertion = builtins.length allRedisPrefixNames <= 16;
+          assertion = length allRedisPrefixNames <= 16;
           message = ''
-            You have configured ${toString (builtins.length allRedisPrefixNames)} Redis instances,
+            You have configured ${toString (length allRedisPrefixNames)} Redis instances,
             but Redis only supports 16 databases (0-15). Please reduce the number of configured
             Redis instances to at most 16.
 
-            Configured redis instances: ${builtins.concatStringsSep ", " allRedisPrefixNames}
+            Configured redis instances: ${concatStringsSep ", " allRedisPrefixNames}
           '';
         }
         {
           assertion =
-            (builtins.attrNames staticDbIdMappings |> builtins.length)
-            == (builtins.attrValues staticDbIdMappings |> lib.unique |> builtins.length);
+            (attrNames staticDbIdMappings |> length) == (attrValues staticDbIdMappings |> unique |> length);
           message = ''
             You have configured duplicate static database_id mappings for Redis instances.
             Each Redis client must have a unique database_id mapping to avoid conflicts.
 
             Configured static mappings: ${
-              builtins.attrNames staticDbIdMappings
+              attrNames staticDbIdMappings
               |> map (name: "${name} -> ${toString staticDbIdMappings.${name}}")
-              |> builtins.concatStringsSep ", "
+              |> concatStringsSep ", "
             }
           '';
         }
@@ -129,22 +135,20 @@ in
       };
     })
 
-    (mkIf (!isThisIOPrimaryHost && hasRedisInstances) {
+    (mkIf (!isThisPrimaryHost config.server.databasePrimaryHost && hasRedisInstances) {
       assertions = [
         {
           assertion = !(config.services.redis.servers ? "" && config.services.redis.servers."".enable);
           message = ''
-            Redis is enabled & has instances, but you have configured databases for management with an IO Host.
-            If this is on purpose and you want IO Hosts to manage these, set `services.redis.enable` to `false`.
+            Redis is enabled & has instances, but you have configured databases for management with a Database Primary Host.
+            If this is on purpose and you want the database primary host to manage these, set `services.redis.enable` to `false`.
 
-            Configured redis instances: ${
-              builtins.attrNames config.services.redis.servers |> builtins.concatStringsSep ", "
-            }
+            Configured redis instances: ${attrNames config.services.redis.servers |> concatStringsSep ", "}
           '';
         }
       ]
       ++ (
-        builtins.attrNames cfg
+        attrNames cfg
         |> map (name: {
           assertion = staticDbIdMappings ? ${name};
           message = ''
@@ -155,7 +159,7 @@ in
             Configured static mappings: ${
               staticDbIdMappings
               |> mapAttrsToList (prefix: id: "${prefix} -> ${toString id}")
-              |> builtins.concatStringsSep ", "
+              |> concatStringsSep ", "
             }
           '';
         })

@@ -178,7 +178,7 @@ let
       example = "auth.example.com";
       description = ''
         The domain where Kanidm is hosted.
-        Defaults to auth.<data.site.domain> if not specified.
+        Defaults to the identity domain configured on the auth primary host if not specified.
       '';
     };
 

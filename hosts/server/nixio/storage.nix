@@ -2,14 +2,18 @@ _:
 {
   config,
   inputs,
+  lib,
   pkgs,
   ...
 }:
 let
+  inherit (lib) mkAfter;
+  inherit (pkgs) stdenv;
+
   # Upstream nixpkgs removed both the MinIO package and its NixOS module.
   # Until storage moves to SeaweedFS, build MinIO from the pinned pre-removal
   # nixpkgs revision and run it with the module's service definition inlined.
-  minioPkgs = inputs.nixpkgs-minio.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+  minioPkgs = inputs.nixpkgs-minio.legacyPackages.${stdenv.hostPlatform.system};
   # TEMPORARY: Strip knownVulnerabilities from minio to unblock build.
   # TODO: Remove once migrated off MinIO (SeaweedFS evaluation in progress).
   minio' = minioPkgs.minio.overrideAttrs (old: {
@@ -32,7 +36,12 @@ in
       uid = config.ids.uids.minio;
     };
     groups.minio.gid = config.ids.uids.minio;
+    groups.minio-acme = { };
+    users.caddy.extraGroups = mkAfter [ "minio-acme" ];
+    users.minio.extraGroups = mkAfter [ "minio-acme" ];
   };
+
+  security.acme.certs."minio.racci.dev".group = "minio-acme";
 
   sops.secrets = {
     MINIO_ROOT_CREDENTIALS = {

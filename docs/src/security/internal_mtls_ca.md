@@ -32,7 +32,7 @@ Keep the used domain aligned with `data.site.domain`.
 
 | Consumer | Intermediate | Leaf profile | Trust store file |
 | ------------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| SeaweedFS gRPC and Caddy proxy | `SeaweedFS Intermediate CA` | `serverAuth` + `clientAuth`, SANs for `<service>.seaweedfs.${data.site.domain}` | `hosts/server/nixio/seaweedfs-tls/CA` |
+| SeaweedFS gRPC and Caddy proxy | `SeaweedFS Intermediate CA` | `serverAuth` + `clientAuth`, SANs for `<service>.seaweedfs.${data.site.domain}` | `hosts/server/nixstor/seaweedfs-tls/CA` |
 | Alloy dynamic capture API | `Alloy Dynamic Capture Intermediate CA` | `serverAuth`, SANs for `<host>`, `<host>.localdomain`, `<host>.${data.site.domain}`, `<host>.${data.network.cluster.domain}`, `127.0.0.1` | `hosts/server/<host>/alloy/CA_CERT` |
 | Alloy capture relay client | `Alloy Dynamic Capture Intermediate CA` | `clientAuth`, CN `alloy-capture-relay` | `hosts/server/nixmon/alloy/CA_CERT` |
 | Service Guardian server | `DB Guardian Intermediate CA` | `serverAuth`, SANs for `<host>`, `<host>.localdomain`, and `<host>.${data.network.cluster.domain}` | `hosts/server/<host>/service-guardian-tls/CA_CERT` |
@@ -62,9 +62,9 @@ TLS material is stored as binary SOPS files, not inline YAML values.
 
 | Purpose | Path |
 | ------------------------ | ------------------------------------------------------------- |
-| SeaweedFS trust bundle | `hosts/server/nixio/seaweedfs-tls/CA` |
-| SeaweedFS leaf chain | `hosts/server/nixio/seaweedfs-tls/<SERVICE>_CRT` |
-| SeaweedFS leaf key | `hosts/server/nixio/seaweedfs-tls/<SERVICE>_KEY` |
+| SeaweedFS trust bundle | `hosts/server/nixstor/seaweedfs-tls/CA` |
+| SeaweedFS leaf chain | `hosts/server/nixstor/seaweedfs-tls/<SERVICE>_CRT` |
+| SeaweedFS leaf key | `hosts/server/nixstor/seaweedfs-tls/<SERVICE>_KEY` |
 | Alloy trust root | `hosts/server/<host>/alloy/CA_CERT` |
 | Alloy server chain | `hosts/server/<host>/alloy/SERVER_CERT` |
 | Alloy server key | `hosts/server/<host>/alloy/SERVER_KEY` |

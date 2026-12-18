@@ -1,6 +1,7 @@
 {
   isThisIOPrimaryHost,
   isThisMonitoringPrimaryHost,
+  isThisPrimaryHost,
   collectAllAttrs,
   ...
 }:
@@ -75,15 +76,15 @@ in
 
       postgres = {
         enable = mkEnableOption "PostgreSQL exporter" // {
-          default = cfg.enable && isThisIOPrimaryHost && hasPostgresDatabases;
-          defaultText = literalExpression "cfg.enable && thisIsIOPrimaryHost && hasPostgresDatabases";
+          default = cfg.enable && isThisPrimaryHost config.server.databasePrimaryHost && hasPostgresDatabases;
+          defaultText = literalExpression "cfg.enable && isThisPrimaryHost config.server.databasePrimaryHost && hasPostgresDatabases";
         };
       };
 
       redis = {
         enable = mkEnableOption "Redis exporter" // {
-          default = cfg.enable && isThisIOPrimaryHost && hasRedisInstances;
-          defaultText = literalExpression "cfg.enable && thisIsIOPrimaryHost && hasRedisInstances";
+          default = cfg.enable && isThisPrimaryHost config.server.databasePrimaryHost && hasRedisInstances;
+          defaultText = literalExpression "cfg.enable && isThisPrimaryHost config.server.databasePrimaryHost && hasRedisInstances";
         };
       };
 

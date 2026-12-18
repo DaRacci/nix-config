@@ -8,8 +8,7 @@ let FILE_LOCATION = $"($env.GIT_ROOT)/data/redis/mappings.json"
 const MAX_DATABASES = 16
 
 # Assign a numeric id to each service into range [0..max-1].
-# Uses a hash of the service name to pick an initial candidate,
-# then linear-probes for a free slot.
+# Uses sha256sum to pick an initial candidate, then linear-probes for a free slot.
 # Writes the mappings to a JSON file that is consumed by the redis database module.
 def main [
   --verbose
@@ -39,7 +38,9 @@ def main [
 
   mut available = 0..($MAX_DATABASES - 1) | where {|id| not ($used | any {|u| $id == $u }) }
   if ($available | length) < ($new | length) {
-    fail $"Not enough available slots to assign new services; available: {($available | to json)}; new services: {($new | to json)}"
+    log error $"Available slots: {($available | to json)}"
+    log error $"New services: {($new | to json)}"
+    fail "Not enough available slots to assign new services"
   }
 
   mut new_mappings: record<service: string, id: int> = {}
@@ -75,7 +76,7 @@ def get_services [] {
       gatherAllInstances =
         attrPath:
         lib.pipe serverConfigurations [
-          (builtins.filter (cfg: cfg.host.name != "nixio"))
+          (builtins.filter (cfg: cfg.host.name != cfg.server.databasePrimaryHost))
           (map (cfg: lib.attrsets.attrByPath (lib.splitString "." attrPath) null cfg))
           (builtins.filter (
             item:

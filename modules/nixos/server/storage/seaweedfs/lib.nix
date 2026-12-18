@@ -15,8 +15,8 @@ let
   cfg = config.services.seaweedfs;
 
   baseDir = "/var/lib/seaweedfs";
-  isIOPrimary = config.server.ioPrimaryHost == config.networking.hostName;
-  isEnabled = cfg.enable && isIOPrimary;
+  isStoragePrimary = config.server.storagePrimaryHost == config.networking.hostName;
+  isEnabled = cfg.enable && isStoragePrimary;
 
   grpcTLSServices = [
     "MASTER"
@@ -177,7 +177,7 @@ in
   inherit
     cfg
     baseDir
-    isIOPrimary
+    isStoragePrimary
     isEnabled
     grpcTLSServices
     mkComponentOptions
