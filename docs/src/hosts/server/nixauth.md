@@ -54,6 +54,11 @@ The ACME certificate domain defaults to `auth.racci.dev` and the certificate gro
 Kanidm trusts `X-Forwarded-For` only from the IO Coordinator's cluster address, derived from `server.ioPrimaryHost`.
 The Kanidm bind port is opened only to that cluster address through the virtual host's `ports` declaration.
 
+### Provisioning endpoint
+
+Kanidm provisioning connects to `https://<tlsCertificateDomain>:<bindPort>` with certificate verification enabled.
+A local hosts entry resolves the certificate domain to the listener address derived from `bindAddress`, so provisioning reaches the selected listener directly.
+
 ## References
 
 - [Kanidm Server Documentation](https://kanidm.github.io/kanidm/master/server.html)

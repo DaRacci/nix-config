@@ -13,10 +13,13 @@ let
     match
     ;
   inherit (lib)
+    hasPrefix
     hasSuffix
+    mkAfter
     mkIf
     mkEnableOption
     mkOption
+    removePrefix
     removeSuffix
     toInt
     types
@@ -36,6 +39,16 @@ let
 
   cfg = config.server.identity;
   bindPort = toInt (elemAt (match ".*:([0-9]+)" cfg.bindAddress) 0);
+  bindHost = elemAt (match "(.*):[0-9]+" cfg.bindAddress) 0;
+  provisionHost =
+    if bindHost == "[::]" || bindHost == "::" then
+      "::1"
+    else if bindHost == "0.0.0.0" then
+      "127.0.0.1"
+    else if hasPrefix "[" bindHost then
+      removeSuffix "]" (removePrefix "[" bindHost)
+    else
+      bindHost;
   domainSuffix = ".${self.data.site.domain}";
   vhostName =
     if hasSuffix domainSuffix cfg.domain then removeSuffix domainSuffix cfg.domain else "auth";
@@ -235,6 +248,8 @@ in
 
       provision = {
         enable = true;
+        instanceUrl = "https://${cfg.tlsCertificateDomain}:${toString bindPort}";
+        acceptInvalidCerts = false;
         adminPasswordFile = "/run/credentials/kanidm.service/ADMIN_PASSWORD";
         idmAdminPasswordFile = "/run/credentials/kanidm.service/IDM_ADMIN_PASSWORD";
 
@@ -243,6 +258,9 @@ in
         systems.oauth2 = cfg.kanidm.oauth2;
       };
     };
+
+    # Provisioning connects to the selected listener directly while verifying the TLS certificate.
+    networking.extraHosts = mkAfter "${provisionHost} ${cfg.tlsCertificateDomain}";
 
     server = {
       dashboard.items.${vhostName} = {
