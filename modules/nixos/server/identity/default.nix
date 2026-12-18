@@ -13,9 +13,11 @@ let
     match
     ;
   inherit (lib)
+    hasSuffix
     mkIf
     mkEnableOption
     mkOption
+    removeSuffix
     toInt
     types
     literalExpression
@@ -33,6 +35,9 @@ let
     ;
 
   cfg = config.server.identity;
+  domainSuffix = ".${self.data.site.domain}";
+  vhostName =
+    if hasSuffix domainSuffix cfg.domain then removeSuffix domainSuffix cfg.domain else "auth";
 in
 {
   options.server.identity = {
@@ -53,8 +58,8 @@ in
 
     tlsCertificateDomain = mkOption {
       type = str;
-      default = "auth.${self.data.site.domain}";
-      defaultText = literalExpression "auth.\${self.data.site.domain}";
+      default = cfg.domain;
+      defaultText = literalExpression "\${cfg.domain}";
       description = ''
         Domain used for the ACME TLS certificate.
         Defaults to the same value as <option>server.identity.domain</option>.
@@ -193,6 +198,13 @@ in
   };
 
   config = mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = hasSuffix domainSuffix cfg.domain;
+        message = "server.identity.domain (${cfg.domain}) must be a subdomain of ${self.data.site.domain}; domains outside it require separate proxy configuration.";
+      }
+    ];
+
     services.kanidm = {
       package = kanidmWithSecretProvisioning_1_11;
 
@@ -232,12 +244,12 @@ in
     };
 
     server = {
-      dashboard.items.auth = {
+      dashboard.items.${vhostName} = {
         title = "Kanidm Identity";
         icon = "sh-kanidm";
       };
 
-      proxy.virtualHosts.auth = {
+      proxy.virtualHosts.${vhostName} = {
         public = true;
         extraConfig = ''
           reverse_proxy {
