@@ -1,4 +1,4 @@
-_:
+{ identityDomain, ... }:
 {
   config,
   lib,
@@ -130,9 +130,9 @@ in
           client_secret = "$__file{${config.sops.secrets."MONITORING/GRAFANA/OAUTH_SECRET".path}}";
 
           scopes = "openid,profile,email,groups";
-          auth_url = "https://auth.${domain}/ui/oauth2";
-          token_url = "https://auth.${domain}/oauth2/token";
-          api_url = "https://auth.${domain}/oauth2/openid/grafana/userinfo";
+          auth_url = "https://${identityDomain}/ui/oauth2";
+          token_url = "https://${identityDomain}/oauth2/token";
+          api_url = "https://${identityDomain}/oauth2/openid/grafana/userinfo";
           use_pkce = true;
           use_refresh_token = true;
 

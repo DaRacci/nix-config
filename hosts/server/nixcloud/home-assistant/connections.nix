@@ -1,9 +1,20 @@
 {
+  config,
   pkgs,
+  self,
   ...
 }:
 let
   inherit (pkgs.home-assistant-custom-components) auth_oidc;
+
+  identityDomain =
+    let
+      authHost = config.server.authPrimaryHost;
+    in
+    if authHost != null && builtins.hasAttr authHost self.nixosConfigurations then
+      self.nixosConfigurations.${authHost}.config.server.identity.domain
+    else
+      config.server.identity.domain;
 in
 {
   services.home-assistant = {
@@ -59,12 +70,12 @@ in
     config.auth_oidc = {
       client_id = "hassio";
       client_secret = "!secret OIDC_SECRET";
-      discovery_url = "https://auth.racci.dev/oauth2/openid/hassio/.well-known/openid-configuration";
+      discovery_url = "https://${identityDomain}/oauth2/openid/hassio/.well-known/openid-configuration";
       features.automatic_user_linking = true;
       id_token_signing_alg = "ES256";
       roles = {
-        admin = "sysadmin@auth.racci.dev";
-        user = "family@auth.racci.dev";
+        admin = "sysadmin@${identityDomain}";
+        user = "family@${identityDomain}";
       };
       claims = {
         display_name = "displayname";

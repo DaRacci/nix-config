@@ -1,6 +1,7 @@
 {
   isIOPrimaryHost,
   getIOPrimaryHostAttr,
+  identityDomain,
   getAllAttrsFunc,
   collectAllAttrsFunc,
   importModule,
@@ -30,8 +31,7 @@ let
         if sharedContext != null then
           {
             inherit (sharedContext) scopes tokenLifetime allowGroups;
-            authDomain =
-              if sharedContext.authDomain != null then sharedContext.authDomain else "auth.${domain}";
+            authDomain = if sharedContext.authDomain != null then sharedContext.authDomain else identityDomain;
           }
         else
           {
@@ -42,7 +42,7 @@ let
               "groups"
             ];
             tokenLifetime = 3600;
-            authDomain = "auth.${domain}";
+            authDomain = identityDomain;
             allowGroups = [ ];
           };
       mergedAllowGroups = lib.unique (baseContext.allowGroups ++ vh.kanidm.allowGroups);

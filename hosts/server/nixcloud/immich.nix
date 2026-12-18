@@ -9,6 +9,15 @@ let
     owner = config.users.users.immich.name;
     inherit (config.users.users.immich) group;
   };
+
+  identityDomain =
+    let
+      authHost = config.server.authPrimaryHost;
+    in
+    if authHost != null && builtins.hasAttr authHost self.nixosConfigurations then
+      self.nixosConfigurations.${authHost}.config.server.identity.domain
+    else
+      config.server.identity.domain;
 in
 {
   users = {
@@ -98,7 +107,7 @@ in
           buttonText = "Sign in with Kanidm";
           clientId = "immich";
           clientSecret._secret = config.sops.secrets."KANIDM/OAUTH2/IMMICH_SECRET".path;
-          issuerUrl = "https://auth.racci.dev/oauth2/openid/immich";
+          issuerUrl = "https://${identityDomain}/oauth2/openid/immich";
           signingAlgorithm = "ES256";
           scope = "openid email profile";
           tokenEndpointAuthMethod = "client_secret_post";

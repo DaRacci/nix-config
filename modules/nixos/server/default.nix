@@ -68,6 +68,12 @@ let
 
   getIOPrimaryHostAttr = getPrimaryHostAttr config.server.ioPrimaryHost;
 
+  identityDomain =
+    let
+      resolved = getPrimaryHostAttr config.server.authPrimaryHost "server.identity.domain";
+    in
+    if resolved != null then resolved else config.server.identity.domain;
+
   # Monitoring primary helpers (still inline)
   isMonitoringPrimaryHost =
     value:
@@ -189,6 +195,7 @@ let
           isThisMonitoringPrimaryHost
           primaryIOHostConfig
           getIOPrimaryHostAttr
+          identityDomain
 
           isPrimaryHost
           isThisPrimaryHost
