@@ -130,7 +130,7 @@ def cluster-topology [] {
         servers = builtins.filter (
           name: cfgs.${name}.config.host.device.role == "server"
         ) (builtins.attrNames cfgs);
-        primary = cfgs.${builtins.head servers}.config.server.ioPrimaryHost;
+        primary = cfgs.${builtins.head servers}.config.server.databasePrimaryHost;
         hasDatabases = name:
           (builtins.attrNames cfgs.${name}.config.server.database.postgres) != [ ]
           || (builtins.attrNames cfgs.${name}.config.server.database.redis) != [ ];
