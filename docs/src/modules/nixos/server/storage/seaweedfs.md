@@ -151,6 +151,8 @@ Use `--dry-run` to print the planned SAN sets without writing anything.
 
 ## Operational Notes / Assumptions
 
+- **Co-located roles**: the Storage Coordinator and IO Coordinator may share a host.
+  Shared SeaweedFS TLS secrets are then owned by `seaweedfs` with group `caddy` and mode `0640`, so both services can read them.
 - **Volume data plane stays open**: only `/ui/*` and `/status` on the volume vhost require authentication.
   Chunk reads by file ID and the `publicUrl` path used by the filer remain unauthenticated,
   which is why the volume cannot sit fully behind Kanidm.

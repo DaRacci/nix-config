@@ -27,9 +27,20 @@ let
     mode = "0640";
   };
 
+  sameHostTlsPermissions = {
+    owner = "seaweedfs";
+    group = "caddy";
+    mode = "0640";
+  };
+
   sopsTlsFile =
     name:
-    sopsCertAndKeys
+    (
+      if config.server.ioPrimaryHost == config.networking.hostName then
+        sameHostTlsPermissions
+      else
+        sopsCertAndKeys
+    )
     // {
       sopsFile = "${hostDirectory}/seaweedfs-tls/${name}";
       format = "binary";
@@ -157,6 +168,7 @@ in
       (
         config.server.ioPrimaryHost == config.networking.hostName
         && config.server.storagePrimaryHost != null
+        && !swLib.isEnabled
       )
       {
         sops.secrets = {
