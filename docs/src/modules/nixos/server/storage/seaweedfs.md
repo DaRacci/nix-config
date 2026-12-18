@@ -4,7 +4,7 @@
 
 SeaweedFS is deployed here as an evaluation-only storage service alongside MinIO.
 It exists to validate SeaweedFS as a possible replacement candidate without changing existing MinIO-backed workloads or the repository's migration posture.
-The evaluation deployment provides an all-in-one SeaweedFS stack on the IO primary host
+The evaluation deployment provides an all-in-one SeaweedFS stack on the storage primary host
 so the repository can test endpoint shape, proxy integration, and service behaviour in a realistic environment while keeping the current MinIO setup intact.
 
 ## Entry Point
@@ -16,8 +16,8 @@ so the repository can test endpoint shape, proxy integration, and service behavi
 ## Architecture / Services / Scope
 
 - **Evaluation only**: this deployment does not replace MinIO and does not perform any migration.
-- **IO primary only**: the module is gated by `config.server.ioPrimaryHost == config.networking.hostName`.
-- **All-in-one topology**: the evaluation enables the SeaweedFS master, volume, filer, S3 endpoint, admin UI, and worker components on the coordinator host.
+- **Storage primary only**: the module is gated by `config.server.storagePrimaryHost == config.networking.hostName`.
+- **All-in-one topology**: the evaluation enables the SeaweedFS master, volume, filer, S3 endpoint, admin UI, and worker components on the storage primary host.
 - **Proxy surface**: endpoints are exposed through the existing `server.proxy.virtualHosts` integration instead of host-local Caddy configuration.
   Current surface includes the master UI, filer, S3-compatible, volume, and admin endpoints under the `seaweedfs.${data.site.domain}` subtree.
   The master is served on `master.seaweedfs.${data.site.domain}`.
@@ -109,7 +109,7 @@ SeaweedFS SOPS entries are separate from MinIO secrets and are used for:
 - **mTLS between Caddy and SeaweedFS components**
 - **JWT-based inter-component authentication inside SeaweedFS**
 
-These entries live under the `SEAWEEDFS` secret tree: the storage primary declares the JWT secrets,
+These entries live under the `SEAWEEDFS` secret tree on the storage primary host: it declares the JWT secrets,
 while the TLS certificates/keys are stored under `hosts/server/nixstor/seaweedfs-tls/`.
 
 ### TLS trust chain
@@ -124,7 +124,7 @@ Fleet mTLS Root CA
 
 `SEAWEEDFS/TLS/CA` is a PEM trust bundle.
 TLS material is stored as binary SOPS files under `hosts/server/nixstor/seaweedfs-tls/`: `CA`, `<SERVICE>_CRT`, and `<SERVICE>_KEY`.
-The storage primary declares these TLS secrets and the JWT secrets, while the IO-only branch declares only the TLS secrets so Caddy can terminate the gRPC TLS; the SOPS rule for this directory therefore includes both the storage primary and IO primary age recipients.
+The storage primary declares these TLS secrets and the JWT secrets, while the IO-only branch declares only the TLS secrets so Caddy on the IO primary can terminate the gRPC TLS using the storage primary's certificates; the SOPS rule for this directory therefore includes both the storage primary and IO primary age recipients.
 Each `SEAWEEDFS/TLS/<SERVICE>_CRT` value is a chain ordered leaf first, then the SeaweedFS intermediate.
 Leaves use both `serverAuth` and `clientAuth` because the same component certificate is used as a gRPC server and client certificate.
 The root and intermediate private keys are kept offline.
