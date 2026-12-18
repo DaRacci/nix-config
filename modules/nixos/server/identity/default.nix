@@ -22,7 +22,7 @@ let
     types
     literalExpression
     ;
-  inherit (pkgs) kanidmWithSecretProvisioning_1_11;
+  inherit (pkgs) kanidmWithSecretProvisioning_1_12;
   inherit (types)
     attrsOf
     bool
@@ -35,6 +35,7 @@ let
     ;
 
   cfg = config.server.identity;
+  bindPort = toInt (elemAt (match ".*:([0-9]+)" cfg.bindAddress) 0);
   domainSuffix = ".${self.data.site.domain}";
   vhostName =
     if hasSuffix domainSuffix cfg.domain then removeSuffix domainSuffix cfg.domain else "auth";
@@ -206,7 +207,7 @@ in
     ];
 
     services.kanidm = {
-      package = kanidmWithSecretProvisioning_1_11;
+      package = kanidmWithSecretProvisioning_1_12;
 
       server = {
         enable = true;
@@ -251,6 +252,7 @@ in
 
       proxy.virtualHosts.${vhostName} = {
         public = true;
+        ports = [ bindPort ];
         extraConfig = ''
           reverse_proxy {
             to https://${cfg.bindAddress}
@@ -288,9 +290,5 @@ in
         group = "kanidm";
       };
     };
-
-    networking.firewall.allowedTCPPorts = [
-      (toInt (elemAt (match ".*:([0-9]+)" cfg.bindAddress) 0))
-    ];
   };
 }

@@ -52,6 +52,7 @@ The ACME certificate domain defaults to `auth.racci.dev` and the certificate gro
 ### Trusted proxy
 
 Kanidm trusts `X-Forwarded-For` only from the IO Coordinator's cluster address, derived from `server.ioPrimaryHost`.
+The Kanidm bind port is opened only to that cluster address through the virtual host's `ports` declaration.
 
 ## References
 
