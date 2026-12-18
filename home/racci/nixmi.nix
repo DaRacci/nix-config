@@ -169,7 +169,15 @@ in
         freecad = {
           enable = true;
 
-          addons.fasteners = { };
+          addons = {
+            fasteners = { };
+
+            freezerecompute = {
+              source = "${self.inputs.freecad-freezerecompute}/addon";
+              target = "FreezeRecompute";
+              mode = "link";
+            };
+          };
 
           macros = {
             threadcut.files = {

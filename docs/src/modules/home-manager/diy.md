@@ -96,7 +96,12 @@ macros.threadcut.files = {
 };
 ```
 
-Macros are linked into the standard `Macro` directory by default.
+The module splits the files by type. `*.py` files from every enabled macro unit, plus any `sharedFiles = [ path … ]` helper modules,
+are collected into one generated addon with a `package.xml` whose version defaults to the flake revision.
+That addon is linked into FreeCAD's `Mod/` directory as an installed addon,
+so the feature proxies are importable when a document restores and shared helpers are simply another module on the same path.
+Everything else is linked into the standard `Macro` directory by default and stays the tool the user runs.
+
 The Addon Manager only manages macros from its catalogue, so these local files are not update-managed.
 
 #### FreeCAD MCP

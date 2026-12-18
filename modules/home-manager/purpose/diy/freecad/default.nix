@@ -2,12 +2,14 @@
   config,
   pkgs,
   lib,
+  self,
   ...
 }:
 let
   inherit (lib)
     all
     attrValues
+    baseNameOf
     concatLists
     concatMapStringsSep
     concatStringsSep
@@ -15,8 +17,10 @@ let
     filter
     filterAttrs
     hasPrefix
+    hasSuffix
     hm
     listToAttrs
+    literalExpression
     mapAttrs
     mapAttrsToList
     mkEnableOption
@@ -205,10 +209,48 @@ let
     ) enabledMacros
   );
 
-  linkedMacroFiles = filter (file: file.mode == "link") macroFiles;
-  writableMacroFiles = filter (file: file.mode != "link") macroFiles;
+  sharedMacroFiles = map (source: {
+    file = baseNameOf (toString source);
+    inherit source;
+    mode = "link";
+  }) cfg.sharedFiles;
+
+  allMacroFiles = macroFiles ++ sharedMacroFiles;
+
+  addonMacroFiles = filter (file: hasSuffix ".py" file.file) allMacroFiles;
+  launcherMacroFiles = filter (file: !hasSuffix ".py" file.file) allMacroFiles;
+
+  linkedMacroFiles = filter (file: file.mode == "link") launcherMacroFiles;
+  writableMacroFiles = filter (file: file.mode != "link") launcherMacroFiles;
+
+  addonFileNames = map (file: file.file) addonMacroFiles;
+
+  addonFiles = listToAttrs (map (file: nameValuePair file.file file.source) addonMacroFiles);
+
+  macroPackageXml = pkgs.writeText "${cfg.macroAddon.name}-package.xml" ''
+    <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+    <package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
+      <name>${cfg.macroAddon.name}</name>
+      <description>${cfg.macroAddon.description}</description>
+      <version>${cfg.macroAddon.version}</version>
+      <maintainer email="me@racci.dev">Racci</maintainer>
+      <license>MIT</license>
+      <content>
+      </content>
+    </package>
+  '';
+
+  macroAddonDir = pkgs.runCommand "freecad-${cfg.macroAddon.name}-${cfg.macroAddon.version}" { } ''
+    mkdir -p $out
+    ln -s ${macroPackageXml} $out/package.xml
+    ${concatMapStringsSep "\n" (
+      file: "ln -s ${escapeShellArg "${addonFiles.${file}}"} $out/${escapeShellArg file}"
+    ) addonFileNames}
+  '';
 
   relativeMacroPath = file: removePrefix "${config.home.homeDirectory}/" "${macroDir}/${file}";
+  modAddonDir = "${freecadDataDir}/Mod/${cfg.macroAddon.name}";
+  relativeModAddonPath = file: removePrefix "${config.home.homeDirectory}/" "${modAddonDir}/${file}";
 
   mcpPackage = pkgs.freecad-mcp;
 
@@ -264,6 +306,33 @@ in
       type = attrsOf macroType;
       default = { };
       description = "Macro units provisioned by Nix.";
+    };
+
+    sharedFiles = mkOption {
+      type = listOf path;
+      default = [ ];
+      description = "Helper modules linked flat into the generated macro addon; target name is the basename.";
+    };
+
+    macroAddon = {
+      name = mkOption {
+        type = str;
+        default = "MakerMacros";
+        description = "Package name of the generated macro addon.";
+      };
+
+      version = mkOption {
+        type = str;
+        default = self.rev or self.dirtyRev or "dev";
+        defaultText = literalExpression "flake revision";
+        description = "Version written to the generated package.xml.";
+      };
+
+      description = mkOption {
+        type = str;
+        default = "FreeCAD macros and their shared Python modules.";
+        description = "Description written to the generated package.xml.";
+      };
     };
 
     mcp = {
@@ -350,6 +419,13 @@ in
         assertion = !cfg.mcp.enable || (addonEntries.freecad-mcp.enable or false);
         message = "`mcp.enable` requires the internal `freecad-mcp` addon entry.";
       }
+      {
+        assertion =
+          builtins.length addonFileNames == builtins.length (
+            builtins.attrNames (listToAttrs (map (name: nameValuePair name null) addonFileNames))
+          );
+        message = "Two macros or shared files deploy the same .py filename into the macro addon.";
+      }
     ]
     ++ mapAttrsToList (name: addon: {
       assertion = addon.package != null || addon.source != null;
@@ -358,15 +434,25 @@ in
 
     home.packages = [ cfg.package ] ++ optional cfg.mcp.enable mcpWrapper;
 
-    home.file = listToAttrs (
-      map (
-        macro:
-        nameValuePair (relativeMacroPath macro.file) {
-          source = macro.source;
-          force = true;
-        }
-      ) linkedMacroFiles
-    );
+    home.file =
+      listToAttrs (
+        map (
+          macro:
+          nameValuePair (relativeMacroPath macro.file) {
+            source = macro.source;
+            force = true;
+          }
+        ) linkedMacroFiles
+      )
+      // listToAttrs (
+        map (
+          file:
+          nameValuePair (relativeModAddonPath file) {
+            source = "${macroAddonDir}/${file}";
+            force = true;
+          }
+        ) (addonFileNames ++ [ "package.xml" ])
+      );
 
     home.activation = mkMerge [
       (mkIf (writableAddons != [ ]) {

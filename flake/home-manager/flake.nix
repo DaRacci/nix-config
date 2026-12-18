@@ -88,6 +88,10 @@
       url = "github:soulhotel/FF-ULTIMA";
       flake = false;
     };
+    freecad-freezerecompute = {
+      url = "git+https://codeberg.org/RacciDev-Bot/freecad-freezerecompute.git";
+      flake = false;
+    };
 
     # Agent Skills
     skills-skill-creator = {

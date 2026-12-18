@@ -153,6 +153,22 @@
         "type": "github"
       }
     },
+    "freecad-freezerecompute": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797327363,
+        "narHash": "sha256-l45B3FwN3vnFkgleZJd4DMHimTnRWPmSH31Ob2oR/N4=",
+        "ref": "refs/heads/main",
+        "rev": "22e1dfe63816d4c3f1ad63e4a00ee828d32d9bf4",
+        "revCount": 4,
+        "type": "git",
+        "url": "https://codeberg.org/RacciDev-Bot/freecad-freezerecompute.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://codeberg.org/RacciDev-Bot/freecad-freezerecompute.git"
+      }
+    },
     "fromYaml": {
       "flake": false,
       "locked": {
@@ -384,6 +400,7 @@
         "firefox-ultima": "firefox-ultima",
         "flake-parts": "flake-parts",
         "flake-utils": "flake-utils",
+        "freecad-freezerecompute": "freecad-freezerecompute",
         "home-manager": "home-manager",
         "nix-alien": "nix-alien",
         "nix-index-database": "nix-index-database",
