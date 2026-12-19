@@ -37,7 +37,6 @@ in
       useRoutingFeatures = "client";
 
       authKeyFile = config.sops.secrets.TAILSCALE_AUTH_KEY.path;
-      authKeyParameters.preauthorized = true;
 
       extraUpFlags = [
         "--accept-dns=true"
