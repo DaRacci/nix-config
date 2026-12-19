@@ -156,11 +156,11 @@
     "freecad-freezerecompute": {
       "flake": false,
       "locked": {
-        "lastModified": 1797327363,
-        "narHash": "sha256-l45B3FwN3vnFkgleZJd4DMHimTnRWPmSH31Ob2oR/N4=",
+        "lastModified": 1797683792,
+        "narHash": "sha256-WBWy19xIfFcPVF8VaaWaEq9uTkLp8C3wlIfqOQtcmag=",
         "ref": "refs/heads/main",
-        "rev": "22e1dfe63816d4c3f1ad63e4a00ee828d32d9bf4",
-        "revCount": 4,
+        "rev": "30f8ebf3d2a2f0600e5eb3eded1f5e4e968a5f44",
+        "revCount": 5,
         "type": "git",
         "url": "https://codeberg.org/RacciDev-Bot/freecad-freezerecompute.git"
       },
