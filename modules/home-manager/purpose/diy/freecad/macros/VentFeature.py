@@ -28,7 +28,7 @@ import os
 import FreeCAD as App
 import Part
 
-__version__ = "2026.12.19a"
+__version__ = "2026.12.19b"
 
 PATTERNS = ("Square", "Round", "Diamond", "Hex")
 DEFAULTS = {
@@ -785,6 +785,10 @@ class VentViewProvider:
     def attach(self, vobj):
         self.ViewObject = vobj
         self.Object = vobj.Object
+        try:
+            _ensure_pattern_property(self.Object)
+        except Exception:
+            pass
 
     def getIcon(self):
         return ""
@@ -938,6 +942,7 @@ class VentTaskPanel:
 
         state = load_state()
         if existing is not None:
+            _ensure_pattern_property(existing)
             state = {
                 "Pattern": getattr(existing, "Pattern", DEFAULTS["Pattern"]),
                 "Aperture": float(existing.Aperture),
@@ -1281,6 +1286,11 @@ def repair(doc):
             continue
         if "Zone" not in obj.PropertiesList:
             continue
+        if "Pattern" not in obj.PropertiesList:
+            try:
+                _ensure_pattern_property(obj)
+            except Exception:
+                pass
         if _ours(obj):
             continue
         Vent(obj)
