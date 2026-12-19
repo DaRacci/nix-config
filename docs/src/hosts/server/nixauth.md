@@ -11,8 +11,7 @@ It owns the identity role for the server fleet, managing SSO, OAuth2 client regi
 
 The host file is a thin declarative wrapper over `server.identity.*`.
 Including provisioning JSON and OAuth2 client definitions.
-The virtual host name is derived from `server.identity.domain` by stripping the `.${data.site.domain}` suffix, so the default domain exposes the `auth` virtual host.
-Domains outside `data.site.domain` fail an assertion because they require separate proxy configuration.
+The virtual host name and default identity domain root come from `server.identity.domainRoot`, which defaults to `auth`.
 
 ## Secrets
 

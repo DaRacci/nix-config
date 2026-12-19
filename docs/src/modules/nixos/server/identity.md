@@ -26,8 +26,8 @@ configuration on the Identity Coordinator, so changing `server.identity.domain` 
 - **Provisioning**: groups, persons from the provisioning JSON file, and OAuth2 clients are provisioned on startup by `services.kanidm.provision`.
   The provisioning endpoint is `https://<tlsCertificateDomain>:<bindPort>` with certificate verification enabled.
   A local hosts entry maps the certificate domain to the listener derived from `bindAddress`, so provisioning reaches the selected listener directly.
-- **Proxy exposure**: the Kanidm virtual host name is derived from `server.identity.domain` by stripping
-  the site-domain suffix, so the default domain exposes the `auth` virtual host.
+- **Proxy exposure**: the Kanidm virtual host name comes from `server.identity.domainRoot`,
+  which defaults to `auth` and also supplies the first label of `server.identity.domain`.
   The IO Coordinator proxies to Kanidm over HTTPS using the certificate domain as the TLS server name.
 - **Trusted proxy**: Kanidm trusts `X-Forwarded-For` only from the IO Coordinator's cluster address,
   and the Kanidm bind port is opened only to that address through the virtual host's `ports` declaration.
@@ -44,11 +44,11 @@ configuration on the Identity Coordinator, so changing `server.identity.domain` 
 The module consumes credentials declared by the host configuration.
 The ACME defaults reference the three Cloudflare credentials directly:
 
-| Secret key                  | Purpose                          |
+| Secret key | Purpose |
 | --------------------------- | -------------------------------- |
-| `CLOUDFLARE/EMAIL`          | ACME DNS challenge account email |
-| `CLOUDFLARE/ZONE_API_TOKEN` | ACME DNS challenge zone token    |
-| `CLOUDFLARE/DNS_API_TOKEN`  | ACME DNS challenge API token     |
+| `CLOUDFLARE/EMAIL` | ACME DNS challenge account email |
+| `CLOUDFLARE/ZONE_API_TOKEN` | ACME DNS challenge zone token |
+| `CLOUDFLARE/DNS_API_TOKEN` | ACME DNS challenge API token |
 
 These live in the Identity Coordinator's own secrets file, encrypted for its host key.
 Kanidm admin and IDM admin passwords, the provisioning JSON, and per-client OAuth2 basic secrets are

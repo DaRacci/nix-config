@@ -49,9 +49,6 @@ let
       removeSuffix "]" (removePrefix "[" bindHost)
     else
       bindHost;
-  domainSuffix = ".${self.data.site.domain}";
-  vhostName =
-    if hasSuffix domainSuffix cfg.domain then removeSuffix domainSuffix cfg.domain else "auth";
 in
 {
   options.server.identity = {
@@ -59,15 +56,16 @@ in
 
     domain = mkOption {
       type = str;
-      default = "auth.${self.data.site.domain}";
-      defaultText = literalExpression "auth.\${self.data.site.domain}";
+      readOnly = true;
+      default = "${cfg.domainRoot}.${self.data.site.domain}";
+      defaultText = literalExpression "\${cfg.domainRoot}.\${self.data.site.domain}";
       description = "Domain served by the Kanidm identity provider.";
     };
 
     domainRoot = mkOption {
       type = str;
       default = "auth";
-      description = "Root path for the Kanidm identity provider domain. Defaults to <literal>auth</literal>.";
+      description = "Root label for the Kanidm identity provider domain and virtual host.";
     };
 
     tlsCertificateDomain = mkOption {
@@ -212,13 +210,6 @@ in
   };
 
   config = mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = hasSuffix domainSuffix cfg.domain;
-        message = "server.identity.domain (${cfg.domain}) must be a subdomain of ${self.data.site.domain}; domains outside it require separate proxy configuration.";
-      }
-    ];
-
     services.kanidm = {
       package = kanidmWithSecretProvisioning_1_12;
 
@@ -263,12 +254,12 @@ in
     networking.extraHosts = mkAfter "${provisionHost} ${cfg.tlsCertificateDomain}";
 
     server = {
-      dashboard.items.${vhostName} = {
+      dashboard.items.${cfg.domainRoot} = {
         title = "Kanidm Identity";
         icon = "sh-kanidm";
       };
 
-      proxy.virtualHosts.${vhostName} = {
+      proxy.virtualHosts.${cfg.domainRoot} = {
         public = true;
         ports = [ bindPort ];
         extraConfig = ''
