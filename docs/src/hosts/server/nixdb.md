@@ -32,6 +32,7 @@ The PostgreSQL port is opened only to those declaring hosts' cluster addresses.
 ### Redis
 
 The module reads `data/redis/mappings.json`.
+The Redis port is opened only to the cluster addresses of hosts declaring a Redis database.
 
 ### PostgreSQL Backups
 
@@ -70,8 +71,8 @@ It maps Redis database indices to application names.
 
 - **Backup path choice**: Backups go to `/var/lib/postgresql/backup`.
   Ensure sufficient disk space for daily zstd-compressed dumps.
-- **Firewall scope**: Only PostgreSQL TCP port is opened in `allowedTCPPorts`.
-  Redis and guardian communication rely on internal network access.
+- **Firewall scope**: PostgreSQL and Redis ports are opened only to the cluster addresses of hosts that declare them.
+  Guardian listener ports are opened only to the Database Coordinator.
 
 ## References
 

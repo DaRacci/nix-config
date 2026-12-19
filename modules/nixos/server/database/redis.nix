@@ -1,6 +1,7 @@
 {
   isThisPrimaryHost,
   getPrimaryHostAttr,
+  getOthersWhereExcept,
   collectAllAttrs,
   ...
 }:
@@ -16,11 +17,13 @@ let
     attrValues
     concatStringsSep
     length
+    listToAttrs
     ;
   inherit (lib)
     mkOption
     mkMerge
     mkIf
+    nameValuePair
     types
     mapAttrsToList
     literalExpression
@@ -42,6 +45,9 @@ let
   allRedisInstances = collectAllAttrs "server.database.redis";
   allRedisPrefixNames = allRedisInstances |> attrNames;
   anyConfiguredRedisAnywhere = (allRedisInstances |> attrNames |> length) > 0;
+  serversWithRedis = getOthersWhereExcept config.server.databasePrimaryHost (
+    cfg: (attrNames cfg.server.database.redis) != [ ]
+  );
 in
 {
   options.server.database.redis = mkOption {
@@ -129,10 +135,14 @@ in
 
       services.redis.servers."" = {
         enable = true;
-        openFirewall = true;
+        openFirewall = false;
         bind = null;
         requirePassFile = config.sops.secrets."REDIS/PASSWORD".path;
       };
+
+      server.network.openPortsForSources = listToAttrs (
+        map (host: nameValuePair host { tcp = [ redisPort ]; }) serversWithRedis
+      );
     })
 
     (mkIf (!isThisPrimaryHost config.server.databasePrimaryHost && hasRedisInstances) {

@@ -246,9 +246,8 @@ in
       description = ''
         Which host is the primary coordinator for IO in the cluster.
 
-        This host will run the primary instances of databases,
-        Operate the reverse proxy for handling incoming traffic,
-        and will run the MinIO distributed storage cluster's master node.
+        This host will operate the reverse proxy for handling incoming traffic
+        and run IO-level coordination services.
       '';
     };
 

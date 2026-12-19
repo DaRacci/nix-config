@@ -23,15 +23,15 @@ See [SeaweedFS](../../modules/nixos/server/storage/seaweedfs.md) for full detail
 
 ### Declared secrets
 
-| Secret                        | Purpose                                |
+| Secret | Purpose |
 | ----------------------------- | -------------------------------------- |
-| `SEAWEEDFS/JWT/MASTER`        | JWT signing key for SeaweedFS master   |
-| `SEAWEEDFS/JWT/MASTER_READ`   | JWT read-only key for SeaweedFS master |
-| `SEAWEEDFS/JWT/FILER`         | JWT signing key for SeaweedFS filer    |
-| `SEAWEEDFS/JWT/FILER_READ`    | JWT read-only key for SeaweedFS filer  |
-| `SEAWEEDFS/TLS/CA`            | SeaweedFS mTLS CA certificate          |
-| `SEAWEEDFS/TLS/<SERVICE>_CRT` | Per-component mTLS certificate         |
-| `SEAWEEDFS/TLS/<SERVICE>_KEY` | Per-component mTLS private key         |
+| `SEAWEEDFS/JWT/MASTER` | JWT signing key for SeaweedFS master |
+| `SEAWEEDFS/JWT/MASTER_READ` | JWT read-only key for SeaweedFS master |
+| `SEAWEEDFS/JWT/FILER` | JWT signing key for SeaweedFS filer |
+| `SEAWEEDFS/JWT/FILER_READ` | JWT read-only key for SeaweedFS filer |
+| `SEAWEEDFS/TLS/CA` | SeaweedFS mTLS CA certificate |
+| `SEAWEEDFS/TLS/<SERVICE>_CRT` | Per-component mTLS certificate |
+| `SEAWEEDFS/TLS/<SERVICE>_KEY` | Per-component mTLS private key |
 
 The SeaweedFS TLS secrets cover six services: `MASTER`, `VOLUME`, `FILER`, `CLIENT`, `ADMIN`, and `WORKER`.
 

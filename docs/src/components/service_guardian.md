@@ -15,7 +15,7 @@ The module derives the topology and maps it onto `services.service-guardian`:
 - **Listeners** run on every non-primary server that declares PostgreSQL or Redis databases.
   `services.service-guardian.server` produces `service-guardian.service`, owns `db-databases.target`,
   and accepts the client common names in `server.database.guardian.allowedClientCommonNames`.
-- **The coordinator** runs on `config.server.ioPrimaryHost`.
+- **The coordinator** runs on `config.server.databasePrimaryHost`.
   `services.service-guardian.client` produces `service-guardian-coordinator.service` and its reconcile timer,
   and dials every listener as `<host>.${data.network.cluster.domain}`.
 - `server.database.dependentServices` is passed to the target's `upholds` and `requiredBy`.
@@ -23,7 +23,7 @@ The module derives the topology and maps it onto `services.service-guardian`:
 
 ### Coordinator References
 
-The coordinator role runs on the [Database Coordinator](../hosts/server/nixio.md), which hosts the database engines and drives listener availability.
+The coordinator role runs on the [Database Coordinator](../hosts/server/nixdb.md), which hosts the database engines and drives listener availability.
 
 ## Secrets
 
@@ -58,7 +58,7 @@ Create the intermediate first with `provision-intermediate-ca`, as described in 
 
 ## Operational Notes / Assumptions
 
-- **Port**: `9876` is opened to `config.server.ioPrimaryHost` through `server.network.openPortsForSources`.
+- **Port**: `9876` is opened to `config.server.databasePrimaryHost` through `server.network.openPortsForSources`.
 - **Dependent services**: `server.database.dependentServices` is populated from the systemd services declared under `server.database.postgres` or `server.database.redis`.
 
 For protocol errors, certificate failures, allowlist behaviour and unit details,
@@ -66,7 +66,7 @@ see the [upstream documentation](https://codeberg.org/Racci/systemd-service-guar
 
 ## References
 
-- [Database Coordinator](../hosts/server/nixio.md)
+- [Database Coordinator](../hosts/server/nixdb.md)
 - [Internal mTLS CA](../security/internal_mtls_ca.md)
 - [Server Database](../modules/nixos/server/database.md)
 - [`systemd-service-guardian` upstream documentation](https://codeberg.org/Racci/systemd-service-guardian)

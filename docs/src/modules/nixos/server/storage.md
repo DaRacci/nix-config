@@ -7,7 +7,7 @@ Today that includes the `server.storage.swfsMount` mount abstraction and an eval
 This area provides:
 
 - declarative MinIO-backed and SeaweedFS-backed mounts through `server.storage.swfsMount`
-- a SeaweedFS evaluation deployment on the IO primary host
+- a SeaweedFS evaluation deployment on the storage primary host
 
 ## Entry Point
 
@@ -49,8 +49,8 @@ Each entry chooses a backend explicitly.
 ### SeaweedFS Evaluation
 
 SeaweedFS is documented separately because it is not part of the software filesystem workflow.
-The repository uses it as an evaluation deployment gated by `server.ioPrimaryHost`, where SeaweedFS services
-and their Caddy proxy rules only activate on the host designated as the IO coordinator.
+The repository uses it as an evaluation deployment gated by `server.storagePrimaryHost`, where SeaweedFS services
+activate on the host designated as the Storage Coordinator and their Caddy virtual hosts are collected by the IO Coordinator.
 The `swfsMount` mount module itself remains role-agnostic; host placement is determined by which host runs the services.
 
 MinIO services also live on the IO primary host.
