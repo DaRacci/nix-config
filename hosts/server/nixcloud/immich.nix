@@ -11,13 +11,7 @@ let
   };
 
   identityDomain =
-    let
-      authHost = config.server.authPrimaryHost;
-    in
-    if authHost != null && builtins.hasAttr authHost self.nixosConfigurations then
-      self.nixosConfigurations.${authHost}.config.server.identity.domain
-    else
-      config.server.identity.domain;
+    self.nixosConfigurations.${config.server.authPrimaryHost}.config.server.identity.domain;
 in
 {
   users = {

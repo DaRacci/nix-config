@@ -1,4 +1,13 @@
 {
+  config,
+  self,
+  ...
+}:
+let
+  identityDomain =
+    self.nixosConfigurations.${config.server.authPrimaryHost}.config.server.identity.domain;
+in
+{
   imports = [
     ./books.nix
     ./downloader.nix
@@ -24,7 +33,7 @@
 
   server.proxy.kanidmContexts = {
     arr-services = {
-      allowGroups = [ "sysadmin@auth.racci.dev" ];
+      allowGroups = [ "sysadmin@${identityDomain}" ];
     };
   };
 }

@@ -22,6 +22,8 @@ let
 
   cfg = config.services.seaweedfs;
   isIOPrimary = config.server.ioPrimaryHost == config.networking.hostName;
+  identityDomain =
+    self.nixosConfigurations.${config.server.authPrimaryHost}.config.server.identity.domain;
 
   mkProxyEntry =
     {
@@ -170,7 +172,7 @@ in
   config = mkMerge [
     (mkIf (swLib.isEnabled || (isIOPrimary && config.server.storagePrimaryHost != null)) {
       server.proxy.kanidmContexts.seaweedfs = {
-        allowGroups = [ "sysadmin@auth.racci.dev" ];
+        allowGroups = [ "sysadmin@${identityDomain}" ];
         sharedPortal = true;
         cookieDomain = "seaweedfs.${self.data.site.domain}";
       };

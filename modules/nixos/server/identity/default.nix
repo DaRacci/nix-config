@@ -14,7 +14,6 @@ let
     ;
   inherit (lib)
     hasPrefix
-    hasSuffix
     mkAfter
     mkIf
     mkEnableOption

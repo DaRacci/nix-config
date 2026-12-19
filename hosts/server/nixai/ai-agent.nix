@@ -2,10 +2,14 @@
   config,
   pkgs,
   lib,
+  self,
   ...
 }:
 let
   cfg = config.services.ai-agent;
+
+  identityDomain =
+    self.nixosConfigurations.${config.server.authPrimaryHost}.config.server.identity.domain;
 in
 {
   sops = {
@@ -108,7 +112,7 @@ in
         oidc = {
           enable = true;
           provider = "self-hosted";
-          issuer = "https://auth.racci.dev/oauth2/openid/hermes";
+          issuer = "https://${identityDomain}/oauth2/openid/hermes";
           clientId = "hermes";
         };
       };

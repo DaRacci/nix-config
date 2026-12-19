@@ -11,7 +11,7 @@ and providing helper functions for inter-server communication and attribute coll
 
 ## Entry Point
 
-- **Main file**: [default.nix](../../modules/nixos/server/default.nix)
+- **Main file**: [default.nix](../../../../../modules/nixos/server/default.nix)
 
 ### Options
 

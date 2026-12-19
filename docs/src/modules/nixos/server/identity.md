@@ -5,8 +5,6 @@
 The identity module runs Kanidm as the cluster's central identity provider.
 It owns the identity domain, TLS certificate issuance, startup provisioning of groups and OAuth2 clients,
 and the public proxy virtual host through which users reach Kanidm.
-Every other service that authenticates against Kanidm resolves the identity domain from this module's
-configuration on the Identity Coordinator, so changing `server.identity.domain` there updates all consumers.
 
 ## Entry Point
 
@@ -32,7 +30,7 @@ configuration on the Identity Coordinator, so changing `server.identity.domain` 
 - **Trusted proxy**: Kanidm trusts `X-Forwarded-For` only from the IO Coordinator's cluster address,
   and the Kanidm bind port is opened only to that address through the virtual host's `ports` declaration.
 - **Identity domain resolution**: consumers on other hosts resolve the domain configured on the Identity Coordinator rather than reconstructing it,
-- with the local `server.identity.domain` as fallback.
+  with the local `server.identity.domain` as fallback.
 
 ### Coordinator References
 

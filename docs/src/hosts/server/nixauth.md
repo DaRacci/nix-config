@@ -46,7 +46,7 @@ For example, `oauth2.nextcloud` produces the secret key `KANIDM/OAUTH2/NEXTCLOUD
 ### Cloudflare / ACME
 
 The identity module configures `security.acme` with Cloudflare DNS challenge using the three `CLOUDFLARE/*` secrets listed above.
-They live in this host's own `secrets.yaml`, encrypted for the NixAuth host key, rather than in the NixIO secrets file.
+They live in this host's own `secrets.yaml`, encrypted for the NixAuth host key, rather than in the IO Coordinator's secrets file.
 The ACME certificate domain defaults to `auth.racci.dev` and the certificate group is set to `kanidm` so the Kanidm service can read & serve its certs.
 
 ### Trusted proxy
