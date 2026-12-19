@@ -72,6 +72,7 @@ in
     virtualisation-tools
     wait-for-db-tools
     wlprop
+    xdg-portal-gtk-refresh
     ;
 
   # Alloy Dynamic Capture

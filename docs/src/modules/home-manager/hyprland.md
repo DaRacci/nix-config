@@ -254,6 +254,9 @@ Shared type definitions used across the modules:
 
 ## Operational Notes / Assumptions
 
+- The shared Hyprland module registers the `refresh-xdg-desktop-portal-gtk` Home Manager activation hook.
+  It fingerprints `gtk-3.0/gtk.css` and `gtk-3.0/settings.ini` on each activation and restarts an active
+  `xdg-desktop-portal-gtk.service` only when that fingerprint changes, because the portal reads its GTK3 configuration at process startup.
 - All options live under `custom-settings` to avoid collision with upstream HM Hyprland options.
 - `lua.nix` auto-injects `applicationBinds`, `playerctl`, `wpctl`, `zenity`, `hyprshutdown`,
   and `uwsmApp` as substitution variables, so there is no need to set those manually.
@@ -263,5 +266,4 @@ Shared type definitions used across the modules:
 - Syntax errors and invalid Hyprland config keys fail the build through the `validate` derivation; runtime-only Lua errors can still occur after startup.
 - Eager `hl.timer(...)` calls at Lua load time crash `Hyprland --verify-config`; create timers lazily.
 - Electron windows are tagged with `electron` and receive `no_auto_hdr = true` so fullscreen Electron apps do not trigger the auto HDR path on HDR-capable monitors.
-- CamelCase naming in Nix (e.g. `fullscreenState`, `idleInhibit`, `keepAspectRatio`, `noCloseFor`, `forceRgbx`,
-  `syncFullscreen`) is translated to snake_case in the Lua output.
+- CamelCase naming in Nix is translated to snake_case in the Lua output.

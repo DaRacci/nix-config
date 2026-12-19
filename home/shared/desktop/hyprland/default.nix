@@ -2,6 +2,7 @@
   self,
   osConfig ? null,
   pkgs,
+  lib,
   ...
 }:
 {
@@ -41,4 +42,8 @@
       };
     };
   };
+
+  home.activation.refresh-xdg-desktop-portal-gtk = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run ${lib.getExe pkgs.xdg-portal-gtk-refresh}
+  '';
 }

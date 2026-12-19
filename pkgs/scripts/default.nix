@@ -65,4 +65,5 @@ in
   virtualisation-tools = pkgs.callPackage ./virtualisation-tools { };
   wait-for-db-tools = pkgs.callPackage ./wait-for-db-tools { };
   wlprop = pkgs.callPackage ./wlprop { };
+  xdg-portal-gtk-refresh = pkgs.callPackage ./xdg-portal-gtk-refresh { };
 }
