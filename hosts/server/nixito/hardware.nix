@@ -1,0 +1,37 @@
+{
+  inputs,
+  pkgs,
+  ...
+}:
+{
+  imports = [
+    inputs.nixos-hardware.nixosModules.common-cpu-amd
+    inputs.nixos-hardware.nixosModules.common-pc-ssd
+  ];
+
+  boot = {
+    kernelPackages = pkgs.linuxPackages_latest;
+    systemd.enable = true;
+  };
+
+  hardware = {
+    cpu.amd.updateMicrocode = true;
+
+    facter = {
+      enable = true;
+      detected.dhcp.enable = false;
+    };
+
+    graphics.reduceMesa = false;
+
+    storage = {
+      enable = true;
+
+      root = {
+        enableLuks = true;
+        facter.serial = "50026B7686109D4B";
+        label = "root";
+      };
+    };
+  };
+}

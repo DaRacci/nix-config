@@ -13,6 +13,7 @@
       nixcloud = "age1vn626zvqf9hhnwur37fzww0xqts5jp45uuhetk2caggx75wp4umshj235u";
       nixdev = "age1zeu2cj6mt0nllar0myzhlsgwp0xk2px83vskplu0s2ul87g9634svuhjpw";
       nixio = "age1azcacxqvwankaf5ma98jk7swwpn6uxmwvdz0azq5fnulrlwk747sr9x2z9";
+      nixito = "age1njfdgq7jkqq9s5qxxz4tv99wxcq9r27wtnsre0gczn7ws3u9p4wsp0hx3q";
       nixmon = "age1xct06gxt774vj3ug8j7z7j3vtnvwe29z92nh5al2xqa4uy2kxqjs67j5ay";
       nixserv = "age1hepu4nkwau3p0z2sf40xq0pzzss0wl263m5uey7lfj7usnr7sfeskdkeg4";
     };

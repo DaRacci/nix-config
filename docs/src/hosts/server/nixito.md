@@ -1,0 +1,53 @@
+# NixIto - Nested Virtualisation Host
+
+## Purpose
+
+`nixito` is the bare-metal virtualisation host.
+NixOS runs directly on the hardware and hosts a Proxmox VE VM managed by Incus, which acts as a landing zone for workloads migrated off the existing Proxmox cluster.
+Over time those workloads move onto native NixOS virtualisation and the nested Proxmox VM is retired.
+
+## Entry Point
+
+- **Main file**: [`hosts/server/nixito/default.nix`](../../../../hosts/server/nixito/default.nix)
+- **Supporting files**: `hardware.nix`, `facter.json`, `alloy/`
+
+## Architecture / Services / Scope
+
+### Nested virtualisation
+
+- The host opts out of the Proxmox LXC server profile with `proxmoxLXC.enable = false` and declares itself physical with `host.device.isVirtual = false`; the rest comes from the shared server profile.
+- `boot.kernelModules` loads `kvm-amd`, and `boot.extraModprobeConfig` sets `options kvm_amd nested=1`.
+  Nested AMD-V virtualisation is required for the Proxmox VE guest to start its own KVM machines.
+- `boot.kernelParams` sets `amd_iommu=on` and `iommu=pt`, and `boot.kernelModules` loads `vfio`, `vfio_iommu_type1` and `vfio_pci`, so PCIe devices such as a ZFS HBA can be passed through to the Proxmox VM.
+- `virtualisation.incus`, with the bundled `incus-ui-canonical` web UI, is the primary instance manager for containers and VMs.
+  `virtualisation.libvirtd` with `qemu.swtpm`, SPICE USB redirection, `virtiofsd` and `virtio-win` is enabled alongside.
+- PCIe passthrough cannot cross a nested hypervisor boundary, so guests that need passthrough are candidates for native NixOS virtualisation instead of the nested Proxmox VM.
+
+### Incus
+
+- `virtualisation.incus.preseed` declares platform configuration: `core.https_address = ":8443"`, the `incusbr0`
+  NAT bridge on `10.100.0.1/24` with IPv6 disabled, the `default` `dir` storage pool at `/var/lib/incus/storage-pools/default`,
+  and the `default` profile with a root disk and `eth0` on `incusbr0`.
+  `incus-preseed.service` runs `incus admin init --preseed` against the generated preseed after `incus.service` starts,
+  updating or creating the declared entities without removing others.
+- The bundled web UI is served at `https://<host>:8443/ui/`; TCP 8443 is opened to LAN and cluster sources through `server.network.openPortsForSources`.
+  Authorise a client before first login with `incus config trust add <name>` and enter the printed token in the UI.
+- Instances are not declarative: preseed covers platform objects only, so containers and VMs are created imperatively with `incus` or the web UI.
+
+## Secrets
+
+### Declared secrets
+
+| Secret key | Purpose |
+| ---------- | ------- |
+| `SSH_PRIVATE_KEY` | Host SSH private key |
+| `alloy/CA_CERT` | Alloy capture mTLS CA trust bundle |
+| `alloy/SERVER_CERT` | Alloy capture server certificate chain |
+| `alloy/SERVER_KEY` | Alloy capture server private key |
+
+## References
+
+- [Adding a New Host](../../development/adding_a_new_host.md)
+- [Virtualisation](../../modules/nixos/core/virtualisation.md)
+- [Monitoring](../../components/server_monitoring.md)
+- [Monitoring Coordinator](../../hosts/server/nixmon.md)

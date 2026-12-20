@@ -18,6 +18,7 @@ dconf
 Decky
 devenv
 direnv
+Disko
 ForgeSync
 fzf
 Grafana
@@ -30,6 +31,7 @@ Hyprland
 Immich
 Jellyfin
 Kanidm
+Lanzaboote
 Lidarr
 mypy
 Navidrome
@@ -47,6 +49,7 @@ Radarr
 Readarr
 ROCm
 rumdl
+Ryzen
 Sabnzbd
 SearXNG
 SeaweedFS

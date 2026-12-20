@@ -123,7 +123,39 @@ nixos-install --flake .#{hostname}
 # Set root password when prompted
 ```
 
-#### 7. Post-Installation
+For an encrypted root and TPM2 auto-unlock, see [Encrypted Root & TPM2 Unlock](guides/encrypted_root.md).
+
+#### 7. Secure Boot (optional)
+
+Secure Boot is provided by Lanzaboote through `boot.secure.enable = true` in the host configuration, which replaces systemd-boot and signs the generated Unified Kernel Images.
+
+```nix
+boot.secure.enable = true;
+```
+
+Keys are generated into `/var/lib/sbctl` on the first rebuild and persisted by the module.
+`sbctl` is not added to the system profile, so invoke it from nixpkgs while enrolling:
+
+```bash
+sudo nix run nixpkgs#sbctl -- status   # Setup Mode: Enabled, Secure Boot: Disabled before enrolment
+sudo nix run nixpkgs#sbctl -- verify   # boot files listed as signed
+```
+
+Reboot into the BIOS and enter Secure Boot Setup Mode, this may be called "Clear Secure Boot Keys" or something along those lines.
+Boot the installed system, and enrol the generated keys:
+
+```bash
+sudo nix run nixpkgs#sbctl -- enroll-keys --microsoft
+```
+
+`--microsoft` keeps the Microsoft certificates in `db`, which option ROMs (GPUs, NICs) may rely on.
+Reboot and check that `sbctl status` reports `Secure Boot: Enabled` and `Setup Mode: Disabled`.
+
+Some AMI firmware drops its boot entries when the Secure Boot variables are cleared and falls back to the UEFI shell; in that case re-select the `NixOS` boot entry in firmware setup after enrolment.
+
+With Secure Boot enabled, re-enrol the TPM2 token against PCR 7 as described in [Encrypted Root & TPM2 Unlock](guides/encrypted_root.md).
+
+#### 8. Post-Installation
 
 ```bash
 # Reboot into new system

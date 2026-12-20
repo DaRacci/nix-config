@@ -1,0 +1,126 @@
+# Encrypted Root & TPM2 Unlock
+
+How the `hardware.storage` module lays out a LUKS-encrypted root and how to enrol a TPM2 or FIDO2 token so the disk unlocks without typing a passphrase on every boot.
+
+## How it works
+
+### Disk layout produced by `hardware.storage`
+
+Enabling `hardware.storage` with `root.enableLuks = true` asks Disko for this GPT layout:
+
+| Partition | Contents | Mounted at | Encrypted |
+| --------- | -------- | ---------- | --------- |
+| ESP, 512 MiB | `vfat` | `/boot` | no, the firmware and boot loader must read it |
+| `root`, remaining space | LUKS2 container `cryptroot` holding btrfs | `/`, `/nix` | yes |
+
+Inside the LUKS container the [btrfs layout](../../../modules/nixos/core/hardware/storage/partitions/btrfs.nix) creates `@root` for `/` and `@nix` for `/nix`,
+plus the `@persist` subvolumes when impermanence is enabled or `@swap` when physical swap is enabled.
+
+The [LUKS partition module](../../../modules/nixos/core/hardware/storage/partitions/luks.nix) sets
+`crypttabExtraOpts = [ "fido2-device=auto" "tpm2-device=auto" "token-timeout=10" ]`,
+so the initrd tries a FIDO2 token and a TPM2 token before prompting for the passphrase and bounds the wait for a token device to ten seconds.
+The generated unlock device is `boot.initrd.luks.devices.cryptroot`, mapped from `/dev/disk/by-partlabel/root`.
+Only the passphrase keyslot exists after installation; token keyslots are enrolled explicitly.
+
+### TPM2 support in the initrd
+
+- `security.tpm2.enable` is enabled by the [security module](../modules/nixos/core/security.md) through `core.security`, which is on by default.
+- `boot.initrd.systemd.tpm2.enable` defaults to `boot.initrd.systemd.package.withTpm2Units`, which is enabled for the default systemd package.
+  It adds the `tpm_tis` and `tpm_crb` kernel modules to the initrd, supplies `tpm2-tss` and the `tpm2.target` and `systemd-tpm2-setup-early.service` units,
+  and includes the `libcryptsetup-token-systemd-tpm2.so` cryptsetup token plugin used by the `tpm2-device=auto` option.
+- On AMD platforms the TPM is usually the firmware fTPM, so enable it in firmware setup, for example the `AMD fTPM configuration` page on AMI boards.
+  `Erase fTPM NV for factory reset` wipes the TPM state and breaks existing tokens; use it only when re-enrolling is intended.
+
+## 1. Enable LUKS on a host
+
+```nix
+hardware.storage = {
+  enable = true;
+  root = {
+    enableLuks = true;
+    devPath = "/dev/disk/by-id/nvme-..."; # or select the disk with facter.serial
+    label = "root";
+  };
+};
+```
+
+`devPath` is passed straight to Disko, so prefer the stable `/dev/disk/by-id/` name over `/dev/nvme0n1`.
+Alternatively, `root.facter.serial` selects the disk from the hardware report and resolves `devPath` to its `/dev/disk/by-id/` path.
+
+## 2. Install
+
+```bash
+nix run github:nix-community/disko -- --mode destroy,format,mount --flake .#<host>
+# disko prompts for the LUKS passphrase when it formats the container
+nixos-install --flake .#<host>
+```
+
+The passphrase is the only unlock method at this point, so the first boot stops at the initrd passphrase prompt.
+
+## 3. Enrol a TPM2 token
+
+Run as root on the booted system, or from the installer with `nixos-enter --root /mnt`:
+
+```bash
+systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=0+2+4 /dev/disk/by-partlabel/root
+```
+
+Which PCRs to bind is a security and usability trade-off:
+
+| Policy | Use when |
+| ------ | -------- |
+| `--tpm2-pcrs=7` | Secure Boot is enabled with `boot.secure.enable` and Lanzaboote; PCR 7 measures the Secure Boot policy and its keys |
+| `--tpm2-pcrs=0+2+4` | Secure Boot is off; PCR 0, 2 and 4 measure firmware code, option ROMs and the boot manager and boot order |
+| Add `+11` to the list | Unified kernel images only; PCR 11 measures the kernel, initrd and command line |
+
+Without Secure Boot, PCR 7 does not measure a verified boot chain, so `0+2+4` is the strongest policy the platform offers until Secure Boot keys are enrolled.
+
+Useful variants of the same command:
+
+```bash
+# list keyslots
+systemd-cryptenroll /dev/disk/by-partlabel/root
+
+# add a printed recovery key
+systemd-cryptenroll --recovery-key /dev/disk/by-partlabel/root
+
+# enrol a FIDO2 token
+systemd-cryptenroll --fido2-device=auto /dev/disk/by-partlabel/root
+```
+
+The `fido2-device=auto` crypttab option makes the initrd try a FIDO2 keyslot during boot.
+Enrolling adds a keyslot and leaves the existing passphrase slot in place.
+Do not wipe the passphrase slot until another unlock path is confirmed working.
+
+## 4. Boot behaviour
+
+- When the TPM2 token verifies and the PCR values match, the root unlocks automatically.
+- When verification fails because a PCR changed, the TPM state was cleared or the token is missing, the initrd falls back to the passphrase prompt.
+- `token-timeout=10` bounds how long the initrd waits for a token device such as a FIDO2 key before it prompts for the passphrase.
+- A headless host needs an out-of-band console such as an IP KVM to type that passphrase.
+
+## 5. Re-enrol after PCR changes
+
+Firmware updates, UEFI setting changes, Secure Boot key changes and fTPM resets change PCR values and leave the existing TPM2 slot unusable.
+Boot once with the passphrase, then replace the slot:
+
+```bash
+systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=0+2+4 /dev/disk/by-partlabel/root
+```
+
+`--wipe-slot=tpm2` removes the old TPM2 keyslots before the new one is written; use the same PCR policy as the original enrolment.
+
+## Operational Notes / Assumptions
+
+- The ESP and `/boot` stay unencrypted by design; only data inside the LUKS container is protected.
+- `allowDiscards = true` passes TRIM through to the NVMe, which keeps SSD wear low but reveals which blocks are in use.
+- `bypassWorkqueues = true` maps to the `no-read-workqueue` and `no-write-workqueue` crypttab options and bypasses dm-crypt workqueues for better SSD throughput.
+- Enrolling or wiping a keyslot changes only the LUKS2 header, so no rebuild or initramfs regeneration is required.
+- A token with no enrolled keyslot is not used, and the initrd falls back to the passphrase prompt.
+
+## References
+
+- [Installation Guide](../installation.md)
+- [Security Module](../modules/nixos/core/security.md)
+- [Disko](https://github.com/nix-community/disko)
+- [systemd-cryptenroll](https://www.freedesktop.org/software/systemd/man/latest/systemd-cryptenroll.html)

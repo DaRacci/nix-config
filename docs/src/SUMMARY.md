@@ -3,6 +3,7 @@
 # User Guides
 
 - [Installation](installation.md)
+- [Encrypted Root & TPM2 Unlock](guides/encrypted_root.md)
 
 # Components
 
@@ -113,6 +114,7 @@
   - [NixCloud](hosts/server/nixcloud.md)
   - [NixDev](hosts/server/nixdev.md)
   - [NixIO](hosts/server/nixio.md)
+  - [NixIto](hosts/server/nixito.md)
   - [NixMon](hosts/server/nixmon.md)
   - [NixServ](hosts/server/nixserv.md)
 

@@ -13,6 +13,7 @@ Documentation of the individual server host machines managed by this repository.
 - [NixCloud](nixcloud.md): Application host, user-facing cloud services
 - [NixDev](nixdev.md): Development, CI, and registry host
 - [NixIO](nixio.md): Ingress host, reverse proxy, and network gateway
+- [NixIto](nixito.md): Virtualisation host, nested Proxmox VE on NixOS
 - [NixMon](nixmon.md): Monitoring and observability host
 
 ### Configuration Structure
