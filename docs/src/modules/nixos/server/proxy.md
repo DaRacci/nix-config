@@ -11,12 +11,7 @@ and the primary IO host to ensure ports are open and traffic is correctly routed
 
 ## Entry Point
 
-- **Main file**: `modules/nixos/server/proxy/default.nix`
-- **Supporting file**: `modules/nixos/server/proxy/options.nix`
-- **Supporting file**: `modules/nixos/server/proxy/config.nix`
-- **Supporting file**: `modules/nixos/server/proxy/kanidm.nix`
-- **Supporting file**: `modules/nixos/server/proxy/extensions.nix`
-- **Supporting file**: `modules/nixos/server/proxy/extensions/l4.nix`
+{{#include ../../../../generated/entry-points/modules-nixos-server-proxy.md}}
 
 ### Options
 
@@ -134,11 +129,7 @@ Origins stay on loopback, so the tunnel does not depend on DNS and does not hair
 
 ### Kanidm OAuth2 Context
 
-Authentication requires specific secrets per context, managed via sops-nix:
-
-1. `KANIDM/OAUTH2/<UPPER_CONTEXT>_SECRET`: OAuth2 client secret.
-   The Identity Coordinator uses it for Kanidm provisioning; the IO Coordinator uses the same value for Caddy.
-1. `PROXY_AUTH/KANIDM/<UPPER_CONTEXT>_SHARED_KEY`: Shared key used by Caddy to sign and verify authentication tokens.
+{{#include ../../../../generated/sops/modules-nixos-server-proxy.md}}
 
 On the IO Coordinator, the module renders `PROXY_AUTH/KANIDM/<UPPER_CONTEXT>_ENV` and loads it as a Caddy environment file with `OAUTH_<UPPER_CONTEXT>_CLIENT_SECRET` and `<UPPER_CONTEXT>_SHARED_KEY`.
 The OAuth2 secret value must match between the Identity Coordinator and IO Coordinator hosts when they are separate.

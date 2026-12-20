@@ -7,7 +7,7 @@ It generates WirePlumber configuration fragments for disabling devices, updating
 
 ## Entry Point
 
-- **Main file**: [`modules/home-manager/audio.nix`](../../../../modules/home-manager/audio.nix)
+{{#include ../../../generated/entry-points/modules-home-manager-audio.md}}
 
 ## Architecture / Services / Scope
 

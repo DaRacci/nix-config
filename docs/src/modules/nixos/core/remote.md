@@ -7,7 +7,7 @@ and Streaming through Sunshine for low-latency game or desktop streaming.
 
 ## Entry Point
 
-- **Main file**: [remote.nix](../../../../../modules/nixos/core/remote.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-remote.md}}
 
 ### Options
 

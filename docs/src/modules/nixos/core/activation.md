@@ -9,7 +9,11 @@ and newest generation during NixOS activation, so each upgrade shows a readable 
 
 ## Entry Point
 
-- **Main file**: [activation.nix](../../../../../modules/nixos/core/activation.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-activation.md}}
+
+### Options
+
+{{#include ../../../../generated/core-activation-options.md}}
 
 ## Architecture / Services / Scope
 

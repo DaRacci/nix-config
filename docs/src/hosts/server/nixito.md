@@ -8,8 +8,7 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
 
 ## Entry Point
 
-- **Main file**: [`hosts/server/nixito/default.nix`](../../../../hosts/server/nixito/default.nix)
-- **Supporting files**: `hardware.nix`, `facter.json`, `alloy/`
+{{#include ../../../generated/entry-points/hosts-server-nixito.md}}
 
 ## Architecture / Services / Scope
 

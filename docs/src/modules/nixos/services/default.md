@@ -7,7 +7,7 @@ These modules provide specialised integrations and monitoring capabilities.
 
 ## Entry Point
 
-- **Main file**: `modules/nixos/services/default.nix`
+{{#include ../../../../generated/entry-points/modules-nixos-services-default.md}}
 
 ## Architecture / Services / Scope
 

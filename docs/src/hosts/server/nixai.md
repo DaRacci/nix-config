@@ -7,8 +7,7 @@ It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and
 
 ## Entry Point
 
-- **Main file**: [`hosts/server/nixai/default.nix`](../../../../hosts/server/nixai/default.nix)
-- **Supporting files**: `ai-agent.nix`, `backend.nix`, `mnemosyne.nix`, `voice.nix`.
+{{#include ../../../generated/entry-points/hosts-server-nixai.md}}
 
 ## Architecture / Services / Scope
 
@@ -38,18 +37,6 @@ It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and
 - Both bind on `[::]`, because the cluster network is IPv6-only.
   Zeroconf discovery stays off: upstream advertises the bind host through `inet_aton`, which rejects IPv6 addresses.
   Clients reach the servers through the Caddy proxy instead.
-
-## Secrets
-
-### Declared secrets
-
-| Secret key | Purpose |
-| ----------------------------- | ------------------------ |
-| `AI_AGENT/OPENROUTER_API_KEY` | OpenRouter API key for fallback and auxiliary models |
-| `AI_AGENT/OPENCODE_GO_API_KEY` | OpenCode Go API key for the primary model |
-| `AI_AGENT/DISCORD_BOT_TOKEN` | Discord bot token |
-| `AI_AGENT/API_SERVER_TOKEN` | Agent API server auth |
-| `MNEMOSYNE_SYNC_KEY` | Mnemosyne sync API key |
 
 ## Operational Notes / Assumptions
 

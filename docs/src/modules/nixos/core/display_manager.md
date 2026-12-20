@@ -8,7 +8,7 @@ Provide a consistent, terminal-based login experience via greetd and tuigreet on
 
 ## Entry Point
 
-- **Main file**: [display-manager.nix](../../../../../modules/nixos/core/display-manager.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-display_manager.md}}
 
 ### Options
 

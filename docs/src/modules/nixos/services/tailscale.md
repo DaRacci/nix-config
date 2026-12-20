@@ -6,7 +6,7 @@ Extensions to the standard NixOS Tailscale module, providing easier tag manageme
 
 ## Entry Point
 
-- **Main file**: [tailscale.nix](../../../../../modules/nixos/services/tailscale.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-services-tailscale.md}}
 
 ### Options
 

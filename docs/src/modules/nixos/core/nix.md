@@ -9,7 +9,7 @@ experimental features, binary caches, garbage collection, registry-derived `nixP
 
 ## Entry Point
 
-- **Main file**: [nix.nix](../../../../../modules/nixos/core/nix.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-nix.md}}
 
 ## Architecture / Services / Scope
 
@@ -29,8 +29,9 @@ It also:
 
 ## Secrets
 
-The module declares the SOPS secret `CACHE_PUSH_KEY` from `hosts/secrets.yaml` and restarts `attic-watch-store.service` when it changes.
-This key authenticates automatic uploads to the remote Attic cache.
+{{#include ../../../../generated/sops/modules-nixos-core-nix.md}}
+
+The key authenticates automatic uploads to the remote Attic cache and restarts `attic-watch-store.service` when it changes.
 
 ## Operational Notes / Assumptions
 

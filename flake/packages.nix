@@ -12,6 +12,23 @@
       system,
       ...
     }:
+    let
+      packageIndex =
+        import "${self}/pkgs" {
+          inherit
+            self
+            inputs
+            pkgs
+            lib
+            ;
+        }
+        |> lib.mapAttrs (
+          _name: pkg: {
+            description = pkg.meta.description or null;
+            position = pkg.meta.position or null;
+          }
+        );
+    in
     {
       packages = lib.mkMerge [
         (import "${self}/pkgs" {
@@ -32,6 +49,7 @@
               system
               pkgs
               lib
+              packageIndex
               ;
             inputs = config.partitions.docs.extraInputs;
           }

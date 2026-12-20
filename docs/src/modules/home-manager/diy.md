@@ -6,8 +6,7 @@ The `purpose.diy` Home-Manager modules provide tooling and configuration for har
 
 ## Entry Point
 
-- **Printing**: [`modules/home-manager/purpose/diy/printing.nix`](../../../../modules/home-manager/purpose/diy/printing.nix)
-- **FreeCAD**: [`modules/home-manager/purpose/diy/freecad/default.nix`](../../../../modules/home-manager/purpose/diy/freecad/default.nix)
+{{#include ../../../generated/entry-points/modules-home-manager-diy.md}}
 
 ## Architecture / Services / Scope
 

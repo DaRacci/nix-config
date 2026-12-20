@@ -1,3 +1,4 @@
+# Utilities for filesystem operations and path handling.
 { lib, ... }:
 rec {
   # Recursively constructs an attrset of a given folder, recursing on directories, value of attrs is the filetype

@@ -7,7 +7,7 @@ All downloading happens through a VPN tunnel so P2P traffic is isolated.
 
 ## Entry Point
 
-- **Main file**: [`hosts/server/nixarr/default.nix`](../../../../hosts/server/nixarr/default.nix)
+{{#include ../../../generated/entry-points/hosts-server-nixarr.md}}
 
 ## Architecture / Services / Scope
 
@@ -52,14 +52,6 @@ All downloading happens through a VPN tunnel so P2P traffic is isolated.
 ### Authentication
 
 - An `arr-services` Kanidm OAuth2 context restricts the media apps to the `sysadmin` group on the Identity Coordinator.
-
-## Secrets
-
-### Declared secrets
-
-| Secret key | Purpose |
-| ----------- | ---------------------------------------- |
-| `wireguard` | WireGuard VPN config in `wg.conf`, stored as a binary secret |
 
 ## Operational Notes / Assumptions
 

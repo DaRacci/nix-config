@@ -7,7 +7,11 @@ custom OVMF firmware metadata, and per-guest isolation helpers that reserve host
 
 ## Entry Point
 
-- **Main file**: [virtualisation.nix](../../../../../modules/nixos/core/virtualisation.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-virtualisation.md}}
+
+### Options
+
+{{#include ../../../../generated/core-virtualisation-options.md}}
 
 ## Architecture / Services / Scope
 

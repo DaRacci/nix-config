@@ -9,7 +9,7 @@ with randomised start times to spread load across hosts and resource limits so u
 
 ## Entry Point
 
-- **Main file**: [auto-upgrade.nix](../../../../../modules/nixos/core/auto-upgrade.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-auto_upgrade.md}}
 
 ### Options
 

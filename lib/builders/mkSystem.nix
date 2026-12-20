@@ -1,3 +1,4 @@
+# Builds a NixOS system from a host name and allocations.
 {
   self,
   inputs,

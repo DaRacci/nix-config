@@ -7,7 +7,7 @@ server orchestration, custom services, and AI infrastructure.
 
 ## Entry Point
 
-- **Main file**: `modules/nixos/default.nix`
+{{#include ../../../generated/entry-points/modules-nixos-overview.md}}
 
 ## Architecture / Services / Scope
 

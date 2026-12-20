@@ -7,7 +7,7 @@ Service modules choose which policy protects their state; the host can override 
 
 ## Entry Point
 
-- **Main file**: `modules/nixos/server/backup.nix`
+{{#include ../../../../generated/entry-points/modules-nixos-server-backup.md}}
 
 ### Options
 

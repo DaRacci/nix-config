@@ -1,3 +1,4 @@
+# Specialised helpers for Hyprland window manager configurations.
 { lib, ... }:
 let
   inherit (lib.types) listOf nonEmptyStr oneOf;

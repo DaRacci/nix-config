@@ -6,7 +6,8 @@ Managed Endpoint Detection and Response platform that protects systems by detect
 
 ## Entry Point
 
-- **Main file**: [huntress.nix](../../../../../modules/nixos/services/huntress.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-services-huntress.md}}
+
 - **Upstream**: [Huntress Managed EDR](https://www.huntress.com/platform/managed-edr)
 
 ### Options

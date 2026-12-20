@@ -7,7 +7,7 @@ Every entry also declares the backup policy that protects it and how a backup ca
 
 ## Entry Point
 
-- **Main file**: `modules/nixos/core/host/persistence.nix`
+{{#include ../../../../generated/entry-points/modules-nixos-core-persistence.md}}
 
 ### Options
 

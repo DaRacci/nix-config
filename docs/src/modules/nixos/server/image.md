@@ -6,7 +6,7 @@ The `image` module carries the image and VM concerns for server hosts: interacti
 
 ## Entry Point
 
-- **Main file**: [`modules/nixos/server/image.nix`](../../../../../modules/nixos/server/image.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-server-image.md}}
 
 ## SSH Private Key Activation Script
 

@@ -6,8 +6,7 @@
 
 ## Entry Point
 
-- **Main file**: [`{relative path to module entry point}`](../../../../../modules/nixos/services/tailscale.nix)
-- **Supporting files**: (List any other key files, e.g. `options.nix`, `config.nix`, submodules)
+{{#include <path to root>/generated/entry-points/modules-<module type>-<module path>.md}}
 
 ## Architecture / Services / Scope
 
@@ -27,15 +26,12 @@
 
 ## Secrets
 
-{If applicable, document any secrets required by this module.}
+{If applicable, include the build-time generated secret fragment.}
 
-### Declared secrets
+{{#include {relative path to generated sops fragment}}}
 
-| Secret key | Purpose |
-| ---------- | ------- |
-| ...        | ...     |
-
-{Additional details about secrets generation or usage.}
+{Use prose only for secret purpose, rotation, or provisioning details}
+{that static extraction cannot express.}
 
 ## Operational Notes / Assumptions
 

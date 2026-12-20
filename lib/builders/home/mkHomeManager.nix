@@ -1,3 +1,4 @@
+# Builds a Home-Manager configuration for one user.
 {
   self,
   pkgs,

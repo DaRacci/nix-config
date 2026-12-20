@@ -7,8 +7,7 @@ GPU drivers, accelerator flags and package variants then follow the machine inst
 
 ## Entry Point
 
-- **Loader**: [`modules/nixos/core/hardware/facter.nix`](../../../../../modules/nixos/core/hardware/facter.nix)
-- **GPU detection**: [`modules/nixos/core/hardware/graphics.nix`](../../../../../modules/nixos/core/hardware/graphics.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-facter.md}}
 
 ## Architecture / Services / Scope
 

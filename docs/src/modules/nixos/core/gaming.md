@@ -7,7 +7,7 @@ udev, and optional Decky Loader lifecycle integration.
 
 ## Entry Point
 
-- **Main file**: [gaming.nix](../../../../../modules/nixos/core/gaming.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-gaming.md}}
 
 ### Options
 

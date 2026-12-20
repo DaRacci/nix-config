@@ -7,8 +7,7 @@ It integrates with Home-Manager to supply defaults, persisted paths, and program
 
 ## Entry Point
 
-- **Main file**: [`modules/home-manager/programs/list-ephemeral.nix`](../../../../../modules/home-manager/programs/list-ephemeral.nix)
-- **Package**: [`pkgs/list-ephemeral`](../../../../../pkgs/list-ephemeral)
+{{#include ../../../../generated/entry-points/modules-home-manager-programs-list_ephemeral.md}}
 
 ## Architecture / Services / Scope
 

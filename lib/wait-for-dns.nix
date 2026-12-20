@@ -1,3 +1,4 @@
+# Wait for the Cloudflare API to become reachable before ACME order units run.
 { lib, pkgs }:
 pkgs.writeShellScript "wait-for-dns" ''
   attempt=0

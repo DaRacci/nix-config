@@ -1,3 +1,4 @@
+# Functions for manipulating and merging attribute sets.
 { lib, ... }:
 {
   /*

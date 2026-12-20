@@ -8,7 +8,7 @@ Provide a Docker-backed container runtime for workloads that still rely on Docke
 
 ## Entry Point
 
-- **Main file**: [containers.nix](../../../../../modules/nixos/core/containers.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-containers.md}}
 
 ### Options
 

@@ -34,7 +34,7 @@ The system consists of three layers:
 
 ## Entry Point
 
-- **Main file**: [`modules/nixos/server/monitoring/default.nix`](../../../modules/nixos/server/monitoring/default.nix)
+{{#include ../../generated/entry-points/components-server_monitoring.md}}
 
 ## Architecture / Services / Scope
 
@@ -83,23 +83,7 @@ The textfile collector exposes:
 
 ### Declared secrets
 
-| Secret key | Purpose |
-| --------------------------------------- | --------------------------------------------------------- |
-| `MONITORING/OLTP/BEARER_TOKEN` | Bearer token for OTLP HTTP ingestion |
-| `MONITORING/GRAFANA/SECRET_KEY` | Grafana secret key |
-| `MONITORING/GRAFANA/OAUTH_SECRET` | Kanidm OAuth2 secret for Grafana |
-| `MONITORING/HOME_ASSISTANT/WEBHOOK_URL` | Home Assistant alert webhook |
-| `MONITORING/NEXTCLOUD_TALK/WEBHOOK_URL` | Nextcloud Talk alert webhook |
-| `MONITORING/ALLOY_DYNAMIC/CA_CERT` | mTLS CA trust bundle for the dynamic capture API |
-| `MONITORING/ALLOY_DYNAMIC/SERVER_CERT` | mTLS server certificate chain for the dynamic capture API |
-| `MONITORING/ALLOY_DYNAMIC/SERVER_KEY` | mTLS server key for the dynamic capture API |
-| `MONITORING/ALLOY_DYNAMIC/CLIENT_CERT` | mTLS client certificate chain used by the Grafana relay |
-| `MONITORING/ALLOY_DYNAMIC/CLIENT_KEY` | mTLS client key used by the Grafana manual-trigger relay |
-| `PROXMOX/USER` | Proxmox metrics user |
-| `PROXMOX/TOKEN_ID` | Proxmox token name |
-| `PROXMOX/TOKEN_SECRET` | Proxmox token secret |
-
-The `MONITORING/ALLOY_DYNAMIC/*` entries are sops-nix secret names backed by binary files under `hosts/server/<host>/alloy/`.
+{{#include ../../generated/sops/components-server_monitoring.md}}
 
 ### Generating Secrets
 

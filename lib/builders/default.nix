@@ -1,3 +1,4 @@
+# Nixpkgs import and system/home-manager builder wrappers.
 {
   inputs,
   lib,

@@ -6,7 +6,7 @@
 
 ## Entry Point
 
-- **Main file**: [`home/shared/applications/browser.nix`](../../../../home/shared/applications/browser.nix)
+{{#include ../../../generated/entry-points/modules-home-manager-browser.md}}
 
 ## FF Ultima
 

@@ -8,7 +8,7 @@ This allows each server to define its own dashboard items, which are then automa
 
 ## Entry Point
 
-- **Main file**: `modules/nixos/server/dashboard.nix`
+{{#include ../../../../generated/entry-points/modules-nixos-server-dashboard.md}}
 
 ### Options
 

@@ -1,3 +1,4 @@
+# Detection and configuration helpers for hardware acceleration and drivers.
 _: {
   # Check if the system is running on an Nvidia GPU.
   isNvidia =

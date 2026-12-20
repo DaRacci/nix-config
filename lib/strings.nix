@@ -1,3 +1,4 @@
+# String manipulation and formatting utilities.
 {
   lib,
   ...

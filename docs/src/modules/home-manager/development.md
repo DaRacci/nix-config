@@ -8,9 +8,7 @@ The same purpose owns version control, so git and Jujutsu share one user identit
 
 ## Entry Point
 
-- **Language modules**: [`modules/home-manager/purpose/development/languages`](../../../../modules/home-manager/purpose/development/languages)
-- **Factories and helpers**: `mkLanguage.nix`, `lib.nix`
-- **Editor modules**: [`modules/home-manager/purpose/development/editors`](../../../../modules/home-manager/purpose/development/editors)
+{{#include ../../../generated/entry-points/modules-home-manager-development.md}}
 
 ## Architecture / Services / Scope
 

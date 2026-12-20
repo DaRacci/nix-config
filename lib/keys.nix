@@ -1,3 +1,4 @@
+# Management of SSH, GPG, and other cryptographic keys.
 { inputs, lib, ... }:
 let
   inherit (lib.types) listOf oneOf str;

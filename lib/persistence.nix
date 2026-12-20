@@ -1,3 +1,4 @@
+# Helpers for managing path persistence in ephemeral environments backed by TempFS.
 { lib, ... }:
 {
   # persistablePath = path:

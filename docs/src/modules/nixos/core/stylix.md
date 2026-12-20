@@ -6,7 +6,11 @@ Apply a consistent dark theme across graphical hosts by importing Stylix and ena
 
 ## Entry Point
 
-- **Main file**: [`stylix.nix`](../../../../../modules/nixos/core/stylix.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-stylix.md}}
+
+### Options
+
+{{#include ../../../../generated/core-stylix-options.md}}
 
 ## Architecture / Services / Scope
 

@@ -6,7 +6,11 @@ Make the NixOS host behave correctly inside WSL: default user, Windows interop, 
 
 ## Entry Point
 
-- **Main file**: [wsl.nix](../../../../../modules/nixos/core/wsl.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-wsl.md}}
+
+### Options
+
+{{#include ../../../../generated/core-wsl-options.md}}
 
 ## Architecture / Services / Scope
 

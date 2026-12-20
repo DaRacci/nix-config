@@ -11,7 +11,7 @@ That forwarding flexibility can expose tunnels beyond localhost if the client ex
 
 ## Entry Point
 
-- **Main file**: [openssh.nix](../../../../../modules/nixos/core/openssh.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-openssh.md}}
 
 ### Options
 

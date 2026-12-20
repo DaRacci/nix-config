@@ -8,8 +8,7 @@ The profile is a garbage-collection root outside the system image.
 
 ## Entry Point
 
-- **Module**: [`modules/home-manager/on-demand.nix`](../../../../modules/home-manager/on-demand.nix)
-- **Package**: [`pkgs/on-demand`](../../../../pkgs/on-demand)
+{{#include ../../../generated/entry-points/modules-home-manager-on_demand.md}}
 
 ## Architecture / Services / Scope
 

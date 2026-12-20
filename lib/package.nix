@@ -1,3 +1,4 @@
+# Custom package definitions and derivation helpers.
 {
   lib,
   ...

@@ -6,7 +6,11 @@ Enable baseline host security: `sudo-rs`, TPM2 support, Polkit, kernel protectio
 
 ## Entry Point
 
-- **Main file**: [security.nix](../../../../../modules/nixos/core/security.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-security.md}}
+
+### Options
+
+{{#include ../../../../generated/core-security-options.md}}
 
 ## Architecture / Services / Scope
 

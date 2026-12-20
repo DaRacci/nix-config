@@ -9,14 +9,7 @@ and which servers act as distributed builders, all in a single place, and then p
 
 ## Entry Point
 
-- **Main file**: [`modules/flake/allocations.nix`](../../../../modules/flake/allocations.nix)
-- **Supporting files**:
-  - **Supporting file**: [`modules/flake/apply/system.nix`](../../../../modules/flake/apply/system.nix) - maps allocations onto NixOS options per system
-  - **Supporting file**: [`modules/flake/apply/home-manager.nix`](../../../../modules/flake/apply/home-manager.nix) - Home-Manager apply placeholder
-  - **Supporting file**: [`flake/nixos/flake-module.nix`](../../../../flake/nixos/flake-module.nix) - sets the server role values
-    and declares the `allocations` flake output
-  - **Supporting file**: [`flake/default.nix`](../../../../flake/default.nix) - routes that output through the `nixos` partition
-  - **Supporting file**: [`lib/builders/default.nix`](../../../../lib/builders/default.nix) - builder that consumes allocations
+{{#include ../../../generated/entry-points/modules-flake-allocations.md}}
 
 ## Architecture / Services / Scope
 

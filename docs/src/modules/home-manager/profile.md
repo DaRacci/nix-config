@@ -7,9 +7,7 @@ consumed by other modules, including desktop environments, shell companions and 
 
 ## Entry Point
 
-- **Profile options**: [`modules/home-manager/core/profile.nix`](../../../../modules/home-manager/core/profile.nix) - avatar, wallpaper and location.
-- **Identity options**: [`modules/home-manager/core/profile/identity.nix`](../../../../modules/home-manager/core/profile/identity.nix) - the user's public key.
-- **Supporting file**: [`modules/home-manager/core/default.nix`](../../../../modules/home-manager/core/default.nix) - imports both modules automatically
+{{#include ../../../generated/entry-points/modules-home-manager-profile.md}}
 
 ## Architecture / Services / Scope
 
@@ -19,6 +17,7 @@ Consumers use `config.core.profile.*` to read the values.
 ### Options
 
 {{#include ../../../generated/core-profile-options.md}}
+{{#include ../../../generated/core-profile-identity-options.md}}
 
 #### `core.profile.avatar.path`
 

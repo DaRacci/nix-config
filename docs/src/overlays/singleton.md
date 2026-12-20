@@ -6,7 +6,7 @@
 
 ## Entry Point
 
-- **Main file**: [`overlays/singleton.nix`](../../../overlays/singleton.nix)
+{{#include ../../generated/entry-points/overlays-singleton.md}}
 
 ## Architecture / Services / Scope
 

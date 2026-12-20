@@ -8,9 +8,7 @@ They target the HM-native Lua configuration format set by `configType = "lua"`, 
 
 ## Entry Point
 
-- **Main file**: [`modules/home-manager/core/hyprland/default.nix`](../../../../modules/home-manager/core/hyprland/default.nix)
-- **Supporting files**: `input.nix`, `permission.nix`, `slideIn.nix`, `workspaces.nix`, `lua.nix`, `types.nix`,
-  `noctalia.nix`, and all files under `lua/*`, in the same directory.
+{{#include ../../../generated/entry-points/modules-home-manager-hyprland.md}}
 
 The module structure is:
 

@@ -7,7 +7,7 @@ and hosts use to grant access to subsystems like audio, networking, Docker, prin
 
 ## Entry Point
 
-- **Main file**: [default-groups.nix](../../../../../modules/nixos/core/default-groups.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-default_groups.md}}
 
 ### Options
 

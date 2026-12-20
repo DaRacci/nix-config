@@ -7,7 +7,7 @@ It provides first-class NixOS modules for AI-related daemons and services that a
 
 ## Entry Point
 
-- **Main file**: `modules/nixos/ai/default.nix`
+{{#include ../../../../generated/entry-points/modules-nixos-ai-overview.md}}
 
 ## Architecture / Services / Scope
 

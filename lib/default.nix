@@ -1,3 +1,4 @@
+# Main entry point providing the `mine` and `builders` namespaces.
 {
   inputs,
   lib,

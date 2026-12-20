@@ -7,8 +7,8 @@ The module is provider-oriented. `default.nix` holds universal defaults, while e
 
 ## Entry Point
 
-- **Main file**: [default.nix](../../../../../modules/nixos/ai/agents/default.nix)
-- **Hermes features**: [`hermes/default.nix`](../../../../../modules/nixos/ai/agents/hermes/default.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-ai-agents.md}}
+
 - **Upstream**: [Hermes Agent](https://github.com/nousresearch/hermes-agent)
 - **Package**: The input and used package is a personal fork including our own patches and open PRs from upstream.
 
@@ -75,6 +75,8 @@ and each auxiliary setting receives its chain as `fallback_chain`.
 The primary chain also applies to delegated child agents.
 
 ## Secrets
+
+{{#include ../../../../generated/sops/modules-nixos-ai-agents.md}}
 
 Hermes requires API keys via environment files.
 Configure via sops-nix:

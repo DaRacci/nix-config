@@ -1,3 +1,4 @@
+# Shared Home-Manager user module configuration.
 {
   self,
   lib,

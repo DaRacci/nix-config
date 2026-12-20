@@ -6,7 +6,8 @@ SQLite-backed memory provider with sync and optional MCP server.
 
 ## Entry Point
 
-- **Main file**: [mnemosyne.nix](../../../../../modules/nixos/ai/services/mnemosyne.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-ai-mnemosyne.md}}
+
 - **Upstream**: [mnemosyne-oss/mnemosyne](https://github.com/mnemosyne-oss/mnemosyne)
 
 ## Architecture / Services / Scope

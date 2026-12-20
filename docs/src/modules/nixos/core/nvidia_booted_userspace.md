@@ -10,8 +10,7 @@ This module keeps NVIDIA packages on the booted generation while Mesa and other 
 
 ## Entry Point
 
-- **Main file**: [`modules/nixos/core/hardware/nvidia-booted-userspace.nix`](../../../../../modules/nixos/core/hardware/nvidia-booted-userspace.nix)
-- **Scripts**: [`pkgs/scripts/nvidia-booted-userspace`](../../../../../pkgs/scripts/nvidia-booted-userspace)
+{{#include ../../../../generated/entry-points/modules-nixos-core-nvidia_booted_userspace.md}}
 
 ### Options
 

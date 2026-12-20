@@ -7,7 +7,7 @@ It handles all external traffic routing, VPN tunnelling, DNS filtering, and dash
 
 ## Entry Point
 
-- **Main file**: [`hosts/server/nixio/default.nix`](../../../../hosts/server/nixio/default.nix)
+{{#include ../../../generated/entry-points/hosts-server-nixio.md}}
 
 ## Architecture / Services / Scope
 
@@ -21,17 +21,6 @@ It handles all external traffic routing, VPN tunnelling, DNS filtering, and dash
 | **AdGuard Home** | `hosts/server/nixio/adguard.nix` | Local DNS filtering and ad-blocking for the home network |
 | **MinIO** | `hosts/server/nixio/storage.nix` | S3-compatible object storage for cluster services |
 | **Network Config** | `default.nix` | IPv4 and IPv6 forwarding and the tailnet ingress tag; subnets come from [Shared Data](../../data.md) |
-
-## Secrets
-
-### Declared secrets
-
-| Secret key | Purpose |
-| --------------------------- | -------------------------------- |
-| `CLOUDFLARE/EMAIL` | ACME DNS challenge account email |
-| `CLOUDFLARE/ZONE_API_TOKEN` | ACME DNS challenge zone token |
-| `CLOUDFLARE/DNS_API_TOKEN` | ACME DNS challenge API token |
-| `MINIO_ROOT_CREDENTIALS` | MinIO root user and password |
 
 ## Operational Notes / Assumptions
 

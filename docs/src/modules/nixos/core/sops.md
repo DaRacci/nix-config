@@ -7,7 +7,11 @@ and teach age to use the host's provisioned SSH keys.
 
 ## Entry Point
 
-- **Main file**: [sops.nix](../../../../../modules/nixos/core/sops.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-sops.md}}
+
+### Options
+
+{{#include ../../../../generated/core-sops-options.md}}
 
 ## Architecture / Services / Scope
 

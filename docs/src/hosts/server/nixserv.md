@@ -7,7 +7,7 @@ It runs Attic backed by PostgreSQL and S3 storage, and acts as a remote build da
 
 ## Entry Point
 
-- **Main file**: [`hosts/server/nixserv/default.nix`](../../../../hosts/server/nixserv/default.nix)
+{{#include ../../../generated/entry-points/hosts-server-nixserv.md}}
 
 ## Architecture / Services / Scope
 
@@ -22,15 +22,6 @@ It runs Attic backed by PostgreSQL and S3 storage, and acts as a remote build da
 
 As a `distributedBuilders` host, `nixserv` exposes the `builder` user over SSH.
 Other hosts configure `nix.distributedBuilds` and connect to it as a remote build machine over `ssh-ng` to offload Nix builds.
-
-## Secrets
-
-### Declared secrets
-
-| Secret key | Purpose |
-| ------------------------- | ----------------------- |
-| `ATTIC_ENVIRONMENT` | Attic environment file |
-| `POSTGRES/ATTIC_PASSWORD` | Attic database password |
 
 ## Operational Notes / Assumptions
 

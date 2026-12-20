@@ -1,8 +1,10 @@
 {
   pkgs,
   lib,
+  self,
   search,
   moduleOptionsJSON,
+  packageIndexJSON,
   allModules,
 
   discoverModules,
@@ -17,6 +19,15 @@ let
     builtins.readFile ./preprocessor/gen-options-md.py
   );
   py3 = "${pkgs.python3}/bin/python3";
+
+  moduleIndexJSON = pkgs.writeText "module-index.json" (
+    builtins.toJSON (
+      lib.mapAttrs (_name: module: {
+        inherit (module) outputName prefix;
+        path = lib.removePrefix "${self}/" module.path;
+      }) allModules
+    )
+  );
 
   # Dynamically generate option fragments for all discovered modules
   optionFragments = lib.mapAttrsToList (name: module: {
@@ -64,6 +75,7 @@ pkgs.stdenv.mkDerivation (finalAttrs: {
   phase = [ "buildPhase" ];
   nativeBuildInputs = [
     pkgs.mdbook
+    pkgs.lix
     mdBookRewriteLinks
     mdBookValidateIncludes
   ];
@@ -100,11 +112,50 @@ pkgs.stdenv.mkDerivation (finalAttrs: {
 
     ${generateOptionFragments}
 
+    # ── Generated indexes and page fragments ─────────────────────────────
+    mkdir -p generated/sops generated/entry-points
+
+    ${py3} ./preprocessor/gen-hosts-index.py \
+      --docs-src src \
+      --page "hosts/server/overview.md" \
+      --output generated/hosts-server-index.md
+
+    ${py3} ./preprocessor/gen-modules-index.py \
+      --docs-src src \
+      --page "modules/overview.md" \
+      --output generated/modules-index.md
+
+    ${py3} ./preprocessor/gen-packages-index.py \
+      --source-root "${self}" \
+      --package-index-json ${packageIndexJSON} \
+      --output generated/packages-index.md
+
+    ${py3} ./preprocessor/gen-lib-index.py \
+      --source-root "${self}" \
+      --output generated/lib-index.md
+
+    ${py3} ./preprocessor/gen-entry-points.py \
+      --source-root "${self}" \
+      --docs-src src \
+      --module-index-json ${moduleIndexJSON} \
+      --output-dir generated/entry-points
+
+    ${py3} ./preprocessor/gen-sops-md.py \
+      --source-root "${self}" \
+      --docs-src src \
+      --module-index-json ${moduleIndexJSON} \
+      --output-dir generated/sops
+
     # ── README substitution ───────────────────────────────────────────────
     substituteInPlace ./src/index.md \
       --replace-fail "@README@" "$(cat ${readme})"
 
-    # ── Include validation ────────────────────────────────────────────────
+    # ── Docs validation ──────────────────────────────────────────────────
+    ${py3} ./preprocessor/validate-docs.py \
+      --src-root src \
+      --generated-root generated \
+      --module-index-json ${moduleIndexJSON}
+
     ${lib.getExe mdBookValidateIncludes}
 
     # ── Build the mdbook site ─────────────────────────────────────────────

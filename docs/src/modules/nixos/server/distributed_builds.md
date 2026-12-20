@@ -7,7 +7,7 @@ providing a coordinator host and several build machines to distribute the build 
 
 ## Entry Point
 
-- **Main file**: `modules/nixos/server/distributed-builds.nix`
+{{#include ../../../../generated/entry-points/modules-nixos-server-distributed_builds.md}}
 
 ### Options
 

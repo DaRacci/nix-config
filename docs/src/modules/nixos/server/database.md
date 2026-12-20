@@ -11,18 +11,14 @@ Guardian](../../../components/service_guardian.md), and automated password handl
 
 ## Entry Point
 
-The module is implemented across several files in `modules/nixos/server/database/`:
-
-- **Main file**: [default.nix](../../../../../modules/nixos/server/database/default.nix): Core options and connection management.
-- **Supporting file**: [postgres.nix](../../../../../modules/nixos/server/database/postgres.nix): PostgreSQL-specific provisioning and secrets.
-- **Supporting file**: [redis.nix](../../../../../modules/nixos/server/database/redis.nix): Redis-specific ID mappings and security.
-- **Supporting file**: [guardian.nix](../../../../../modules/nixos/server/database/guardian.nix): Lifecycle synchronisation and the [Service Guardian](../../../components/service_guardian.md).
+{{#include ../../../../generated/entry-points/modules-nixos-server-database.md}}
 
 ### Options
 
 {{#include ../../../../generated/server-database-options.md}}
 {{#include ../../../../generated/server-database-postgres-options.md}}
 {{#include ../../../../generated/server-database-redis-options.md}}
+{{#include ../../../../generated/server-database-guardian-options.md}}
 
 ## Architecture / Services / Scope
 
@@ -73,14 +69,7 @@ Lifecycle management is handled by the [Service Guardian](../../../components/se
 
 ## Secrets
 
-- `POSTGRES/<DB_NAME_UPPER>_PASSWORD`: Per-database role password, provisioned during `postgresql-setup`.
-- `REDIS/PASSWORD`: Shared password for the primary Redis instance.
-- `service-guardian/CA_CERT`: Trust anchor for both sides, stored as a binary SOPS file under `hosts/server/<host>/service-guardian-tls/`.
-  It exists on every host that runs a guardian and on the database primary, and holds the Service Guardian intermediate rather than the fleet root.
-- `service-guardian/SERVER_CERT`, `service-guardian/SERVER_KEY`: Per-guardian-host server material, under the same directory.
-  Rotating either restarts `service-guardian.service` on that host.
-- `service-guardian/CLIENT_CERT`, `service-guardian/CLIENT_KEY`: Coordinator material, under the database primary's host directory.
-  Rotating either restarts `service-guardian-coordinator.service` on the primary.
+{{#include ../../../../generated/sops/modules-nixos-server-database.md}}
 
 ## Operational Notes / Assumptions
 

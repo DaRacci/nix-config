@@ -6,7 +6,11 @@ The Service Guardian controls when database-dependent services start and stop re
 
 ## Entry Point
 
-- **Main file**: [`modules/nixos/server/database/guardian.nix`](../../../modules/nixos/server/database/guardian.nix)
+{{#include ../../generated/entry-points/components-service_guardian.md}}
+
+### Options
+
+{{#include ../../generated/server-database-guardian-options.md}}
 
 ## Architecture / Services / Scope
 
@@ -29,13 +33,7 @@ The coordinator role runs on the [Database Coordinator](../hosts/server/nixio.md
 
 Certificate material is stored as binary SOPS files under `hosts/server/<host>/service-guardian-tls/`.
 
-| Secret key | Restart unit | Purpose |
-| ------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `service-guardian/CA_CERT` | `service-guardian.service` on listeners, `service-guardian-coordinator.service` on the coordinator | Intermediate CA used as the trust store |
-| `service-guardian/SERVER_CERT` | `service-guardian.service` | Listener leaf and intermediate chain |
-| `service-guardian/SERVER_KEY` | `service-guardian.service` | Listener leaf private key |
-| `service-guardian/CLIENT_CERT` | `service-guardian-coordinator.service` | Coordinator leaf and intermediate chain |
-| `service-guardian/CLIENT_KEY` | `service-guardian-coordinator.service` | Coordinator leaf private key |
+{{#include ../../generated/sops/components-service_guardian.md}}
 
 The client common name and the intermediate CA keep their historical `db-guardian` names; the paths, secret keys, script and unit names use Service Guardian.
 

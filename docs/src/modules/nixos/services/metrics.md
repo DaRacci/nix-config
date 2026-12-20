@@ -10,7 +10,8 @@ Non-server hosts that need Home Assistant-only sensors such as webcam or CPU tem
 
 ## Entry Point
 
-- **Main file**: [metrics.nix](../../../../../modules/nixos/services/metrics.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-services-metrics.md}}
+
 - **Upstream**: [Hacompanion GitHub Repository](https://github.com/tobias-kuendig/hacompanion)
 
 ### Options
@@ -27,8 +28,7 @@ Non-server hosts that need Home Assistant-only sensors such as webcam or CPU tem
 
 ## Secrets
 
-- `HACOMPANION_ENV` - Home Assistant API token, declared in `hosts/secrets.yaml` and consumed via `EnvironmentFile`.
-- `UPGRADE_STATUS_ID` - Uptime Kuma push monitor ID from the host-level `secrets.yaml`, required when `upgradeStatus.uptimeKuma.enable` is set.
+{{#include ../../../../generated/sops/modules-nixos-services-metrics.md}}
 
 ## Operational Notes / Assumptions
 

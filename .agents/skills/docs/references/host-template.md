@@ -6,8 +6,7 @@
 
 ## Entry Point
 
-- **Main file**: [`{relative path to host default.nix}`](../../../../hosts/server/nixdev/default.nix)
-- **Supporting files**: (List any other key files, e.g. `hardware.nix`, JSON mappings, secrets overrides)
+{{#include <path to root>/generated/entry-points/hosts-<host type>-<host name>.md}}
 
 ## Architecture / Services / Scope
 
@@ -19,15 +18,8 @@
 
 ## Secrets
 
-{If applicable, document any secrets required by this host.}
-
-### Declared secrets
-
-| Secret key | Purpose |
-| ---------- | ------- |
-| ...        | ...     |
-
-{Additional details about secrets generation or usage.}
+{Host secret tables are intentionally not maintained here.}
+{Describe only non-obvious secret behaviour or provisioning that code cannot convey.}
 
 ## Operational Notes / Assumptions
 

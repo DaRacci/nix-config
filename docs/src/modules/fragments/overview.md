@@ -9,7 +9,7 @@ A class-specific wrapper imports the fragments it needs.
 
 ## Entry Point
 
-- **Directory**: [`modules/fragments`](../../../../modules/fragments)
+{{#include ../../../generated/entry-points/modules-fragments-overview.md}}
 
 ### Fragments
 

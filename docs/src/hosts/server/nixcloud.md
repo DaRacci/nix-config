@@ -7,7 +7,7 @@ General purpose application server for replacing cloud services with self-hosted
 
 ## Entry Point
 
-- **Main file**: [`hosts/server/nixcloud/default.nix`](../../../../hosts/server/nixcloud/default.nix)
+{{#include ../../../generated/entry-points/hosts-server-nixcloud.md}}
 
 ## Architecture / Services / Scope
 

@@ -7,7 +7,7 @@ Subnets come from the shared `data/network.nix` file and apply to every server h
 
 ## Entry Point
 
-- **Main file**: `modules/nixos/server/network.nix`
+{{#include ../../../../generated/entry-points/modules-nixos-server-network.md}}
 
 ### Options
 

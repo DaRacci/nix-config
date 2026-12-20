@@ -6,8 +6,7 @@ Provides push-to-talk voice-to-text through [Voxtype](https://voxtype.io), with 
 
 ## Entry Point
 
-- **Module**: [`modules/home-manager/programs/voxtype.nix`](../../../../modules/home-manager/programs/voxtype.nix)
-- **Flake input**: `voxtype` in [`flake/home-manager/flake.nix`](../../../../flake/home-manager/flake.nix)
+{{#include ../../../generated/entry-points/modules-home-manager-voxtype.md}}
 
 ## Architecture / Services / Scope
 

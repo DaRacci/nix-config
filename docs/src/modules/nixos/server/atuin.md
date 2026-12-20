@@ -7,7 +7,7 @@ The module is inactive unless a host enables it.
 
 ## Entry Point
 
-- **Main file**: [atuin.nix](../../../../../modules/nixos/server/atuin.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-server-atuin.md}}
 
 ## Architecture / Services / Scope
 

@@ -7,9 +7,7 @@ and agent tooling for AI-assisted development, centred around OpenCode and share
 
 ## Entry Point
 
-- **Main file**:
-  [`modules/home-manager/purpose/development/editors/ai/default.nix`](../../../../modules/home-manager/purpose/development/editors/ai/default.nix)
-- **Supporting files**: module-local `skills/` directory containing the default skills
+{{#include ../../../generated/entry-points/modules-home-manager-ai.md}}
 
 ## Architecture / Services / Scope
 

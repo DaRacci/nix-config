@@ -8,19 +8,7 @@ The `lib` directory contains custom Nix functions and builders used throughout t
 
 ### Entry Points
 
-- `lib/`: Root directory for lib functions.
-  - `attrsets.nix`: Functions for manipulating and merging attribute sets.
-  - `default.nix`: Main entry point providing the `mine` and `builders` namespaces.
-  - `files.nix`: Utilities for filesystem operations and path handling.
-  - `hardware.nix`: Detection and configuration helpers for hardware acceleration and drivers.
-  - `hypr.nix`: Specialised helpers for Hyprland window manager configurations.
-  - `keys.nix`: Management of SSH, GPG, and other cryptographic keys.
-  - `package.nix`: Custom package definitions and derivation helpers.
-  - `persistence.nix`: Helpers for managing path persistence in ephemeral environments backed by TempFS.
-  - `strings.nix`: String manipulation and formatting utilities.
-- `lib/builders/`: Specialised builders for system and home configurations.
-  Builders forward shared module arguments, such as `importExternals` and repo-level args, into both NixOS
-  and nested Home Manager `extraSpecialArgs`, enabling modules that conditionally import external inputs.
+{{#include ../../generated/lib-index.md}}
 
 ## Operational Notes / Assumptions
 

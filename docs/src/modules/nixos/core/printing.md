@@ -8,7 +8,7 @@ Provide CUPS printing and common printer drivers on non-server, non-virtual host
 
 ## Entry Point
 
-- **Main file**: [printing.nix](../../../../../modules/nixos/core/printing.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-printing.md}}
 
 ### Options
 

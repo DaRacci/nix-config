@@ -4,6 +4,7 @@
   system,
   pkgs,
   lib,
+  packageIndex ? { },
   ...
 }:
 let
@@ -304,6 +305,8 @@ in
 rec {
   inherit moduleOptionsJSON allModules;
 
+  packageIndexJSON = pkgs.writeText "package-index.json" (builtins.toJSON packageIndex);
+
   search = pkgs.callPackage ./search.nix {
     inherit
       self
@@ -322,6 +325,7 @@ rec {
       lib
       search
       moduleOptionsJSON
+      packageIndexJSON
       allModules
 
       mkNixosModuleOptions

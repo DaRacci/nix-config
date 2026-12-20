@@ -8,8 +8,7 @@ ensuring consistent tooling and a powerful shell experience across server enviro
 
 ## Entry Point
 
-- **Main file**: `modules/nixos/server/ssh-shell/default.nix`
-- **Supporting file**: `modules/nixos/server/ssh-shell/shell.nix`
+{{#include ../../../../generated/entry-points/modules-nixos-server-ssh.md}}
 
 ### Options
 

@@ -9,9 +9,7 @@ so the repository can test endpoint shape, proxy integration, and service behavi
 
 ## Entry Point
 
-- **Main entry file**: `modules/nixos/server/storage/seaweedfs/default.nix`
-- **Supporting file**: `modules/nixos/server/storage/default.nix`
-- **Component files**: `modules/nixos/server/storage/seaweedfs/{master,volume,filer,admin,worker,proxy,security,s3,tmpfiles,lib,options}.nix`
+{{#include ../../../../../generated/entry-points/modules-nixos-server-storage-seaweedfs.md}}
 
 ## Architecture / Services / Scope
 
@@ -101,6 +99,8 @@ Those stay with the S3 client or the admin UI, and are not reconciled at boot.
 The unit runs after the master and filer, feeds every bucket command in one shell session, and treats `already exists` as success, so it is safe on every boot.
 
 ## Secrets
+
+{{#include ../../../../../generated/sops/modules-nixos-server-storage-seaweedfs.md}}
 
 SeaweedFS SOPS entries are separate from MinIO secrets and are used for:
 

@@ -7,14 +7,7 @@ A user configuration enables this option instead of importing a directory of fea
 
 ## Entry Point
 
-- **Option and imports**: [`modules/home-manager/programs/shell/default.nix`](../../../../../modules/home-manager/programs/shell/default.nix)
-- **Shells**: [`shell.nix`](../../../../../modules/home-manager/programs/shell/shell.nix)
-- **History**: [`history.nix`](../../../../../modules/home-manager/programs/shell/history.nix)
-- **Prompt**: [`prompt.nix`](../../../../../modules/home-manager/programs/shell/prompt.nix)
-- **Completions**: [`completions.nix`](../../../../../modules/home-manager/programs/shell/completions.nix)
-- **Multiplexer**: [`multiplexer.nix`](../../../../../modules/home-manager/programs/shell/multiplexer.nix)
-- **Tools**: [`tools.nix`](../../../../../modules/home-manager/programs/shell/tools.nix)
-- **File manager configuration**: [`xplr.lua`](../../../../../modules/home-manager/programs/shell/xplr.lua)
+{{#include ../../../../generated/entry-points/modules-home-manager-programs-shell.md}}
 
 ## Architecture / Services / Scope
 

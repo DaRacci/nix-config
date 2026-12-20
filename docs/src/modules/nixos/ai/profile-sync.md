@@ -6,8 +6,7 @@ Reconcile every Hermes profile's `config.yaml` and `.env` against a nix-declared
 
 ## Entry Point
 
-- **Main file**: [profile-sync.nix](../../../../../modules/nixos/ai/agents/hermes/profile-sync.nix)
-- **Reconciler**: `pkgs/python/profile-sync.nix` - a packaged Python application with `ruamel.yaml`.
+{{#include ../../../../generated/entry-points/modules-nixos-ai-profile-sync.md}}
 
 The module splits into one file per area under `profile-sync/`: `settings.nix` for config keys, `env.nix` for `.env` keys, `identity.nix` for `class` and `inherits`, and `links.nix` for the profile-home symlink matrix.
 `policy.nix` declares the option surface and folds one compiled slice per area into the manifest, and `lib.nix` holds the helpers every part shares.

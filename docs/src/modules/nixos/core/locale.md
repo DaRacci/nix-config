@@ -8,7 +8,7 @@ Provide opinionated regional defaults for timezone and locale so all hosts start
 
 ## Entry Point
 
-- **Main file**: [locale.nix](../../../../../modules/nixos/core/locale.nix)
+{{#include ../../../../generated/entry-points/modules-nixos-core-locale.md}}
 
 ### Options
 

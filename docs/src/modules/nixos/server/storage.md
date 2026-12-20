@@ -11,9 +11,7 @@ This area provides:
 
 ## Entry Point
 
-- **Main file**: `modules/nixos/server/storage/default.nix`
-- **Supporting file**: `modules/nixos/server/storage/bucket.nix`
-- **Supporting file**: `modules/nixos/server/storage/seaweedfs/default.nix`
+{{#include ../../../../generated/entry-points/modules-nixos-server-storage.md}}
 
 ## Architecture / Services / Scope
 
@@ -62,7 +60,7 @@ See [SeaweedFS Evaluation](storage/seaweedfs.md) for details on scope, host gati
 
 ## Secrets
 
-- `S3FS_AUTH/<NAME_IN_UPPERCASE>`: MinIO backend credentials, containing `ACCESS_KEY_ID:SECRET_ACCESS_KEY`.
+{{#include ../../../../generated/sops/modules-nixos-server-storage.md}}
 
 ## Operational Notes / Assumptions
 
