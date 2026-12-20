@@ -210,7 +210,8 @@ export def vault-import-leaves [
 # Merge PEM certificates and keys from a directory into a KeePassXC vault.
 #
 # Requires `pki2kdbx` on PATH.
-# Entries are keyed by certificate fingerprint, so re-running updates entries instead of duplicating them.
+# Re-running updates entries instead of duplicating them: an entry with the same
+# title in the same group keeps its UUID, and new certificates use their fingerprint.
 export def vault-import-pki [
   credentials: record # Result of `vault-credentials`
   source: path # Directory containing PEM certificates and keys

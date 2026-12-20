@@ -7,8 +7,10 @@ pairs keys to their certs by public key,
 computes the metadata you would otherwise type by hand and emits a KeePass 2 XML file that `keepassxc-cli import` turns into a KDBX.
 
 Design notes:
-  * Entry UUIDs are derived from the certificate's SHA-256 fingerprint, so re-running is idempotent,
-    and a rotated cert becomes a new entry rather than overwriting the old one.
+  * Entry UUIDs are derived from the certificate's SHA-256 fingerprint, so re-running is idempotent.
+    When the target vault already holds an entry with the same title in the same group (for example a
+    re-issued host certificate), that entry's UUID is reused so the merge updates it in place rather
+    than adding a second entry next to the old one.
   * Private keys are re-encoded as unencrypted PKCS#8 PEM inside the vault.
   * A manifest.tsv is written alongside, listing each certificate's SHA-256 fingerprint and metadata,
     so you can match a vault entry to a cert on disk without opening the vault.
@@ -39,6 +41,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -312,11 +315,101 @@ def s(key: str, value: str, protect: bool = False) -> str:
     )
 
 
+def export_db_xml(
+    db_path: Path,
+    keyfile: Path | None,
+    password: str | None,
+    native_prompt: bool,
+) -> str:
+    """Export an existing vault to KeePass XML so its entry UUIDs can be reused."""
+    cmd = ["keepassxc-cli", "export", "-q"]
+    if keyfile:
+        cmd += ["-k", str(keyfile)]
+    if password is None and not native_prompt:
+        cmd += ["--no-password"]
+    cmd.append(str(db_path))
+    if native_prompt:
+        # stdin/stderr stay attached so keepassxc-cli can prompt itself; stdout carries the XML
+        r = subprocess.run(cmd, check=False, stdout=subprocess.PIPE)
+        out, err = r.stdout, b""
+    else:
+        r = _run(cmd, f"{password}\n" if password else "")
+        out, err = r.stdout, r.stderr
+    if r.returncode != 0:
+        raise RuntimeError(
+            (err + out).decode(errors="replace").strip() or "export failed"
+        )
+    return out.decode(errors="replace")
+
+
+def existing_entry_uuids(
+    xml_text: str, root_group: str
+) -> dict[tuple[str, str], bytes]:
+    """Map (group path, entry title) -> raw UUID for every entry in an exported vault.
+
+    Group paths are relative to ``root_group`` and use the same form as the
+    group paths passed to ``describe``.
+    """
+    found: dict[tuple[str, str], bytes] = {}
+    try:
+        # The input is keepassxc-cli's own export of the vault; stdlib ET is safe here.
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return found
+    root_el = root.find("Root")
+    if root_el is None:
+        return found
+
+    def title_of(entry: ET.Element) -> str:
+        for string in entry.findall("String"):
+            if string.findtext("Key") == "Title":
+                return string.findtext("Value") or ""
+        return ""
+
+    def walk(group: ET.Element, path: list[str]) -> None:
+        name = (group.findtext("Name") or "").strip()
+        current = [] if not path and name == root_group else [*path, name]
+        for entry in group.findall("Entry"):
+            try:
+                uuid = base64.b64decode(entry.findtext("UUID") or "")
+            except Exception:  # noqa: BLE001 - malformed UUID, ignore the entry
+                uuid = b""
+            if len(uuid) == 16:
+                found[("/".join(current), title_of(entry))] = uuid
+        for sub in group.findall("Group"):
+            walk(sub, current)
+
+    for group in root_el.findall("Group"):
+        walk(group, [])
+    return found
+
+
+def existing_uuid_for(
+    existing: dict[tuple[str, str], bytes] | None,
+    gname: str,
+    item: Item,
+) -> bytes | None:
+    """UUID of the vault entry already holding this item, matched by group and title."""
+    if not existing:
+        return None
+    title = item.title or item.cn
+    if (gname, title) in existing:
+        return existing[(gname, title)]
+    prefix = f"{item.cn} ("
+    for (group, entry_title), uuid in existing.items():
+        if group == gname and (
+            entry_title == item.cn or entry_title.startswith(prefix)
+        ):
+            return uuid
+    return None
+
+
 def build_xml(
     items: list[Item],
     root_group: str,
     overrides: dict[str, str],
     chain_mode: str = "auto",
+    existing: dict[tuple[str, str], bytes] | None = None,
 ):
     by_subject: dict[str, list[Item]] = {}
     for it in items:
@@ -374,7 +467,7 @@ def build_xml(
                 if counts[it.cn.lower()] > 1
                 else it.cn
             )
-            for line in entry_xml(it, path, stored, chain_mode).splitlines():
+            for line in entry_xml(it, path, stored, chain_mode, existing).splitlines():
                 out.append(pad + "  " + line.strip())
 
     emit(tree, "", 3)
@@ -387,7 +480,13 @@ def cert_fp(c: x509.Certificate) -> str:
     return c.fingerprint(hashes.SHA256()).hex()
 
 
-def describe(it: Item, gname: str, stored: set[str], chain_mode: str) -> dict:
+def describe(
+    it: Item,
+    gname: str,
+    stored: set[str],
+    chain_mode: str,
+    existing: dict[tuple[str, str], bytes] | None = None,
+) -> dict:
     """Single source of truth for what an entry contains, shared by the XML
     writer and the direct-to-KDBX writer."""
     cert = it.cert
@@ -434,7 +533,8 @@ def describe(it: Item, gname: str, stored: set[str], chain_mode: str) -> dict:
         )
 
     return {
-        "uuid": bytes.fromhex(it.fingerprint[:32]),
+        "uuid": existing_uuid_for(existing, gname, it)
+        or bytes.fromhex(it.fingerprint[:32]),
         "title": it.title or it.cn,
         "username": cert.subject.rfc4514_string(),
         "url": "",
@@ -457,8 +557,14 @@ def describe(it: Item, gname: str, stored: set[str], chain_mode: str) -> dict:
     }
 
 
-def entry_xml(it: Item, gname: str, stored: set[str], chain_mode: str) -> str:
-    d = describe(it, gname, stored, chain_mode)
+def entry_xml(
+    it: Item,
+    gname: str,
+    stored: set[str],
+    chain_mode: str,
+    existing: dict[tuple[str, str], bytes] | None = None,
+) -> str:
+    d = describe(it, gname, stored, chain_mode, existing)
     nb = d["attrs"]["notBefore"]
     na = d["attrs"]["notAfter"]
     now = f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}"
@@ -559,7 +665,21 @@ def write_db(
         it.chain = build_chain(it, by_subject)
         it.title = it.title or it.cn
 
-    xml = build_xml(items, root_group, overrides, chain_mode)
+    # Reuse the UUID of an entry that already exists for the same title and group,
+    # so a re-issued certificate updates the stored entry instead of duplicating it.
+    existing: dict[tuple[str, str], bytes] | None = None
+    if db_path.exists():
+        try:
+            existing = existing_entry_uuids(
+                export_db_xml(db_path, keyfile, password, native_prompt), root_group
+            )
+        except Exception as exc:  # noqa: BLE001 - fall back to fingerprint-derived UUIDs
+            print(
+                f"warning: could not read existing entries from {db_path}: {exc}",
+                file=sys.stderr,
+            )
+
+    xml = build_xml(items, root_group, overrides, chain_mode, existing)
 
     # the XML holds every private key in the clear: keep it in RAM only
     shm = Path("/dev/shm") if Path("/dev/shm").is_dir() else None
