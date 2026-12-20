@@ -191,6 +191,20 @@ in
             "email"
           ];
         };
+
+        incus = {
+          displayName = "Incus";
+          originUrl = "https://incus.${self.data.site.domain}/oidc/callback";
+          originLanding = "https://incus.${self.data.site.domain}/ui/";
+          public = true;
+
+          scopeMaps.sysadmin = [
+            "openid"
+            "profile"
+            "email"
+            "groups"
+          ];
+        };
       };
     };
   };

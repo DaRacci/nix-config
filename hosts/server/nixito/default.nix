@@ -1,11 +1,19 @@
 {
+  config,
   lib,
   pkgs,
   modulesPath,
+  self,
   ...
 }:
 let
-  inherit (lib) mkForce;
+  inherit (builtins)
+    head
+    ;
+  inherit (lib)
+    mkForce
+    findFirst
+    ;
 
   port = 8443;
 in
@@ -39,6 +47,17 @@ in
   proxmoxLXC.enable = mkForce false;
   host.device.isVirtual = false;
 
+  networking.vlans.eth1 = {
+    id = self.data.network.cluster.vlan;
+    interface =
+      (findFirst (i: i.sub_class.name == "Ethernet")
+        (throw "No ethernet interface found in facter report")
+        config.hardware.facter.report.hardware.network_interface
+      ).unix_device_names
+      |> head;
+  };
+  networking.networkmanager.unmanaged = [ "interface-name:eth1" ];
+
   virtualisation = {
     libvirtd = {
       enable = true;
@@ -54,6 +73,18 @@ in
       preseed = {
         config = {
           "core.https_address" = ":${toString port}";
+
+          "oidc.issuer" = "https://auth.${self.data.site.domain}/oauth2/openid/incus";
+          "oidc.client.id" = "incus";
+          "oidc.scopes" = "openid profile email groups";
+          "oidc.claim" = "preferred_username";
+
+          "logging.loki.target.type" = "loki";
+          "logging.loki.target.address" =
+            "http://${config.server.monitoringPrimaryHost}.${self.data.network.cluster.domain}:3100";
+          "logging.loki.target.instance" = "incus";
+          "logging.loki.logging.level" = "info";
+          "logging.loki.types" = "lifecycle,logging,network-acl";
         };
 
         networks = [
@@ -99,9 +130,18 @@ in
     };
   };
 
-  server.network.openPortsForSources = {
-    lan.tcp = [ port ];
-    cluster.tcp = [ port ];
+  server = {
+    network.openPortsForSources = {
+      lan.tcp = [ port ];
+      cluster.tcp = [ port ];
+    };
+
+    monitoring.logs.dropUnits = [
+      "incus.service"
+      "incus-startup.service"
+      "incus-preseed.service"
+      "incus-user.service"
+    ];
   };
 
   environment.systemPackages = with pkgs; [
