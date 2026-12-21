@@ -185,6 +185,7 @@ in
     ./nix-pool
     (importModule ./proxy { })
 
+    ./ssh-guard
     ./ssh-shell
     ./storage
     ./atuin.nix
