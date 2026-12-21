@@ -2664,6 +2664,7 @@
           "value": 1
         },
         "model": "Ethernet network interface",
+        "mac_address": "38:05:25:38:85:bf",
         "sysfs_id": "/class/net/enp4s0",
         "sysfs_device_link": "/devices/pci0000:00/0000:00:03.2/0000:04:00.0",
         "unix_device_names": ["enp4s0"],

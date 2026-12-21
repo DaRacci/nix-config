@@ -12,7 +12,8 @@ Operator runbook for the shared `local-overlay` Nix store that `server.nixPool` 
 ## First boot
 
 1. The LUKS container unlocks via TPM2/FIDO2/passphrase, then ZFS imports `rpool`.
-1. `nix-pool-base-snapshot.service` creates `rpool/nix@base-bootstrap` if no `base-*` snapshot exists (stopping the host Nix daemon briefly and checkpointing the SQLite WAL).
+1. `nix-pool-base-snapshot.service` creates `rpool/nix@base-bootstrap` if no `base-*` snapshot exists.
+  It creates `/nix/store/.links` and `/nix/var/nix/{profiles,temproots,gcroots}` first because the read-only lower local store still opens those paths.
 1. `nix-pool-base-mount.service` mounts the snapshot read-only at `/run/nixito/base/active/nix`.
 1. `nix-pool-mount.service` mounts the overlay at `/run/nixito/pool/merged/nix/store`.
 1. `nix-pool-daemon.service` starts the pool daemon and `incus.service` starts after it.
@@ -23,7 +24,8 @@ Check health:
 systemctl status nix-pool-base-snapshot nix-pool-base-mount nix-pool-mount nix-pool-daemon
 findmnt /run/nixito/base/active/nix
 findmnt /run/nixito/pool/merged/nix/store
-nix store info --store unix:///var/lib/nixito/pool/state/daemon-socket/socket
+nix path-info --store unix:///var/lib/nixito/pool/state/daemon-socket/socket /nix/store/<toplevel> 2>/dev/null || true
+nix --extra-experimental-features nix-command store info --store unix:///var/lib/nixito/pool/state/daemon-socket/socket 2>/dev/null || true
 ```
 
 ## Creating a container

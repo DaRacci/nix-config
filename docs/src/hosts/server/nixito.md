@@ -26,7 +26,8 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
 - `boot.kernelModules` loads `kvm-amd`, and `boot.extraModprobeConfig` sets `options kvm_amd nested=1`.
   Nested AMD-V virtualisation is required for the Proxmox VE guest to start its own KVM machines.
 - `boot.kernelParams` sets `amd_iommu=on` and `iommu=pt`, and `boot.kernelModules` loads `vfio`, `vfio_iommu_type1` and `vfio_pci`, so PCIe devices such as a ZFS HBA can be passed through to the Proxmox VM.
-- `networking.vlans.eth1` maps the Proxmox SDN `cluster` VLAN onto `enp4s0` so `server.network`'s `eth1` cluster IPv6 address has a real interface.
+- `networking.vlans.eth1` maps the Proxmox SDN `cluster` VLAN onto `lan0`; a systemd `.link` rule matches the NIC MAC address
+  from the facter report and renames it to `lan0` so the interface name is independent of PCI enumeration.
 - `virtualisation.incus`, with the bundled `incus-ui-canonical` web UI, is the primary instance manager for containers and VMs.
   `virtualisation.libvirtd` with `qemu.swtpm`, SPICE USB redirection, `virtiofsd` and `virtio-win` is enabled alongside.
 - PCIe passthrough cannot cross a nested hypervisor boundary, so guests that need passthrough are candidates for native NixOS virtualisation instead of the nested Proxmox VM.

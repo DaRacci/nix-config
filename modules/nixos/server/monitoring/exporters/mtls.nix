@@ -77,7 +77,7 @@ in
             cert_file: ${config.sops.secrets."metrics-tls/SERVER_CERT".path}
             key_file: ${config.sops.secrets."metrics-tls/SERVER_KEY".path}
             client_auth_type: RequireAndVerifyClientCert
-            client_auth_ca_file: ${config.sops.secrets."metrics-tls/CA_CERT".path}
+            client_ca_file: ${config.sops.secrets."metrics-tls/CA_CERT".path}
         '';
       };
     }

@@ -6,15 +6,19 @@
 }:
 let
   inherit (lib)
+    cli
+    concatStringsSep
+    escapeShellArg
+    escapeURL
+    generators
+    getExe
+    hasPrefix
+    makeBinPath
     mkIf
     mkMerge
-    hasPrefix
     optional
     optionalAttrs
     optionalString
-    concatStringsSep
-    escapeShellArg
-    makeBinPath
     ;
 
   cfg = config.server.nixPool;
@@ -51,41 +55,57 @@ let
     pkgs.procps
   ];
 
-  overlayOptions = concatStringsSep "," [
-    "lowerdir=${lowerMount}/store"
-    "upperdir=${cfg.upperDir}"
-    "workdir=${cfg.workDir}"
-    "index=off"
-    "metacopy=off"
-    "redirect_dir=off"
-  ];
+  plainOptionsFormat = optionName: {
+    option = "${optionName}";
+    sep = "=";
+    explicitBool = true;
+  };
 
-  nixConf = ''
-    store = local-overlay://?root=${cfg.storeRoot}&lower-store=local%3Froot%3D${cfg.lower.mountRoot}%26read-only%3Dtrue&upper-layer=${cfg.upperDir}&state=${cfg.stateDir}&log=${cfg.logDir}
-    extra-experimental-features = nix-command flakes local-overlay-store
-    allowed-users = *
-    trusted-users = root
-    require-sigs = true
-    sandbox = true
-    sandbox-fallback = false
-    auto-optimise-store = false
-    keep-outputs = true
-    keep-derivations = true
-    max-jobs = ${cfg.daemon.maxJobs}
-    build-users-group = nixbld
-    secret-key-files = ${poolKeyPath}
-    trusted-public-keys = ${
-      concatStringsSep " " (
-        cfg.daemon.publicKeys
-        ++ [ cfg.signing.poolPublicKey ]
-        ++ optional (cfg.signing.hostPublicKey != null) cfg.signing.hostPublicKey
-      )
+  overlayOptions = concatStringsSep "," (
+    cli.toCommandLine plainOptionsFormat {
+      lowerdir = "${lowerMount}/store";
+      upperdir = cfg.upperDir;
+      workdir = cfg.workDir;
+      index = "off";
+      metacopy = "off";
+      redirect_dir = "off";
     }
-    substituters = ${concatStringsSep " " cfg.daemon.substituters}
-    trusted-substituters = ${concatStringsSep " " cfg.daemon.substituters}
-    check-mount = true
-    remount-hook = ${remountHook}/bin/nix-pool-remount-hook
-  '';
+  );
+
+  nixConf = generators.toKeyValue { mkKeyValue = a: b: " "; } {
+    store = "local-overlay://?${
+      concatStringsSep "?" (
+        cli.toCommandLine plainOptionsFormat {
+          root = cfg.storeRoot;
+          lower-store = escapeURL "local?root=${cfg.lower.mountRoot}&read-only=true";
+          upper-layer = cfg.upperDir;
+          state = cfg.stateDir;
+          log = cfg.logDir;
+          check-mount = true;
+          remount-hook = getExe remountHook;
+        }
+      )
+    }";
+    extra-experimental-features = "nix-command flakes local-overlay-store read-only-local-store";
+    allowed-users = "*";
+    trusted-users = "root";
+    require-sigs = true;
+    sandbox = true;
+    sandbox-fallback = false;
+    auto-optimise-store = false;
+    keep-outputs = true;
+    keep-derivations = true;
+    max-jobs = cfg.daemon.maxJobs;
+    build-users-group = "nixbld";
+    secret-key-files = poolKeyPath;
+    trusted-public-keys = concatStringsSep " " (
+      cfg.daemon.publicKeys
+      ++ [ cfg.signing.poolPublicKey ]
+      ++ optional (cfg.signing.hostPublicKey != null) cfg.signing.hostPublicKey
+    );
+    substituters = concatStringsSep " " cfg.daemon.substituters;
+    trusted-substituters = concatStringsSep " " cfg.daemon.substituters;
+  };
   nixConfFile = pkgs.writeText "nix-pool-nix.conf" nixConf;
 
   baseSnapshot = pkgs.writeShellScriptBin "nix-pool-base-snapshot" ''
@@ -109,13 +129,14 @@ let
     snap="$("$zfs" list -H -t snapshot -o name -s creation "$dataset" 2>/dev/null | sed -n "s|^$dataset@\\($prefix.*\\)$|\\1|p" | tail -n 1 || true)"
     if [ -z "$snap" ]; then
       snap=${escapeShellArg (cfg.lower.snapshotPrefix + "bootstrap")}
+      mkdir -p /nix/store/.links /nix/var/nix/profiles /nix/var/nix/temproots /nix/var/nix/gcroots
       "$systemctl" stop nix-daemon.socket nix-daemon.service || true
       if [ -e /nix/var/nix/db/db.sqlite ]; then
         "$sqlite" /nix/var/nix/db/db.sqlite 'PRAGMA wal_checkpoint(TRUNCATE);' || true
       fi
       "$zfs" snapshot "$dataset@$snap"
       "$zfs" hold nix-pool-base "$dataset@$snap" || true
-      "$systemctl" start nix-daemon.socket nix-daemon.service || true
+      "$systemctl" start nix-daemon.socket || true
     fi
     printf '%s\n' "$snap" > "$activeFile"
     echo "active base snapshot: $dataset@$snap"
@@ -315,6 +336,7 @@ let
             exit 1
           fi
           "$systemctl" stop nix-pool-daemon.service nix-pool-mount.service nix-pool-base-mount.service || true
+          mkdir -p /nix/store/.links /nix/var/nix/profiles /nix/var/nix/temproots /nix/var/nix/gcroots
           "$systemctl" stop nix-daemon.socket nix-daemon.service || true
           dataset=${escapeShellArg cfg.lower.dataset}
           sqlite=${escapeShellArg "${pkgs.sqlite}/bin/sqlite3"}
@@ -325,7 +347,7 @@ let
           fi
           "$zfs" snapshot "$dataset@$snap"
           "$zfs" hold nix-pool-base "$dataset@$snap" || true
-          "$systemctl" start nix-daemon.socket nix-daemon.service || true
+          "$systemctl" start nix-daemon.socket || true
           printf '%s\n' "$snap" > ${escapeShellArg activeFile}
           "$systemctl" start nix-pool-base-mount.service nix-pool-mount.service nix-pool-daemon.service
           echo "base refreshed to $dataset@$snap; restart pool containers"
@@ -463,13 +485,13 @@ in
           "local-fs.target"
         ];
         requires = [ "zfs-mount.service" ];
+        unitConfig.RequiresMountsFor = [
+          "/nix"
+          "/var/lib/nixito/pool"
+        ];
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
-          RequiresMountsFor = [
-            "/nix"
-            "/var/lib/nixito/pool"
-          ];
           ExecStart = "${baseSnapshot}/bin/nix-pool-base-snapshot";
         };
       };

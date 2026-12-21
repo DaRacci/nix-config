@@ -7,15 +7,18 @@
   ...
 }:
 let
-  inherit (builtins)
-    head
-    ;
   inherit (lib)
-    mkForce
     findFirst
+    mkForce
     ;
 
   port = 443;
+
+  ethernetInterface = findFirst (i: i.sub_class.name == "Ethernet") (throw "No ethernet interface found in facter report")
+      config.hardware.facter.report.hardware.network_interface;
+  ethernetMac =
+    ethernetInterface.mac_address
+      or (throw "No mac_address found for ethernet interface in facter report");
 in
 {
   imports = [ ./hardware.nix ];
@@ -72,14 +75,14 @@ in
 
   networking.vlans.eth1 = {
     id = self.data.network.cluster.vlan;
-    interface =
-      (findFirst (i: i.sub_class.name == "Ethernet")
-        (throw "No ethernet interface found in facter report")
-        config.hardware.facter.report.hardware.network_interface
-      ).unix_device_names
-      |> head;
+    interface = "lan0";
   };
   networking.networkmanager.unmanaged = [ "interface-name:eth1" ];
+
+  systemd.network.links."10-lan0" = {
+    matchConfig.MACAddress = ethernetMac;
+    linkConfig.Name = "lan0";
+  };
 
   virtualisation = {
     libvirtd = {

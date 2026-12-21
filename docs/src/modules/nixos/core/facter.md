@@ -70,6 +70,7 @@ The top-level keys are `version`, `system`, `virtualisation`, `uefi`, `hardware`
     network_interface = [
       {
         model = "Ethernet network interface";
+        mac_address = "00:11:22:33:44:55";
         unix_device_names = [ "eth0" ];
         sub_class.name = "Ethernet";
       }
@@ -131,6 +132,7 @@ It does not own the repository's NVIDIA PRIME offload policy, storage layout, LU
 
 Raw reports include unique identifiers: disk, monitor, USB, Bluetooth, sound, mouse and controller serials, plus possible UUIDs and MAC addresses.
 The committed `hosts/desktop/nixmi/facter.json` drops keys matching `uuid`, `hw_addr` and `mac_address`, and drops `serial` keys outside `hardware.disk`.
+`hosts/server/nixito/facter.json` keeps the Ethernet `mac_address` because the host's `.link` rule references it to rename the NIC to `lan0`.
 Disk serials remain because `hardware.storage.root.facter.serial` selects the root disk from them.
 Do not commit an otherwise unredacted report to a public repository; keep the original locally or in a private store.
 `nixos-facter` has no built-in redaction flag, but `--hardware` selects probes.

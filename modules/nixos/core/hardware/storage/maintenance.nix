@@ -32,7 +32,7 @@ in
           pools = [ cfg.root.zfs.poolName ];
           interval = "Wed *-*-* 02:00:00";
         };
-        expandOnBoot = [ cfg.root.zfs.poolName ];
+        expandOnBoot = mkIf (!cfg.root.enableLuks) [ cfg.root.zfs.poolName ];
       };
     })
   ]);

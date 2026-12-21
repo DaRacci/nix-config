@@ -22,7 +22,9 @@ A new base snapshot is selected with `nix-pool-ctl base-refresh` in a maintenanc
 
 ### Pool daemon
 
-The pool daemon runs CppNix because Lix does not implement `local-overlay-store`.
+The pool daemon runs CppNix (`pkgs.nixVersions.latest`, currently Nix 2.36.0) because Lix does not implement `local-overlay-store`.
+The local-overlay settings are part of the store URL in `/etc/nixito/pool/nix.conf`: `lower-store`, `upper-layer`, `state`, `log`, `check-mount=true` and `remount-hook=...` are store parameters, not global Nix settings (putting `check-mount`/`remount-hook` outside the URL logs `unknown setting` and drops the remount hook).
+`extra-experimental-features` enables `local-overlay-store` and `read-only-local-store`; the latter is required because the lower store URI uses `read-only=true`.
 The host can stay on Lix while the pool daemon uses its own `NIX_CONF_DIR`, `NIX_STATE_DIR` and socket.
 
 Trust settings:
@@ -55,7 +57,10 @@ The module orders `incus.service` after `nix-pool-mount.service` and `nix-pool-d
 
 ## Units and ordering
 
-1. `nix-pool-base-snapshot.service` selects an existing `rpool/nix@base-*` snapshot or bootstraps `rpool/nix@base-bootstrap` by briefly stopping the host Nix daemon, checkpointing the SQLite WAL, snapshotting and holding the snapshot.
+1. `nix-pool-base-snapshot.service` selects an existing `rpool/nix@base-*` snapshot or bootstraps `rpool/nix@base-bootstrap`
+  by briefly stopping the host Nix daemon, checkpointing the SQLite WAL, snapshotting and holding the snapshot.
+  It first creates `/nix/store/.links` and `/nix/var/nix/{profiles,temproots,gcroots}` because the lower local store
+  opens read-only and still expects those directories to exist.
 1. `nix-pool-base-mount.service` mounts the selected snapshot read-only at `/run/nixito/base/active/nix`.
 1. `nix-pool-mount.service` mounts the shared overlay at `/run/nixito/pool/merged/nix/store`.
 1. `nix-pool-daemon.service` starts CppNix's daemon on the local-overlay store.
