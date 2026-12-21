@@ -33,13 +33,14 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
 
 ### Incus
 
-- `virtualisation.incus.preseed` declares platform configuration: `core.https_address = ":8443"`, the `incusbr0`
+- `virtualisation.incus.preseed` declares platform configuration: `core.https_address = ":443"`, the `incusbr0`
   NAT bridge on `10.100.0.1/24` with IPv6 disabled, the `default` `zfs` storage pool sourced from `rpool/incus`,
   and the `default` profile with a root disk and `eth0` on `incusbr0`.
   `incus-preseed.service` runs `incus admin init --preseed` against the generated preseed after `incus.service` starts,
   updating or creating the declared entities without removing others.
-- The bundled web UI is served at `https://<host>:8443/ui/`; TCP 8443 is opened to LAN and cluster sources through `server.network.openPortsForSources`.
-  Authorise a client before first login with `incus config trust add <name>` and enter the printed token in the UI.
+- The bundled web UI is served at `https://incus.racci.dev/ui/` directly by Incus on TCP 443; AdGuard rewrites `incus.racci.dev` to `nixito.localdomain` like `pve.racci.dev`, and TCP 443 is opened to LAN and cluster sources.
+  The TLS certificate is issued by `security.acme` through Cloudflare DNS-01 and bound with `virtualisation.incus.useACMEHost = "incus.racci.dev"` (Incus restarts on renewal).
+  The raw HTTPS API and web UI share the listener; authorise clients with `incus config trust add <name>` or OIDC.
 - The web UI supports Kanidm OIDC login for users in the sysadmin group.
   Incus forwards lifecycle, logging and network ACL events to Loki on `nixmon.cluster:3100`.
   `monitoring.logs.dropUnits` skips the Incus systemd units in Alloy so their journal lines are not duplicated in Loki.

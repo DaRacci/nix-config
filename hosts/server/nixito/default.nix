@@ -15,7 +15,7 @@ let
     findFirst
     ;
 
-  port = 8443;
+  port = 443;
 in
 {
   imports = [ ./hardware.nix ];
@@ -47,6 +47,29 @@ in
   proxmoxLXC.enable = mkForce false;
   host.device.isVirtual = false;
 
+  security.apparmor.enable = true;
+
+  sops.secrets = {
+    "CLOUDFLARE/EMAIL" = { };
+    "CLOUDFLARE/DNS_API_TOKEN" = { };
+    "CLOUDFLARE/ZONE_API_TOKEN" = { };
+  };
+
+  security.acme = {
+    acceptTerms = true;
+    defaults = {
+      email = self.data.site.adminEmail;
+      dnsResolver = "1.1.1.1:53";
+      dnsProvider = "cloudflare";
+      credentialFiles = {
+        CLOUDFLARE_EMAIL_FILE = config.sops.secrets."CLOUDFLARE/EMAIL".path;
+        CLOUDFLARE_DNS_API_TOKEN_FILE = config.sops.secrets."CLOUDFLARE/DNS_API_TOKEN".path;
+        CLOUDFLARE_ZONE_API_TOKEN_FILE = config.sops.secrets."CLOUDFLARE/ZONE_API_TOKEN".path;
+      };
+    };
+    certs."incus.${self.data.site.domain}" = { };
+  };
+
   networking.vlans.eth1 = {
     id = self.data.network.cluster.vlan;
     interface =
@@ -69,6 +92,7 @@ in
     incus = {
       enable = true;
       ui.enable = true;
+      useACMEHost = "incus.${self.data.site.domain}";
 
       preseed = {
         config = {

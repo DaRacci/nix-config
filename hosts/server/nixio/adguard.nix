@@ -153,6 +153,8 @@
             # Proxmox serves its HTTPS itself, no proxy.
             "@@||proxmox.${self.data.site.domain}^$dnsrewrite"
             "pve.${self.data.site.domain}^$important,dnsrewrite=proxmox.localdomain"
+
+            "incus.${self.data.site.domain}^$important,dnsrewrite=nixito.localdomain"
           ];
 
         tls = {
