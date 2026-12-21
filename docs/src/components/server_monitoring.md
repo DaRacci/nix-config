@@ -126,8 +126,8 @@ The dynamic capture API was never deployed with a legacy CA, so no legacy trust 
 behind a TLS server certificate from the `Metrics Intermediate CA`.
 Each host takes `SERVER_CERT`, `SERVER_KEY` and `CA_CERT` from `hosts/server/<host>/secrets/metrics-tls/`, and the monitoring host
 also takes `CLIENT_CERT` and `CLIENT_KEY` for Prometheus to present when it scrapes.
-The `fail2ban` exporter and scrape configs that set `mtls = false` stay on plain HTTP, and a host scrape config can override the
-CA, server name, client certificate or verification through its `tls_*` options.
+The `fail2ban` exporter serves plain HTTP, while scrape configs that set `mtls = false` use their own `scheme` and `tls_*` settings.
+A host scrape config can override the CA, server name, client certificate or verification through those `tls_*` options.
 See [Internal mTLS CA](../security/internal_mtls_ca.md) for the certificate hierarchy and issuance.
 
 ### Alloy leaf certificates
@@ -275,6 +275,7 @@ modules/nixos/server/monitoring/
 │   ├── caddy.nix            # Caddy metrics
 │   ├── postgres.nix         # PostgreSQL exporter
 │   ├── redis.nix            # Redis exporter
+│   ├── process.nix          # process metrics exporter
 │   ├── fail2ban.nix         # fail2ban metrics exporter
 │   └── mtls.nix             # Metrics mTLS server certificates and exporter wiring
 ├── logs/
