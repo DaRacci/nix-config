@@ -92,6 +92,19 @@ The module orders `incus.service` after `nix-pool-mount.service` and `nix-pool-d
 | `server.nixPool.gc.schedule` | `Sun *-*-* 03:00:00` | Pool GC timer calendar |
 | `server.nixPool.health.enable` | `true` | Export pool health textfile metrics |
 
+## Package
+
+The operator scripts live in `pkgs/nix-pool/`, not in the module:
+
+- `default.nix` builds one `writeShellApplication` per script.
+  It takes the pool paths, dataset, snapshot prefix, Incus profile, signing key path and tool packages as parameters,
+  with defaults matching the `server.nixPool` option defaults.
+  A generated config header plus `lib.sh` is prepended to each script body.
+
+`pkgs/nix-pool-*` registers every binary with the default parameters.
+The `server.nixPool` module builds an overridden derivation, passing the resolved option values and the host's ZFS,
+Incus, Nix and systemd packages, and installs all resulting binaries in `environment.systemPackages`.
+
 ## Commands
 
 - `nix-pool-ctl create <container> <toplevel>` — pin a container toplevel in host and pool gcroots, publish its closure into the pool,

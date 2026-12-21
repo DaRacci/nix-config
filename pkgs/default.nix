@@ -76,6 +76,22 @@ in
     xdg-portal-gtk-refresh
     ;
 
+  inherit (pkgs.callPackage ./nix-pool { })
+    nix-pool-base-refresh
+    nix-pool-base-snapshot
+    nix-pool-base-mount
+    nix-pool-base-unmount
+    nix-pool-ctl
+    nix-pool-gc
+    nix-pool-health
+    nix-pool-mount
+    nix-pool-pin
+    nix-pool-promote
+    nix-pool-publish
+    nix-pool-remount-hook
+    nix-pool-unmount
+    ;
+
   # Alloy Dynamic Capture
   inherit (pkgs.callPackage ./alloy-dynamic-capture { })
     alloy-dynamic-capture-api

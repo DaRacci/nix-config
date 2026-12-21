@@ -14,7 +14,8 @@ let
 
   port = 443;
 
-  ethernetInterface = findFirst (i: i.sub_class.name == "Ethernet") (throw "No ethernet interface found in facter report")
+  ethernetInterface =
+    findFirst (i: i.sub_class.name == "Ethernet") (throw "No ethernet interface found in facter report")
       config.hardware.facter.report.hardware.network_interface;
   ethernetMac =
     ethernetInterface.mac_address
