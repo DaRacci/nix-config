@@ -120,6 +120,16 @@ See [Internal mTLS CA](../security/internal_mtls_ca.md) for the hierarchy, key c
 The dynamic capture API was never deployed with a legacy CA, so no legacy trust anchors are needed.
 `SERVER_CERT` and `CLIENT_CERT` are chains ordered leaf first, then the Alloy intermediate.
 
+### Metrics mTLS
+
+`server.monitoring.mtls.enable` follows `server.monitoring.enable` and puts the node, process, caddy, postgres and redis exporters
+behind a TLS server certificate from the `Metrics Intermediate CA`.
+Each host takes `SERVER_CERT`, `SERVER_KEY` and `CA_CERT` from `hosts/server/<host>/secrets/metrics-tls/`, and the monitoring host
+also takes `CLIENT_CERT` and `CLIENT_KEY` for Prometheus to present when it scrapes.
+The `fail2ban` exporter and scrape configs that set `mtls = false` stay on plain HTTP, and a host scrape config can override the
+CA, server name, client certificate or verification through its `tls_*` options.
+See [Internal mTLS CA](../security/internal_mtls_ca.md) for the certificate hierarchy and issuance.
+
 ### Alloy leaf certificates
 
 Server certificates are valid for two years and include these SANs:
@@ -234,6 +244,9 @@ The following alerts are configured by default:
 | `HighCPUUsage` | CPU usage > 90% for 5 minutes | Warning |
 | `HighMemoryUsage` | Memory usage > 90% for 5 minutes | Warning |
 | `ServiceDown` | `up{job!="node"} == 0` for 2 minutes | Critical |
+| `NixPoolDaemonDown` | `nix_pool_daemon_up == 0` for 2 minutes | Critical |
+| `NixPoolOverlayUnmounted` | `nix_pool_overlay_mounted == 0` for 2 minutes | Critical |
+| `NixPoolBaseSnapshotMissing` | `nix_pool_base_snapshot_selected == 0` for 5 minutes | Warning |
 
 Alerts are routed to:
 
@@ -262,7 +275,8 @@ modules/nixos/server/monitoring/
 │   ├── caddy.nix            # Caddy metrics
 │   ├── postgres.nix         # PostgreSQL exporter
 │   ├── redis.nix            # Redis exporter
-│   └── fail2ban.nix         # fail2ban metrics exporter
+│   ├── fail2ban.nix         # fail2ban metrics exporter
+│   └── mtls.nix             # Metrics mTLS server certificates and exporter wiring
 ├── logs/
 │   └── alloy.nix            # Alloy log shipping
 └── integrations/
