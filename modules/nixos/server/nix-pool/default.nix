@@ -72,16 +72,16 @@ let
     }
   );
 
-  nixConf = generators.toKeyValue { mkKeyValue = k: v: "${k} = ${toString v}"; } {
+  nixConf = generators.toKeyValue { mkKeyValue = k: v: "${k} = ${v}"; } {
     store = "local-overlay://?${
-      concatStringsSep "?" (
+      concatStringsSep "&" (
         cli.toCommandLine plainOptionsFormat {
           root = cfg.storeRoot;
           lower-store = escapeURL "local?root=${cfg.lower.mountRoot}&read-only=true";
           upper-layer = cfg.upperDir;
           state = cfg.stateDir;
           log = cfg.logDir;
-          check-mount = true;
+          check-mount = "true";
           remount-hook = getExe remountHook;
         }
       )
@@ -89,13 +89,13 @@ let
     extra-experimental-features = "nix-command flakes local-overlay-store read-only-local-store";
     allowed-users = "*";
     trusted-users = "root";
-    require-sigs = true;
-    sandbox = true;
-    sandbox-fallback = false;
-    auto-optimise-store = false;
-    keep-outputs = true;
-    keep-derivations = true;
-    max-jobs = cfg.daemon.maxJobs;
+    require-sigs = "true";
+    sandbox = "true";
+    sandbox-fallback = "false";
+    auto-optimise-store = "false";
+    keep-outputs = "true";
+    keep-derivations = "true";
+    max-jobs = toString cfg.daemon.maxJobs;
     build-users-group = "nixbld";
     secret-key-files = poolKeyPath;
     trusted-public-keys = concatStringsSep " " (
