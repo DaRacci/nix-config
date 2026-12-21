@@ -18,9 +18,12 @@ Fleet mTLS Root CA, offline, path length 1, valid for 10 years
 ├── Alloy Dynamic Capture Intermediate CA, offline, path length 0, valid for 5 years
 │   ├── per-host capture API server leaves, valid for 2 years
 │   └── alloy-capture-relay client leaf, valid for 2 years
-└── DB Guardian Intermediate CA, offline, path length 0, valid for 5 years
-    ├── per-host guardian server leaves, valid for 2 years
-    └── db-guardian-coordinator client leaf, valid for 2 years
+├── DB Guardian Intermediate CA, offline, path length 0, valid for 5 years
+│   ├── per-host guardian server leaves, valid for 2 years
+│   └── db-guardian-coordinator client leaf, valid for 2 years
+└── Metrics Intermediate CA, offline, path length 0, valid for 5 years
+    ├── per-host metrics server leaves, valid for 2 years
+    └── prometheus-metrics client leaf, valid for 2 years
 ```
 
 The root and intermediates are CAs.
@@ -35,6 +38,8 @@ Keep the used domain aligned with `data.site.domain`.
 | SeaweedFS gRPC and Caddy proxy | `SeaweedFS Intermediate CA` | `serverAuth` + `clientAuth`, SANs for `<service>.seaweedfs.${data.site.domain}` | `hosts/server/nixio/seaweedfs-tls/CA` |
 | Alloy dynamic capture API | `Alloy Dynamic Capture Intermediate CA` | `serverAuth`, SANs for `<host>`, `<host>.localdomain`, `<host>.${data.site.domain}`, `<host>.${data.network.cluster.domain}`, `127.0.0.1` | `hosts/server/<host>/alloy/CA_CERT` |
 | Alloy capture relay client | `Alloy Dynamic Capture Intermediate CA` | `clientAuth`, CN `alloy-capture-relay` | `hosts/server/nixmon/alloy/CA_CERT` |
+| Metrics server endpoints (node, process, caddy, postgres, redis exporters) | `Metrics Intermediate CA` | `serverAuth`, SANs `<host>`, `<host>.localdomain`, `<host>.<cluster domain>` | `hosts/server/<host>/secrets/metrics-tls/CA_CERT` |
+| Metrics client (Prometheus) | `Metrics Intermediate CA` | `clientAuth`, CN `prometheus-metrics` | `hosts/server/nixmon/secrets/metrics-tls/CA_CERT` |
 | Service Guardian server | `DB Guardian Intermediate CA` | `serverAuth`, SANs for `<host>`, `<host>.localdomain`, and `<host>.${data.network.cluster.domain}` | `hosts/server/<host>/service-guardian-tls/CA_CERT` |
 | Service Guardian coordinator client | `DB Guardian Intermediate CA` | `clientAuth`, CN `db-guardian-coordinator` | `hosts/server/<database primary>/service-guardian-tls/CA_CERT` |
 
@@ -70,6 +75,11 @@ TLS material is stored as binary SOPS files, not inline YAML values.
 | Alloy server key | `hosts/server/<host>/alloy/SERVER_KEY` |
 | Alloy client chain | `hosts/server/nixmon/alloy/CLIENT_CERT` |
 | Alloy client key | `hosts/server/nixmon/alloy/CLIENT_KEY` |
+| Metrics server trust file | `hosts/server/<host>/secrets/metrics-tls/CA_CERT` |
+| Metrics server chain | `hosts/server/<host>/secrets/metrics-tls/SERVER_CERT` |
+| Metrics server key | `hosts/server/<host>/secrets/metrics-tls/SERVER_KEY` |
+| Metrics client chain | `hosts/server/nixmon/secrets/metrics-tls/CLIENT_CERT` |
+| Metrics client key | `hosts/server/nixmon/secrets/metrics-tls/CLIENT_KEY` |
 | Service Guardian trust file | `hosts/server/<host>/service-guardian-tls/CA_CERT` |
 | Service Guardian server chain | `hosts/server/<host>/service-guardian-tls/SERVER_CERT` |
 | Service Guardian server key | `hosts/server/<host>/service-guardian-tls/SERVER_KEY` |
@@ -88,6 +98,11 @@ See [Service Guardian](../components/service_guardian.md#provisioning-certificat
 
 SeaweedFS leaves are issued by `provision-seaweedfs-certs`, which reads the SeaweedFS intermediate from the vault.
 See [SeaweedFS](../modules/nixos/server/storage/seaweedfs.md#provisioning-certificates) for the profiles it implements.
+
+Metrics leaves are issued by `provision-metrics-certs` after creating the `Metrics Intermediate CA` with `provision-intermediate-ca --prefix metrics`.
+The helper reads `flake.metricsProvisionPlan`, issues a server leaf per host and the shared `prometheus-metrics` client leaf,
+and writes the encrypted files for each host.
+Both sides pin the `Metrics Intermediate CA` certificate in `CA_CERT`.
 
 Create the root once:
 
@@ -156,7 +171,6 @@ The encrypted file is a SOPS JSON envelope; `format = "binary"` makes sops-nix d
   No trust-store change is needed.
 - **Intermediate rotation:** sign a new intermediate with the root, reissue that service's leaves, and deploy the new chains.
   The trust store stays on the root, except for the Service Guardian, whose trust file is the intermediate itself and must be replaced at the same time.
-  The three service intermediates are SeaweedFS, Alloy Dynamic Capture and Service Guardian; rotating one never requires touching the others.
 - **Root rotation:** add the new root to the trust bundle, reissue all intermediates and leaves, deploy them, then remove the old root.
 - **Revocation:** neither the Alloy API, the SeaweedFS/Caddy path nor the Service Guardian checks CRLs or OCSP.
   A leaked leaf certificate stays usable until it expires, or until its issuing intermediate is rotated and the service leaves are reissued.

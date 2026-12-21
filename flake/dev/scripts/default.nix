@@ -86,6 +86,21 @@ in
     ];
   };
 
+  provision-metrics-certs = writeNuApplicationWithLibs {
+    inherit pkgs;
+    sourceRoot = ./.;
+    name = "provision-metrics-certs";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.git
+      pkgs.keepassxc
+      pkgs.lix
+      pkgs.openssl
+      pkgs.sops
+      pki2kdbx
+    ];
+  };
+
   provision-intermediate-ca = writeNuApplicationWithLibs {
     inherit pkgs;
     sourceRoot = ./.;

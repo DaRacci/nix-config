@@ -17,8 +17,10 @@ let
     ;
   inherit (lib.types)
     attrsOf
+    bool
     int
     nullOr
+    path
     str
     submodule
     enum
@@ -135,12 +137,82 @@ in
                 description = "URL scheme for scraping.";
               };
 
+              mtls = mkOption {
+                type = bool;
+                default = true;
+                description = ''
+                  Apply the fleet mTLS client certificate and pinned Metrics Intermediate CA to this scrape target.
+                  Disable only for targets that do not support fleet mTLS yet (or do not use fleet TLS).
+                '';
+              };
+
               bearer_token_secret = mkOption {
                 type = nullOr str;
                 default = null;
                 description = ''
                   SOPS secret path for bearer token authentication.
                   When set, the secret will be created on the monitoring primary host.
+                '';
+              };
+
+              tls_skip_verify = mkOption {
+                type = bool;
+                default = false;
+                description = ''
+                  Skip TLS certificate verification for this target.
+                  Required for endpoints serving a self-signed certificate, such as the Incus metrics API.
+                '';
+              };
+
+              tls_client_cert_secret = mkOption {
+                type = nullOr str;
+                default = null;
+                description = ''
+                  SOPS secret path for the TLS client certificate used to authenticate to this target.
+                  When set, the secret will be created on the monitoring primary host.
+                '';
+              };
+
+              tls_client_key_secret = mkOption {
+                type = nullOr str;
+                default = null;
+                description = ''
+                  SOPS secret path for the TLS client key used to authenticate to this target.
+                  When set, the secret will be created on the monitoring primary host.
+                '';
+              };
+
+              tls_client_cert_sops_file = mkOption {
+                type = nullOr path;
+                default = null;
+                description = ''
+                  Binary SOPS file holding the TLS client certificate chain for this target.
+                  When set, the secret declared by tls_client_cert_secret is created from this file.
+                '';
+              };
+
+              tls_client_key_sops_file = mkOption {
+                type = nullOr path;
+                default = null;
+                description = ''
+                  Binary SOPS file holding the TLS client key for this target.
+                  When set, the secret declared by tls_client_key_secret is created from this file.
+                '';
+              };
+
+              tls_ca_file = mkOption {
+                type = nullOr path;
+                default = null;
+                description = ''
+                  Public CA certificate bundle used to verify the target's server certificate.
+                '';
+              };
+
+              tls_server_name = mkOption {
+                type = nullOr str;
+                default = null;
+                description = ''
+                  Server name to verify against the target certificate's SANs.
                 '';
               };
             };

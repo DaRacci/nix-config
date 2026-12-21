@@ -13,5 +13,6 @@
     (importModule ./redis.nix { })
     (importModule ./process.nix { })
     (importModule ./fail2ban.nix { })
+    (importModule ./mtls.nix { })
   ];
 }

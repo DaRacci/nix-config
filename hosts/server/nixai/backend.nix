@@ -306,6 +306,8 @@ in
       port = 443;
       scheme = "https";
       metrics_path = "/metrics";
+      # FIXME:Enable fleet mTLS once llama-swap metrics gets a dedicated nixio Caddy mTLS vhost.
+      mtls = false;
     };
   };
 

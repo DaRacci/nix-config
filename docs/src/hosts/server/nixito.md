@@ -43,6 +43,10 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
   The raw HTTPS API and web UI share the listener; authorise clients with `incus config trust add <name>` or OIDC.
 - The web UI supports Kanidm OIDC login for users in the sysadmin group.
   Incus forwards lifecycle, logging and network ACL events to Loki on `nixmon.cluster:3100`.
+  Prometheus scrapes `/1.0/metrics` on `:8444` over mTLS: its shared `prometheus-metrics` client certificate comes
+  from the `Metrics Intermediate CA`, Incus trusts that intermediate through `incus-metrics-certificate.service`,
+  and Prometheus verifies the ACME server certificate against the pinned Let's Encrypt roots in `hosts/server/nixmon/secrets/metrics-tls/LETSENCRYPT_ROOT_CA.pem`.
+  `monitoring.mtls.enable` also puts node, process, caddy, postgres and redis exporters behind mTLS with per-host server certificates from the same intermediate and the shared Prometheus client certificate.
   `monitoring.logs.dropUnits` skips the Incus systemd units in Alloy so their journal lines are not duplicated in Loki.
 - Instances are not declarative: preseed covers platform objects only, so containers and VMs are created imperatively with `incus` or the web UI.
 

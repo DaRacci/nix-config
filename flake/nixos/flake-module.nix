@@ -46,25 +46,53 @@ let
       distributedBuilders = [ "nixserv" ];
     };
   };
+
+  nixosConfigurations = genAttrs hostNames (
+    hostName:
+    mkSystem hostName {
+      inherit self inputs;
+      inherit (config) allocations;
+      deviceType =
+        hostsByType
+        |> filterAttrs (_: v: elem hostName v)
+        |> attrNames
+        |> head;
+      deviceUsers = userHosts |> filterAttrs (_: v: elem hostName v) |> attrNames;
+    }
+  );
+
+  serverHostNames = hostsByType.server or [ ];
+
+  metricsProvisionPlan = {
+    client = {
+      host = allocations.server.monitoringPrimaryHost;
+      commonName = "prometheus-metrics";
+    };
+    hosts =
+      serverHostNames
+      |> filter (name: nixosConfigurations.${name}.config.server.monitoring.enable)
+      |> map (
+        name:
+        let
+          mon = nixosConfigurations.${name}.config.server.monitoring;
+          clusterDomain = self.data.network.cluster.domain;
+        in
+        {
+          inherit name;
+          sans = [
+            name
+            "${name}.localdomain"
+            "${name}.${clusterDomain}"
+          ];
+          exporters = filterAttrs (_: v: v.enable) mon.exporters |> attrNames;
+        }
+      );
+  };
 in
 {
   inherit allocations;
 
   flake = {
-    inherit allocations;
-
-    nixosConfigurations = genAttrs hostNames (
-      hostName:
-      mkSystem hostName {
-        inherit self inputs;
-        inherit (config) allocations;
-        deviceType =
-          hostsByType
-          |> filterAttrs (_: v: elem hostName v)
-          |> attrNames
-          |> head;
-        deviceUsers = userHosts |> filterAttrs (_: v: elem hostName v) |> attrNames;
-      }
-    );
+    inherit allocations nixosConfigurations metricsProvisionPlan;
   };
 }

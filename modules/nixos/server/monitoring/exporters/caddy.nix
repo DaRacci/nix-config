@@ -19,10 +19,28 @@ in
           }
         '';
 
-        # TODO:Restrict to only accessable from the prometheus server, mTLS?
-        virtualHosts.":3019".extraConfig = ''
-          metrics
-        '';
+        virtualHosts =
+          if cfg.mtls.enable then
+            {
+              "https://:3019".extraConfig = ''
+                tls ${config.sops.secrets."metrics-tls/SERVER_CERT".path} ${
+                  config.sops.secrets."metrics-tls/SERVER_KEY".path
+                } {
+                  client_auth {
+                    mode require_and_verify
+                    trust_pool file ${config.sops.secrets."metrics-tls/CA_CERT".path}
+                  }
+                }
+
+                metrics
+              '';
+            }
+          else
+            {
+              ":3019".extraConfig = ''
+                metrics
+              '';
+            };
       };
 
       server.network.openPortsForSources.${config.server.monitoringPrimaryHost}.tcp = [ 3019 ];

@@ -140,6 +140,8 @@ in
       scheme = "https";
       host = "minio.racci.dev";
       bearer_token_secret = "MONITORING/MINIO_PROMETHEUS_TOKEN";
+      # FIXME:Switch to fleet mTLS once MinIO metrics is moved behind a mTLS front instead of a bearer token.
+      mtls = false;
     };
   };
 }

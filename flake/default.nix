@@ -56,6 +56,7 @@ in
   partitionedAttrs = {
     allocations = "nixos";
     nixosConfigurations = "nixos";
+    metricsProvisionPlan = "nixos";
     homeConfigurations = "home-manager";
     githubActions = "ci";
   }

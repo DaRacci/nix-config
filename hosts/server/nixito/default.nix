@@ -98,6 +98,9 @@ in
         config = {
           "core.https_address" = ":${toString port}";
 
+          # Metrics endpoint scraped by Prometheus on the monitoring primary host (TLS client certificate auth)
+          "core.metrics_address" = ":8444";
+
           "oidc.issuer" = "https://auth.${self.data.site.domain}/oauth2/openid/incus";
           "oidc.client.id" = "incus";
           "oidc.scopes" = "openid profile email groups";
@@ -158,6 +161,16 @@ in
     network.openPortsForSources = {
       lan.tcp = [ port ];
       cluster.tcp = [ port ];
+      nixmon.tcp = [ 8444 ];
+    };
+
+    monitoring.scrapeConfigs.incus = {
+      host = "nixito.cluster";
+      port = 8444;
+      scheme = "https";
+      metrics_path = "/1.0/metrics";
+      tls_server_name = "incus.${self.data.site.domain}";
+      tls_ca_file = ../nixmon/secrets/metrics-tls/LETSENCRYPT_ROOT_CA.pem;
     };
 
     monitoring.logs.dropUnits = [
@@ -166,6 +179,31 @@ in
       "incus-preseed.service"
       "incus-user.service"
     ];
+  };
+
+  # Trust the Fleet CA Incus metrics intermediate CA with Incus (clients present leaf + intermediate)
+  systemd.services.incus-metrics-certificate = {
+    description = "Trust the fleet Incus metrics client CA";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "incus.service" ];
+    requires = [ "incus.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      ca=${config.sops.secrets."metrics-tls/CA_CERT".path}
+      incus=${config.virtualisation.incus.package}/bin/incus
+      want=$(${pkgs.openssl}/bin/openssl x509 -in "$ca" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr 'A-F' 'a-f')
+      have_raw=$($incus config trust list --format json | ${pkgs.jq}/bin/jq -r '.[] | select(.name == "incus-metrics-ca") | .fingerprint' | head -n1)
+      have=$(printf '%s' "$have_raw" | tr -d ':' | tr 'A-F' 'a-f')
+      if [ "$want" != "$have" ]; then
+        if [ -n "$have_raw" ]; then
+          $incus config trust remove "$have_raw"
+        fi
+        $incus config trust add-certificate "$ca" --type=metrics --name incus-metrics-ca
+      fi
+    '';
   };
 
   environment.systemPackages = with pkgs; [
