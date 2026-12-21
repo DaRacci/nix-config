@@ -141,7 +141,7 @@ systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=0+2+4 /dev/d
 - The ESP and `/boot` stay unencrypted by design; only data inside the LUKS container is protected.
 - With `root.fsType = "zfs"`, the ZFS pool lives on the LUKS mapper device.
 - ZFS root pools are scrubbed weekly when `hardware.storage.maintenance.enable = true`,
-  `boot.zfs.expandOnBoot` expands the pool's vdevs at boot so a larger replacement mirror device can be added later.
+  `services.zfs.expandOnBoot` expands the pool's vdevs at boot so a larger replacement mirror device can be added later.
 - `allowDiscards = true` passes TRIM through to the NVMe, which keeps SSD wear low but reveals which blocks are in use.
 - `bypassWorkqueues = true` maps to the `no-read-workqueue` and `no-write-workqueue` crypttab options and bypasses dm-crypt workqueues for better SSD throughput.
 - Enrolling or wiping a keyslot changes only the LUKS2 header, so no rebuild or initramfs regeneration is required.

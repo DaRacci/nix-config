@@ -20,6 +20,7 @@ These modules allow for modular and reusable configurations across different hos
     - [Dashboard Module](nixos/server/dashboard.md)
     - [Network Module](nixos/server/network.md)
     - [Distributed Builds Module](nixos/server/distributed_builds.md)
+    - [Nix Pool Module](nixos/server/nix_pool.md)
     - [Database Module](nixos/server/database.md)
     - [Storage Module](nixos/server/storage.md)
     - [Proxy Module](nixos/server/proxy.md)

@@ -63,6 +63,9 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
 
 | Secret key | Purpose |
 | ---------- | ------- |
+| `CLOUDFLARE/EMAIL` | ACME DNS challenge account email |
+| `CLOUDFLARE/ZONE_API_TOKEN` | ACME DNS challenge zone token |
+| `CLOUDFLARE/DNS_API_TOKEN` | ACME DNS challenge API token |
 | `SSH_PRIVATE_KEY` | Host SSH private key |
 | `NIX_POOL_SIGNING_KEY` | Nix signing key for paths built in the shared Incus Nix pool |
 | `NIX_HOST_SIGNING_KEY` | Nix signing key for host closures published into the shared Incus Nix pool |
