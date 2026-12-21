@@ -83,6 +83,31 @@ nixos-install --flake .#<host>
 
 The passphrase is the only unlock method at this point, so the first boot stops at the initrd passphrase prompt.
 
+### ZFS root: export the pool before rebooting
+
+When `root.fsType = "zfs"`, the installer environment imports `rpool` to format and populate it.
+If you reboot without exporting it, the pool is still marked as in use by the installer environment.
+With `boot.zfs.forceImportRoot = false` the initrd import then loops for 60 seconds and fails, and `boot.panic_on_fail` panics the machine.
+Always cleanly unmount and export before rebooting:
+
+```bash
+umount -R /mnt
+zpool export rpool
+reboot
+```
+
+If the machine already fails to boot with `zfs-import-rpool` stuck and panics, boot the installer again and export the pool from there:
+
+```bash
+cryptsetup open /dev/disk/by-partlabel/root cryptroot
+zpool import -N -f rpool
+zpool export rpool
+cryptsetup close cryptroot
+reboot
+```
+
+A one-off `zfs_force=1` kernel parameter also imports the pool and records this machine's `hostid`, but the bootloader must allow editing kernel parameters.
+
 ## 3. Enrol a TPM2 token
 
 Run as root on the booted system, or from the installer with `nixos-enter --root /mnt`:
