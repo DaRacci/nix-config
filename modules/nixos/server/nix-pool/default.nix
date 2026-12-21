@@ -72,7 +72,7 @@ let
     }
   );
 
-  nixConf = generators.toKeyValue { mkKeyValue = a: b: " "; } {
+  nixConf = generators.toKeyValue { mkKeyValue = k: v: "${k} = ${toString v}"; } {
     store = "local-overlay://?${
       concatStringsSep "?" (
         cli.toCommandLine plainOptionsFormat {
