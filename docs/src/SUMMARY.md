@@ -4,6 +4,7 @@
 
 - [Installation](installation.md)
 - [Encrypted Root & TPM2 Unlock](guides/encrypted_root.md)
+- [Shared Nix Store Pool](guides/nix_pool_store.md)
 
 # Components
 
@@ -69,6 +70,7 @@
   - [Atuin](modules/nixos/server/atuin.md)
   - [Network](modules/nixos/server/network.md)
   - [Distributed Builds](modules/nixos/server/distributed_builds.md)
+  - [Nix Pool](modules/nixos/server/nix_pool.md)
   - [Database](modules/nixos/server/database.md)
   - [Storage](modules/nixos/server/storage.md)
     - [SeaweedFS Evaluation](modules/nixos/server/storage/seaweedfs.md)

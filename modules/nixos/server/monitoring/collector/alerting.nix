@@ -72,6 +72,43 @@ let
             }
           ];
         }
+      ]
+      ++ [
+        {
+          name = "nix-pool-alerts";
+          rules = [
+            {
+              alert = "NixPoolDaemonDown";
+              expr = "nix_pool_daemon_up == 0";
+              "for" = "2m";
+              labels.severity = "critical";
+              annotations = {
+                summary = "Shared Nix pool daemon is down on {{ $labels.instance }}";
+                description = "The nix-pool-daemon service on {{ $labels.instance }} has not been active for more than 2 minutes.";
+              };
+            }
+            {
+              alert = "NixPoolOverlayUnmounted";
+              expr = "nix_pool_overlay_mounted == 0";
+              "for" = "2m";
+              labels.severity = "critical";
+              annotations = {
+                summary = "Shared Nix pool overlay is not mounted on {{ $labels.instance }}";
+                description = "The local-overlay store mount is missing on {{ $labels.instance }}; new containers cannot start.";
+              };
+            }
+            {
+              alert = "NixPoolBaseSnapshotMissing";
+              expr = "nix_pool_base_snapshot_selected == 0";
+              "for" = "5m";
+              labels.severity = "warning";
+              annotations = {
+                summary = "Shared Nix pool has no selected base snapshot on {{ $labels.instance }}";
+                description = "No active ZFS base snapshot is recorded for the shared Nix pool on {{ $labels.instance }}.";
+              };
+            }
+          ];
+        }
       ];
     }
   );

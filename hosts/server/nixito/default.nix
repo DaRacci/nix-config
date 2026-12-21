@@ -152,12 +152,51 @@ in
               };
             };
           }
+          {
+            name = "nix-pool";
+            config = {
+              "security.privileged" = "false";
+              "security.idmap.isolated" = "true";
+            };
+            devices = {
+              nixstore = {
+                type = "disk";
+                path = "/nix/store";
+                source = "/run/nixito/pool/merged/nix/store";
+                readonly = "true";
+                shift = "true";
+              };
+              nixdb = {
+                type = "disk";
+                path = "/nix/var/nix/db";
+                source = "/var/lib/nixito/pool/state/db";
+                readonly = "true";
+                shift = "true";
+              };
+              nixsocket = {
+                type = "disk";
+                path = "/nix/var/nix/daemon-socket";
+                source = "/var/lib/nixito/pool/state/daemon-socket";
+                readonly = "true";
+                shift = "true";
+              };
+            };
+          }
         ];
       };
     };
   };
 
   server = {
+    nixPool = {
+      enable = true;
+      signing = {
+        poolPublicKey = "nixito-pool-1:Wxe0TyqgkeOf1OLyvxl9CwhimJvHBRDhD/avj2Wexs4=";
+        hostKeySecret = "NIX_HOST_SIGNING_KEY";
+        hostPublicKey = "nixito-host-1:SIdocMpWJiwrknz4K2qdE7jIqeKDfdbb7BGhN+GYWo0=";
+      };
+    };
+
     network.openPortsForSources = {
       lan.tcp = [ port ];
       cluster.tcp = [ port ];

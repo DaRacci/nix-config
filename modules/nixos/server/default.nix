@@ -182,6 +182,7 @@ in
     (importModule ./dashboard.nix { })
     (importModule ./fail2ban.nix { })
     (importModule ./monitoring { })
+    ./nix-pool
     (importModule ./proxy { })
 
     ./ssh-shell

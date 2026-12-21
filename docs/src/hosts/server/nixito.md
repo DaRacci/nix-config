@@ -16,7 +16,7 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
 ### Storage
 
 - The root NVMe is partitioned by `hardware.storage`: an unencrypted 512 MiB ESP at `/boot` with LUKS2 holding a ZFS pool, unlocked with FIDO2/TPM2 tokens and a passphrase fallback.
-- `rpool/root` is mounted at `/` and `rpool/nix` at `/nix`.
+- `rpool/root` is mounted at `/`, `rpool/nix` at `/nix`, and `rpool/nixpool` at `/var/lib/nixito/pool`.
   Incus creates and manages `rpool/incus` on first preseed as its `zfs` storage pool dataset.
 - `hardware.storage.maintenance.enable = true` enables weekly ZFS scrubs and boot-time pool expansion; NixOS's default weekly TRIM timer is active.
 
@@ -49,6 +49,13 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
   `monitoring.mtls.enable` also puts node, process, caddy, postgres and redis exporters behind mTLS with per-host server certificates from the same intermediate and the shared Prometheus client certificate.
   `monitoring.logs.dropUnits` skips the Incus systemd units in Alloy so their journal lines are not duplicated in Loki.
 - Instances are not declarative: preseed covers platform objects only, so containers and VMs are created imperatively with `incus` or the web UI.
+- `nix-pool` profile: shared local-overlay Nix store for unprivileged containers (see [Nix Pool](../../modules/nixos/server/nix_pool.md) and the [operator guide](../../guides/nix_pool_store.md)).
+  `server.nixPool.enable = true` mounts an immutable `rpool/nix@base-*` snapshot as the lower layer, runs a CppNix 2.36.0 pool daemon with
+  `local-overlay-store` over `rpool/nixpool`, and binds the merged store, DB and daemon socket read-only into containers.
+  Containers built for this profile must enable `services.nixPoolClient.enable = true`; they do not run a local Nix daemon.
+  `nix-pool-ctl create/publish/promote/pin` manage container toplevels and propagation; `nix-pool-base-snapshot`, `nix-pool-mount` and `nix-pool-daemon` are ordered before `incus.service`.
+  `nix-pool-health.timer` exports `nix_pool_*` textfile metrics; alert rules `NixPoolDaemonDown`, `NixPoolOverlayUnmounted` and `NixPoolBaseSnapshotMissing` cover the pool.
+  Pool GC is disabled by default and base refresh/GC require maintenance markers because container bind mounts do not follow overlay remounts.
 
 ## Secrets
 
@@ -57,6 +64,8 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
 | Secret key | Purpose |
 | ---------- | ------- |
 | `SSH_PRIVATE_KEY` | Host SSH private key |
+| `NIX_POOL_SIGNING_KEY` | Nix signing key for paths built in the shared Incus Nix pool |
+| `NIX_HOST_SIGNING_KEY` | Nix signing key for host closures published into the shared Incus Nix pool |
 | `alloy/CA_CERT` | Alloy capture mTLS CA trust bundle |
 | `alloy/SERVER_CERT` | Alloy capture server certificate chain |
 | `alloy/SERVER_KEY` | Alloy capture server private key |

@@ -35,6 +35,9 @@
         label = "root";
         zfs = {
           poolName = "rpool";
+          datasets = {
+            nixpool.mountpoint = "/var/lib/nixito/pool";
+          };
         };
       };
     };
