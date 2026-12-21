@@ -46,7 +46,8 @@ incus exec svc-foo -- touch /nix/store/should-fail
 incus exec svc-foo -- touch /var/lib/nixito/pool/upper/should-fail
 ```
 
-Both writes must fail. The pool daemon must treat the container as an untrusted client; check its journal for the container's subuid rather than root.
+Both writes must fail.
+The pool daemon must treat the container as an untrusted client; check its journal for the container's subuid rather than root.
 
 ## Publish and promote
 
