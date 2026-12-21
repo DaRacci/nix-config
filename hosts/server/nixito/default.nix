@@ -102,9 +102,9 @@ in
         storage_pools = [
           {
             name = "default";
-            driver = "dir";
+            driver = "zfs";
             config = {
-              source = "/var/lib/incus/storage-pools/default";
+              source = "rpool/incus";
             };
           }
         ];

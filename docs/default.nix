@@ -153,6 +153,8 @@ let
     category: moduleDir: mkFn: aggregateJSON: namespaceFolders:
 
     let
+      isPartitionFragment = path: hasInfix "/partitions/" path;
+
       fileLooksLikeModule =
         path:
         let
@@ -170,7 +172,7 @@ let
           ];
 
         in
-        hasModuleBody && !isModuleFactory;
+        !isPartitionFragment path && hasModuleBody && !isModuleFactory;
 
       findModuleFilesRec =
         dir: relDir:

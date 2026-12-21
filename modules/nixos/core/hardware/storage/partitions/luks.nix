@@ -2,6 +2,9 @@
   config,
   lib,
 }:
+let
+  cfg = config.hardware.storage;
+in
 {
   type = "luks";
   name = "cryptroot";
@@ -16,5 +19,12 @@
     ];
   };
 
-  content = import ./btrfs.nix { inherit config lib; };
+  content =
+    if cfg.root.fsType == "zfs" then
+      {
+        type = "zfs";
+        pool = cfg.root.zfs.poolName;
+      }
+    else
+      import ./btrfs.nix { inherit config lib; };
 }

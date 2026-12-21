@@ -13,6 +13,13 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
 
 ## Architecture / Services / Scope
 
+### Storage
+
+- The root NVMe is partitioned by `hardware.storage`: an unencrypted 512 MiB ESP at `/boot` with LUKS2 holding a ZFS pool, unlocked with FIDO2/TPM2 tokens and a passphrase fallback.
+- `rpool/root` is mounted at `/` and `rpool/nix` at `/nix`.
+  Incus creates and manages `rpool/incus` on first preseed as its `zfs` storage pool dataset.
+- `hardware.storage.maintenance.enable = true` enables weekly ZFS scrubs and boot-time pool expansion; NixOS's default weekly TRIM timer is active.
+
 ### Nested virtualisation
 
 - The host opts out of the Proxmox LXC server profile with `proxmoxLXC.enable = false` and declares itself physical with `host.device.isVirtual = false`; the rest comes from the shared server profile.
@@ -27,7 +34,7 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
 ### Incus
 
 - `virtualisation.incus.preseed` declares platform configuration: `core.https_address = ":8443"`, the `incusbr0`
-  NAT bridge on `10.100.0.1/24` with IPv6 disabled, the `default` `dir` storage pool at `/var/lib/incus/storage-pools/default`,
+  NAT bridge on `10.100.0.1/24` with IPv6 disabled, the `default` `zfs` storage pool sourced from `rpool/incus`,
   and the `default` profile with a root disk and `eth0` on `incusbr0`.
   `incus-preseed.service` runs `incus admin init --preseed` against the generated preseed after `incus.service` starts,
   updating or creating the declared entities without removing others.

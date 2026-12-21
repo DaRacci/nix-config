@@ -26,11 +26,16 @@
 
     storage = {
       enable = true;
+      maintenance.enable = true;
 
       root = {
         enableLuks = true;
+        fsType = "zfs";
         facter.serial = "50026B7686109D4B";
         label = "root";
+        zfs = {
+          poolName = "rpool";
+        };
       };
     };
   };

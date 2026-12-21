@@ -1,17 +1,32 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  ...
+}:
 let
+  inherit (builtins)
+    hashString
+    substring
+    ;
   inherit (lib)
+    findFirst
+    hasPrefix
+    literalExpression
+    mkDefault
+    mkEnableOption
     mkIf
     mkMerge
     mkOption
-    mkEnableOption
+    types
     ;
-  inherit (lib.types)
-    submodule
-    str
-    int
+  inherit (types)
+    attrsOf
     bool
+    enum
+    int
     nullOr
+    str
+    submodule
     ;
 
   cfg = config.hardware.storage;
@@ -22,7 +37,7 @@ let
     if rootFacter == null then
       null
     else
-      lib.findFirst (
+      findFirst (
         disk:
         (rootFacter.model == null || (disk.model or null) == rootFacter.model)
         && (rootFacter.serial == null || (disk.serial or null) == rootFacter.serial)
@@ -33,7 +48,7 @@ let
     else if rootDisk == null then
       throw "hardware.storage.root.facter did not match any disk in hardware.facter.report"
     else
-      lib.findFirst (name: lib.hasPrefix "/dev/disk/by-id/" name)
+      findFirst (name: hasPrefix "/dev/disk/by-id/" name)
         (throw "hardware.storage.root.facter matched a disk without a /dev/disk/by-id name")
         (rootDisk.unix_device_names or [ ]);
 in
@@ -50,7 +65,63 @@ in
       default = { };
       type = submodule {
         options = {
-          enableLuks = mkEnableOption "use LUKS encryption";
+          enableLuks = mkEnableOption "LUKS encryption";
+
+          fsType = mkOption {
+            type = enum [
+              "btrfs"
+              "zfs"
+            ];
+            default = "btrfs";
+            description = ''
+              Filesystem layout to create in the root partition or LUKS container.
+            '';
+          };
+
+          zfs = mkOption {
+            default = { };
+            description = ''
+              ZFS pool configuration used when `root.fsType = "zfs"`.
+            '';
+            type = submodule {
+              options = {
+                poolName = mkOption {
+                  type = str;
+                  default = "rpool";
+                  description = ''
+                    Name of the ZFS pool created on the root partition or LUKS container.
+                  '';
+                };
+
+                datasets = mkOption {
+                  type = attrsOf (submodule {
+                    options = {
+                      mountpoint = mkOption {
+                        type = str;
+                        description = ''
+                          Mountpoint of the dataset below the pool root.
+                        '';
+                      };
+
+                      options = mkOption {
+                        type = attrsOf str;
+                        default = { };
+                        description = ''
+                          Extra ZFS dataset properties.
+                          These merge over the module's default dataset properties.
+                        '';
+                      };
+                    };
+                  });
+                  default = { };
+                  description = ''
+                    Additional ZFS datasets to create below the pool root,
+                    keyed by dataset name relative to the pool.
+                  '';
+                };
+              };
+            };
+          };
 
           label = mkOption {
             type = str;
@@ -70,7 +141,7 @@ in
           devPath = mkOption {
             type = str;
             default = rootDevPath;
-            defaultText = lib.literalExpression "the /dev/disk/by-id name from hardware.facter.report";
+            defaultText = literalExpression "the /dev/disk/by-id name from hardware.facter.report";
             description = ''
               The path to the device to use as the root device.
 
@@ -145,13 +216,20 @@ in
             partitions = {
               ESP = import ./partitions/esp.nix;
 
-              root = lib.mkIf (!cfg.root.enableLuks) {
+              root = mkIf (!cfg.root.enableLuks) {
                 size = "100%";
                 inherit (cfg.root) label;
-                content = import ./partitions/btrfs.nix { inherit config lib; };
+                content =
+                  if cfg.root.fsType == "zfs" then
+                    {
+                      type = "zfs";
+                      pool = cfg.root.zfs.poolName;
+                    }
+                  else
+                    import ./partitions/btrfs.nix { inherit config lib; };
               };
 
-              luks = lib.mkIf cfg.root.enableLuks {
+              luks = mkIf cfg.root.enableLuks {
                 size = "100%";
                 inherit (cfg.root) label;
                 content = import ./partitions/luks.nix { inherit config lib; };
@@ -159,10 +237,36 @@ in
             };
           };
         };
+
+        zpool = mkIf (cfg.root.fsType == "zfs") {
+          "${cfg.root.zfs.poolName}" = import ./partitions/zfs.nix { inherit config lib; };
+        };
       };
 
+      assertions = [
+        {
+          assertion = !(cfg.root.fsType == "zfs" && cfg.root.ephemeral.enable);
+          message = "hardware.storage.root.ephemeral is not supported with fsType = \"zfs\"";
+        }
+      ];
+
+      boot = mkIf (cfg.root.fsType == "zfs") {
+        zfs.forceImportRoot = mkDefault false;
+
+        initrd.systemd.services = mkIf cfg.root.enableLuks {
+          "zfs-import-${cfg.root.zfs.poolName}" = {
+            wants = [ "cryptsetup.target" ];
+            after = [ "cryptsetup.target" ];
+          };
+        };
+      };
+
+      networking.hostId = mkIf (cfg.root.fsType == "zfs") (
+        mkDefault (substring 0 8 (hashString "sha256" config.networking.hostName))
+      );
+
       fileSystems = {
-        "/persist" = lib.mkIf cfg.withImpermanence { neededForBoot = true; };
+        "/persist" = mkIf cfg.withImpermanence { neededForBoot = true; };
         "/nix".neededForBoot = true;
       };
     })

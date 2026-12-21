@@ -11,10 +11,36 @@ Enabling `hardware.storage` with `root.enableLuks = true` asks Disko for this GP
 | Partition | Contents | Mounted at | Encrypted |
 | --------- | -------- | ---------- | --------- |
 | ESP, 512 MiB | `vfat` | `/boot` | no, the firmware and boot loader must read it |
-| `root`, remaining space | LUKS2 container `cryptroot` holding btrfs | `/`, `/nix` | yes |
+| `root`, remaining space | LUKS2 container `cryptroot` holding btrfs or ZFS | `/`, `/nix` | yes |
 
 Inside the LUKS container the [btrfs layout](../../../modules/nixos/core/hardware/storage/partitions/btrfs.nix) creates `@root` for `/` and `@nix` for `/nix`,
 plus the `@persist` subvolumes when impermanence is enabled or `@swap` when physical swap is enabled.
+With `root.fsType = "zfs"` the [ZFS layout](../../../modules/nixos/core/hardware/storage/partitions/zfs.nix) instead creates the pool named by `root.zfs.poolName` on `/dev/mapper/cryptroot`.
+The pool uses `ashift=12` and `autotrim=on`, with `rpool/root` for `/` and `rpool/nix` for `/nix`, and `rpool/persist*` when impermanence is enabled.
+ZFS root and extra datasets default to `compression=zstd`, `atime=off`, `xattr=sa`, and `acltype=posixacl`.
+
+When ZFS is selected, `hardware.storage.maintenance.enable = true` enables weekly `zfs scrub` and `zpool online -e` for the root pool.
+`services.zfs.trim` is enabled by default on NixOS.
+The storage module sets `boot.zfs.forceImportRoot = false` and orders the initrd `zfs-import-rpool` service after `cryptsetup.target` so the pool is imported only after the LUKS container is open.
+`networking.hostId` defaults to the first eight hex characters of the SHA-256 hash of `networking.hostName`.
+
+```nix
+# ZFS root inside LUKS, with extra datasets
+hardware.storage = {
+  enable = true;
+  maintenance.enable = true;
+  root = {
+    enableLuks = true;
+    fsType = "zfs";
+    zfs = {
+      poolName = "rpool";
+      datasets = {
+        mysickasspool.mountpoint = "/mysickasspool";
+      };
+    };
+  };
+};
+```
 
 The [LUKS partition module](../../../modules/nixos/core/hardware/storage/partitions/luks.nix) sets
 `crypttabExtraOpts = [ "fido2-device=auto" "tpm2-device=auto" "token-timeout=10" ]`,
@@ -113,6 +139,9 @@ systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=0+2+4 /dev/d
 ## Operational Notes / Assumptions
 
 - The ESP and `/boot` stay unencrypted by design; only data inside the LUKS container is protected.
+- With `root.fsType = "zfs"`, the ZFS pool lives on the LUKS mapper device.
+- ZFS root pools are scrubbed weekly when `hardware.storage.maintenance.enable = true`,
+  `boot.zfs.expandOnBoot` expands the pool's vdevs at boot so a larger replacement mirror device can be added later.
 - `allowDiscards = true` passes TRIM through to the NVMe, which keeps SSD wear low but reveals which blocks are in use.
 - `bypassWorkqueues = true` maps to the `no-read-workqueue` and `no-write-workqueue` crypttab options and bypasses dm-crypt workqueues for better SSD throughput.
 - Enrolling or wiping a keyslot changes only the LUKS2 header, so no rebuild or initramfs regeneration is required.
