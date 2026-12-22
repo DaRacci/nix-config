@@ -58,9 +58,9 @@ The module orders `incus.service` after `nix-pool-mount.service` and `nix-pool-d
 ## Units and ordering
 
 1. `nix-pool-base-snapshot.service` selects an existing `rpool/nix@base-*` snapshot or bootstraps `rpool/nix@base-bootstrap`
-  by briefly stopping the host Nix daemon, checkpointing the SQLite WAL, snapshotting and holding the snapshot.
-  It first creates `/nix/store/.links` and `/nix/var/nix/{profiles,temproots,gcroots}` because the lower local store
-  opens read-only and still expects those directories to exist.
+   by briefly stopping the host Nix daemon, checkpointing the SQLite WAL, snapshotting and holding the snapshot.
+   It first creates `/nix/store/.links` and `/nix/var/nix/{profiles,temproots,gcroots}` because the lower local store
+   opens read-only and still expects those directories to exist.
 1. `nix-pool-base-mount.service` mounts the selected snapshot read-only at `/run/nixito/base/active/nix`.
 1. `nix-pool-mount.service` mounts the shared overlay at `/run/nixito/pool/merged/nix/store`.
 1. `nix-pool-daemon.service` starts CppNix's daemon on the local-overlay store.

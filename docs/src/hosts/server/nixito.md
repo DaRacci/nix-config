@@ -18,7 +18,7 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
 - The root NVMe is partitioned by `hardware.storage`: an unencrypted 512 MiB ESP at `/boot` with LUKS2 holding a ZFS pool, unlocked with FIDO2/TPM2 tokens and a passphrase fallback.
 - `rpool/root` is mounted at `/`, `rpool/nix` at `/nix`, and `rpool/nixpool` at `/var/lib/nixito/pool`.
   Incus creates and manages `rpool/incus` on first preseed as its `zfs` storage pool dataset.
-- `hardware.storage.maintenance.enable = true` enables weekly ZFS scrubs and boot-time pool expansion; NixOS's default weekly TRIM timer is active.
+- `hardware.storage.maintenance.enable = true` enables weekly ZFS scrubs; the LUKS-backed root pool is expanded manually rather than at boot; NixOS's default weekly TRIM timer is active.
 
 ### Nested virtualisation
 
