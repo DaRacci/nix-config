@@ -72,6 +72,7 @@ Most feature pages document their own `core.<name>` option namespaces, while som
 - [Display Manager](display_manager.md)
 - [Gaming](gaming.md)
 - [Hardware Facter](facter.md)
+- [NVIDIA Booted Userspace](nvidia_booted_userspace.md)
 - [Default Groups](default_groups.md)
 - [Locale](locale.md)
 - [Nix](nix.md)

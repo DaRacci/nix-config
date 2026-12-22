@@ -18,6 +18,7 @@ in
     ./facter.nix
     ./openrgb.nix
     ./graphics.nix
+    ./nvidia-booted-userspace.nix
   ];
 
   options = { };

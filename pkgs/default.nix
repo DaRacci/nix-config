@@ -64,6 +64,7 @@ in
     compressor
     ocr-region
     orca-slicer-git-sync
+    nvidia-booted-userspace
     screenshot
     ssh-relay
     ssh-to-age-keys

@@ -54,6 +54,7 @@
   - [Display Manager](modules/nixos/core/display_manager.md)
   - [Gaming](modules/nixos/core/gaming.md)
   - [Hardware Facter](modules/nixos/core/facter.md)
+  - [NVIDIA Booted Userspace](modules/nixos/core/nvidia_booted_userspace.md)
   - [Groups](modules/nixos/core/default_groups.md)
   - [Locale](modules/nixos/core/locale.md)
   - [Nix](modules/nixos/core/nix.md)

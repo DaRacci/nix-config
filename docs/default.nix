@@ -288,6 +288,7 @@ let
 
   prefixOverrides = {
     "core.hyprland" = "wayland.windowManager.hyprland";
+    "core.hardware.nvidia-booted-userspace" = "hardware.graphics.nvidiaBootedUserspace";
     "purpose.diy.freecad" = "purpose.diy.cad.freecad";
   };
 

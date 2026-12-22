@@ -29,6 +29,7 @@ hardware.facter = {
 AMD device IDs below `0x6000` count as integrated, so Raphael (`13c0`), Phoenix (`15bf`) and Cezanne (`1638`) classify as iGPUs while Navi and Polaris IDs classify as discrete.
 The repository derives no global vendor preference; Voxtype applies its own iGPU rule, and accelerator allocation stays NVIDIA-first.
 `hardware.graphics` also derives `hardware.nvidia.prime.nvidiaBusId` and `hardware.nvidia.prime.amdgpuBusId` from each card's `sysfs_bus_id`.
+`hardware.graphics.nvidiaBootedUserspace.enable` defaults to `hasNvidia`; see [NVIDIA Booted Userspace](nvidia_booted_userspace.md).
 `allocations.accelerators` defaults to the same GPU detection.
 NVIDIA hardware gets `cuda`, AMD-only hardware gets `rocm`, and dual-GPU hosts prefer `cuda` because OpenMPI asserts against enabling both.
 `/opt/rocm` is only linked when a discrete AMD GPU is present; integrated AMD still gets the amdgpu/Mesa stack but no ROCm compute environment.

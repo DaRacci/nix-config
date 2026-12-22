@@ -57,6 +57,7 @@ in
 
   ocr-region = pkgs.callPackage ./ocr-region { };
   orca-slicer-git-sync = pkgs.callPackage ./orca-slicer-git-sync { };
+  nvidia-booted-userspace = pkgs.callPackage ./nvidia-booted-userspace { };
   screenshot = pkgs.callPackage ./screenshot { };
   ssh-relay = pkgs.callPackage ./ssh-relay { };
   ssh-to-age-keys = pkgs.callPackage ./ssh-to-age-keys { };
