@@ -163,7 +163,7 @@ The manual procedure below remains the reference for the certificate profiles.
 ```bash
 domain="$(nix eval --raw .#data.site.domain)"
 
-for host in nixai nixarr nixcloud nixdev nixio nixmon nixserv; do
+for host in myhost; do
   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$host.key"
   openssl req -new -key "$host.key" -subj "/CN=$host" -out "$host.csr"
   openssl x509 -req -in "$host.csr" -CA alloy-intermediate.crt -CAkey alloy-intermediate.key \
@@ -183,7 +183,7 @@ cat client.crt alloy-intermediate.crt > client-chain.crt
 Store each certificate as a binary SOPS file under the host directory, then encrypt it in place:
 
 ```sh
-for host in nixai nixarr nixcloud nixdev nixio nixmon nixserv; do
+for host in myhost; do
   mkdir -p "hosts/server/$host/alloy"
   cp root.crt "hosts/server/$host/alloy/CA_CERT"
   cp "$host-chain.crt" "hosts/server/$host/alloy/SERVER_CERT"
