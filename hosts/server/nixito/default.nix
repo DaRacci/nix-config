@@ -108,7 +108,6 @@ in
           "oidc.issuer" = "https://auth.${self.data.site.domain}/oauth2/openid/incus";
           "oidc.client.id" = "incus";
           "oidc.scopes" = "openid profile email groups";
-          "oidc.claim" = "preferred_username";
 
           "logging.loki.target.type" = "loki";
           "logging.loki.target.address" =
