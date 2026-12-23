@@ -143,7 +143,12 @@ in
 
       services.blueman.enable = true;
 
-      host.persistence.directories = [ "/var/lib/bluetooth" ];
+      host.persistence.directories = [
+        {
+          directory = "/var/lib/bluetooth";
+          backup = "standard";
+        }
+      ];
     })
 
     (mkIf cfg.network.enable {

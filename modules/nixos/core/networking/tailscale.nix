@@ -79,6 +79,11 @@ in
       };
     };
 
-    host.persistence.directories = [ "/var/lib/tailscale" ];
+    host.persistence.directories = [
+      {
+        directory = "/var/lib/tailscale";
+        backup = "critical";
+      }
+    ];
   };
 }

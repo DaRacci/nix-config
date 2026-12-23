@@ -263,5 +263,12 @@ in
     };
   };
 
+  host.persistence.directories = [
+    {
+      directory = "/var/lib/kanidm";
+      backup = "critical";
+    }
+  ];
+
   server.network.openPortsForSources.${config.server.ioPrimaryHost}.tcp = [ 8443 ];
 }

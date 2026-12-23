@@ -46,7 +46,12 @@ in
   };
 
   config = mkIf cfg.enable {
-    host.persistence.files = [ cfg.hostPrivateKeyPath ];
+    host.persistence.files = [
+      {
+        file = cfg.hostPrivateKeyPath;
+        backup = "critical";
+      }
+    ];
     users.users.root.openssh.authorizedKeys.keyFiles = [ hostSSHPubKey ];
     environment.etc."ssh/ssh_host_ed25519_key.pub".source = hostSSHPubKey;
     security.pam.sshAgentAuth.enable = true;

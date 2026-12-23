@@ -46,7 +46,12 @@ in
         };
       };
 
-      host.persistence.directories = [ "/var/cache/tuigreet" ];
+      host.persistence.directories = [
+        {
+          directory = "/var/cache/tuigreet";
+          backup = "none";
+        }
+      ];
     })
   ];
 }

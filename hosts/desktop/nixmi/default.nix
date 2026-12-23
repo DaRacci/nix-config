@@ -163,17 +163,21 @@ in
     persistence = {
       enable = true;
       directories = [
-        "/var/lib/decky-loader"
+        {
+          directory = "/var/lib/decky-loader";
+          backup = "none";
+        }
+        #FIXME: This should ideally be removed and instead replaced by explicit directories per service.
         {
           directory = "/var/lib/private";
           mode = "0700";
+          backup = "standard";
         }
       ];
     };
   };
 
   networking = {
-    # Keep the Proxmox API reachable while nixio (AdGuard) reboots during an apply.
     extraHosts = "192.168.2.210 pve.racci.dev";
 
     firewall = {

@@ -38,16 +38,19 @@ in
 
     host.persistence.directories =
       let
-
         docker = "/var/lib/docker";
+        entry = name: backup: {
+          directory = "${docker}/${name}";
+          inherit backup;
+        };
       in
       [
-        "${docker}/overlay2"
-        "${docker}/image"
-        "${docker}/volumes"
-        "${docker}/containers"
-        "${docker}/containerd"
-        "${docker}/buildkit"
+        (entry "overlay2" "none")
+        (entry "image" "none")
+        (entry "volumes" "standard")
+        (entry "containers" "none")
+        (entry "containerd" "none")
+        (entry "buildkit" "none")
       ];
   };
 }

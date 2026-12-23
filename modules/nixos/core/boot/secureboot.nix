@@ -32,6 +32,11 @@ in
       };
     };
 
-    host.persistence.directories = [ "/var/lib/sbctl" ];
+    host.persistence.directories = [
+      {
+        directory = "/var/lib/sbctl";
+        backup = "critical";
+      }
+    ];
   };
 }

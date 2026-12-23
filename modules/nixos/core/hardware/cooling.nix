@@ -27,7 +27,12 @@ in
         nvidiaSupport = config.hardware.graphics.hasNvidia;
       };
 
-      host.persistence.directories = [ "/etc/coolercontrol" ];
+      host.persistence.directories = [
+        {
+          directory = "/etc/coolercontrol";
+          backup = "standard";
+        }
+      ];
     })
   ];
 }

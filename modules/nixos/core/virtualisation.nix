@@ -328,19 +328,34 @@ in
           };
         in
         [
-          (commonArgs // { directory = "/var/lib/libvirt/qemu"; })
-          (commonArgs // { directory = "/var/lib/libvirt/images"; })
+          (
+            commonArgs
+            // {
+              directory = "/var/lib/libvirt/qemu";
+              backup = "none";
+            }
+          )
+          (
+            commonArgs
+            // {
+              directory = "/var/lib/libvirt/images";
+              backup = "bulk";
+            }
+          )
           {
             directory = "/var/lib/libvirt/swtpm";
             mode = "u=rwx,g=rx,o=rx";
+            backup = "standard";
           }
           {
             directory = "/var/lib/libvirt/secrets";
             mode = "u=rw,g=x,o=x";
+            backup = "critical";
           }
           {
             directory = "/var/lib/swtpm-localca";
             mode = "u=rwx,g=rw,o=";
+            backup = "standard";
           }
         ];
     }

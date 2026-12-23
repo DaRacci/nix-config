@@ -188,6 +188,7 @@ in
     ./ssh-shell
     ./storage
     ./atuin.nix
+    ./backup.nix
     ./distributed-builds.nix
     ./image.nix
     ./network.nix
