@@ -26,6 +26,9 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
 - `boot.kernelModules` loads `kvm-amd`, and `boot.extraModprobeConfig` sets `options kvm_amd nested=1`.
   Nested AMD-V virtualisation is required for the Proxmox VE guest to start its own KVM machines.
 - `boot.kernelParams` sets `amd_iommu=on` and `iommu=pt`, and `boot.kernelModules` loads `vfio`, `vfio_iommu_type1` and `vfio_pci`, so PCIe devices such as a ZFS HBA can be passed through to the Proxmox VM.
+- A `br0` Linux bridge owns the host LAN address and default route, with `lan0` as its only port.
+  NetworkManager declarative profiles define `br0` and `lan0-port`, keeping the physical NIC MAC, DHCPv6 DUID and IAID, current lease, gateway, DNS and IPv6 configuration on the bridge.
+  `settings.main.no-auto-default = "*"` stops NetworkManager creating a competing `Wired connection 1` before the profiles are loaded.
 - `networking.vlans.eth1` maps the Proxmox SDN `cluster` VLAN onto `lan0`; a systemd `.link` rule matches the NIC MAC address
   from the facter report and renames it to `lan0` so the interface name is independent of PCI enumeration.
 - `virtualisation.incus`, with the bundled `incus-ui-canonical` web UI, is the primary instance manager for containers and VMs.
@@ -36,7 +39,8 @@ Over time those workloads move onto native NixOS virtualisation and the nested P
 
 - `virtualisation.incus.preseed` declares platform configuration: `core.https_address = ":443"`, the `incusbr0`
   NAT bridge on `10.100.0.1/24` with IPv6 disabled, the `default` `zfs` storage pool sourced from `rpool/incus`,
-  and the `default` profile with a root disk and `eth0` on `incusbr0`.
+  and the `default` profile with a root disk and `eth0` as a bridged NIC on `br0`.
+  `incusbr0` remains available for instances that explicitly attach to it, but the `default` profile does not use it.
   `incus-preseed.service` runs `incus admin init --preseed` against the generated preseed after `incus.service` starts,
   updating or creating the declared entities without removing others.
 - The bundled web UI is served at `https://incus.racci.dev/ui/` directly by Incus on TCP 443; AdGuard rewrites `incus.racci.dev` to `nixito.localdomain` like `pve.racci.dev`, and TCP 443 is opened to LAN and cluster sources.

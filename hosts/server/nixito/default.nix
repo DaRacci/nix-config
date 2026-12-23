@@ -20,6 +20,9 @@ let
   ethernetMac =
     ethernetInterface.mac_address
       or (throw "No mac_address found for ethernet interface in facter report");
+
+  bridgeUuid = "86243c60-b4fb-4a32-996f-d284697128a3";
+  bridgePortUuid = "a51885be-16cc-4c6f-a927-2ef3a81a542b";
 in
 {
   imports = [ ./hardware.nix ];
@@ -74,11 +77,55 @@ in
     certs."incus.${self.data.site.domain}" = { };
   };
 
-  networking.vlans.eth1 = {
-    id = self.data.network.cluster.vlan;
-    interface = "lan0";
+  networking = {
+    vlans.eth1 = {
+      id = self.data.network.cluster.vlan;
+      interface = "lan0";
+    };
+
+    networkmanager = {
+      unmanaged = [ "interface-name:eth1" ];
+
+      # Stop NetworkManager creating a competing lan0 profile before the declarative bridge profiles load.
+      settings.main.no-auto-default = "*";
+
+      ensureProfiles.profiles = {
+        br0 = {
+          connection = {
+            id = "br0";
+            uuid = bridgeUuid;
+            type = "bridge";
+            interface-name = "br0";
+            autoconnect = true;
+            autoconnect-slaves = 1;
+          };
+          bridge = {
+            stp = false;
+            mac-address = ethernetMac;
+          };
+          ipv4.method = "auto";
+          ipv6 = {
+            method = "auto";
+            addr-gen-mode = "default";
+            dhcp-duid = "00:04:98:49:01:14:fb:1c:05:1d:4a:2e:9a:d9:1f:74:ee:47";
+            dhcp-iaid = "b8:bd:9b:bf";
+          };
+        };
+
+        lan0-port = {
+          connection = {
+            id = "lan0-port";
+            uuid = bridgePortUuid;
+            type = "ethernet";
+            interface-name = "lan0";
+            master = bridgeUuid;
+            slave-type = "bridge";
+            autoconnect = true;
+          };
+        };
+      };
+    };
   };
-  networking.networkmanager.unmanaged = [ "interface-name:eth1" ];
 
   systemd.network.links."10-lan0" = {
     matchConfig.MACAddress = ethernetMac;
@@ -150,7 +197,8 @@ in
               };
               eth0 = {
                 name = "eth0";
-                network = "incusbr0";
+                nictype = "bridged";
+                parent = "br0";
                 type = "nic";
               };
             };
