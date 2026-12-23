@@ -16,5 +16,6 @@
             exit 1
           ''
       );
+      checks.backup-runner = import ../../pkgs/backup-runner/tests { inherit pkgs; };
     };
 }

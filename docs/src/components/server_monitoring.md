@@ -69,7 +69,8 @@ This avoids the upstream default set, which includes many hardware, filesystem, 
 
 ### NixOS Build Metadata
 
-A oneshot service writes `/var/lib/prometheus-node-exporter/textfile/nixos.prom` before `node_exporter` starts.
+A root-owned oneshot service writes `/var/lib/prometheus-node-exporter/textfile/nixos.prom` before `node_exporter` starts.
+The textfile directory is root-owned `0755`; `node_exporter` reads it without write access, and metric writers install `0644` files there.
 
 The textfile collector exposes:
 

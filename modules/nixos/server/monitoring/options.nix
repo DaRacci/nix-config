@@ -59,6 +59,14 @@ in
           default = cfg.enable;
           defaultText = literalExpression "cfg.enable";
         };
+
+        textfileDir = mkOption {
+          type = str;
+          default = "/var/lib/prometheus-node-exporter/textfile";
+          description = ''
+            Root-owned directory read by the node_exporter textfile collector and written by local metric scripts.
+          '';
+        };
       };
 
       process = {

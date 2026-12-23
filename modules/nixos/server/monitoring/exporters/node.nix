@@ -7,6 +7,7 @@ _:
 }:
 let
   inherit (lib)
+    dirOf
     getExe
     mkIf
     optionals
@@ -16,7 +17,8 @@ let
   cfg = config.server.monitoring;
   isVirtual = config.host.device.isVirtual;
 
-  textfileDir = "/var/lib/prometheus-node-exporter/textfile";
+  textfileDir = cfg.exporters.node.textfileDir;
+  textfileParent = dirOf textfileDir;
 
   # Prometheus label values escape backslash, quote, and newline.
   promLabel = value: replaceStrings [ "\\" "\"" "\n" ] [ "\\\\" "\\\"" "\\n" ] (toString value);
@@ -37,9 +39,10 @@ let
     text = ''
       set -euo pipefail
 
-      out="''${STATE_DIRECTORY}/textfile/nixos.prom"
-      mkdir -p "$(dirname "$out")"
-      tmp="$out.tmp"
+      install -d -o root -g root -m 0755 "${textfileDir}"
+      out="${textfileDir}/nixos.prom"
+      tmp=$(mktemp "''${out}.XXXXXX")
+      trap 'rm -f "$tmp"' EXIT
 
       install_timestamp=$(stat -c %Y /run/current-system)
 
@@ -52,7 +55,9 @@ let
       nixos_system_build_info{version="${promLabel nixosVersion}",code_name="${promLabel codeName}",nixpkgs_revision="${promLabel nixpkgsRevision}",configuration_revision="${promLabel configurationRevision}"} 1
       EOF
 
+      chmod 0644 "$tmp"
       mv "$tmp" "$out"
+      trap - EXIT
     '';
   };
 in
@@ -91,8 +96,13 @@ in
       ];
     };
 
-    # node_exporter runs with ProtectSystem=strict, so give it a writable state directory for the textfile collector.
-    systemd.services.prometheus-node-exporter.serviceConfig.StateDirectory = "prometheus-node-exporter";
+    # node_exporter only reads the root-owned textfile directory.
+    systemd.tmpfiles.rules = [
+      "d ${textfileParent} 0755 root root -"
+      "z ${textfileParent} 0755 root root -"
+      "d ${textfileDir} 0755 root root -"
+      "z ${textfileDir} 0755 root root -"
+    ];
 
     systemd.services.nixos-system-metrics = {
       description = "Write NixOS build metadata for node_exporter";
@@ -101,9 +111,6 @@ in
 
       serviceConfig = {
         Type = "oneshot";
-        User = "node-exporter";
-        Group = "node-exporter";
-        StateDirectory = "prometheus-node-exporter";
         ExecStart = getExe nixosMetrics;
       };
     };

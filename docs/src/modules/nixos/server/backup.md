@@ -113,12 +113,45 @@ server.backup.policies.archive = {
 `server.backup.entries` is a read-only list of persisted paths on the host with their policy, consistency, hooks and restore group.
 An entry that references a policy name not in `server.backup.policies` fails an assertion.
 
+### Rustic runner
+
+`server.backup.rustic.enable` generates a `backup-<policy>.service` and `backup-<policy>.timer` for every enabled policy that has entries.
+Each run takes one ZFS snapshot per restore group across all of the group's datasets atomically, mounts it read-only under `server.backup.rustic.stagingRoot`, binds the snapshot paths
+into a stable staging root at `/run/backup/<policy>/<group>/root/<path>`, backs them up with rustic and forgets old snapshots for that group.
+A restore group is one rustic snapshot tagged `policy:<policy>` and `group:<group-key>`, where `group-key` is the slugged group name.
+`zfs diff` between the group's previous baseline snapshot and the new snapshot skips the rustic run when no dataset in the group changed.
+`consistency = "hook"` stops the listed services, runs `preSnapshot`, takes the snapshot, runs `postSnapshot` and starts the services again.
+`consistency = "freeze"` freezes each dataset's mountpoint with `fsfreeze` around the atomic snapshot and unfreezes it before hooks finish or services restart.
+The runner handles `SIGTERM` and `SIGINT` by unwinding its cleanup: unfreezing filesystems, running `postSnapshot`, restarting stopped services, unmounting staging mounts and removing work snapshots.
+`server.backup.rustic.stagingRoot` must be a dedicated directory under `/run` or `/var/run`.
+The runner writes `backup_last_success_timestamp_seconds` and `backup_last_run_duration_seconds` to `<server.monitoring.exporters.node.textfileDir>/backup-<policy>.prom` using a fresh `mkstemp` temporary file in a root-owned directory and a `0644` root-owned final file that `node_exporter` can read without owning the directory.
+
+```nix
+server.backup.rustic = {
+  enable = true;
+  repository = "s3:https://s3.us-west-004.backblazeb2.com/bucket-name";
+  passwordSecret = "BACKUP/RUSTIC_PASSWORD";
+  environmentSecrets = {
+    AWS_ACCESS_KEY_ID = "BACKUP/AWS_ACCESS_KEY_ID";
+    AWS_SECRET_ACCESS_KEY = "BACKUP/AWS_SECRET_ACCESS_KEY";
+  };
+};
+```
+
+The runner creates the repository with `rustic init` on the first backup run when `rustic cat config` reports no repository config.
+A `backup-prune` run skips while the repository does not exist.
+A `backup-prune` timer runs `rustic prune` on `server.backup.rustic.prune.schedule` with `--max-unused` and `--repack-cacheable-only`
+from the policy options, defaulting to `unlimited` and true to avoid repacking egress.
+
+Restore groups are listed with `rustic snapshots --filter-tags policy:<policy>` and restored with
+`rustic restore <snapshot> <destination>` or `rustic restore <snapshot>:<path> <destination>`.
+
 ## Operational Notes / Assumptions
 
-- The module only resolves and validates the policies.
-  A seperate runner must then be enabled which reads `server.backup.entries`.
+- The module resolves and validates policies and, when `server.backup.rustic.enable` is set, generates the rustic backup and prune units.
+  The runner is `pkgs.backup-runner`; it executes one policy plan per invocation.
 - `server.backup` defaults to enabled on every server host.
-  Entries only exist while `host.persistence.enable` is true on the host.
+  Entries only exist while `host.persistence.enable` is true on the host and the rustic timers only exist while `server.backup.rustic.enable` is true.
 - `host.persistence` entries require a `backup` value.
 - Removing or renaming a path, restore group or policy does not run the old policy's cleanup, so its `@backup-<policy>-<group>-work` and `@backup-<policy>-<group>-baseline` snapshots remain until removed manually:
   list them with `zfs list -H -t snapshot -o name | grep '@backup-'` and remove each with `zfs destroy <dataset>@<snapshot>`.
