@@ -1,7 +1,9 @@
 {
   inputs,
   config,
+  pkgs,
   lib,
+  utils,
   importExternals ? true,
   ...
 }:
@@ -13,10 +15,17 @@ let
     any
     attrNames
     concatLines
+    concatMap
     concatStringsSep
+    elem
     filter
     filterAttrs
+    getExe
+    getExe'
     groupBy
+    hasPrefix
+    listToAttrs
+    literalExpression
     mapAttrs
     mapAttrsToList
     mkDefault
@@ -26,6 +35,11 @@ let
     nameValuePair
     optional
     optionalString
+    range
+    removePrefix
+    splitString
+    take
+    toShellVars
     types
     unique
     ;
@@ -38,6 +52,10 @@ let
     nullOr
     submodule
     enum
+    ;
+  inherit (pkgs)
+    uutils-coreutils-noprefix
+    uutils-findutils
     ;
   cfg = config.host.persistence;
 
@@ -148,6 +166,18 @@ let
       };
     }
     // dirPermsOpts;
+  };
+
+  quotaOpt = {
+    options = {
+      quota = mkOption {
+        type = nullOr str;
+        default = null;
+        description = ''
+          ZFS refquota for the dataset created for this directory, for example `"2G"`.
+        '';
+      };
+    };
   };
 
   backupOpts = {
@@ -360,6 +390,7 @@ let
       commonOpts
       dirOpts
       backupOpts
+      quotaOpt
       (
         { config, ... }:
         {
@@ -418,6 +449,120 @@ let
   mixedRestoreGroups = attrNames (
     filterAttrs (_: entries: length (unique (map (entry: entry.backup) entries)) > 1) restoreGroups
   );
+
+  # Impermanence bind-mounts these in initrd, before our stage-2 service could create datasets.
+  bootCriticalDirectories = [
+    "/var/lib/nixos"
+    "/var/log"
+  ];
+
+  zfsEntries = filter (entry: !(elem entry.directory bootCriticalDirectories)) allDirectories;
+
+  zfsDatasets = map (
+    entry:
+    let
+      relative = removePrefix "/" entry.directory;
+      components = splitString "/" relative;
+    in
+    {
+      dataset = "${cfg.zfs.dataset}/${relative}";
+      mountpoint = "${cfg.root}${entry.directory}";
+      quota = entry.quota or null;
+      parents = map (i: "${cfg.zfs.dataset}/${concatStringsSep "/" (take i components)}") (
+        range 1 (length components - 1)
+      );
+    }
+  ) zfsEntries;
+
+  nestedZfsDirectories = concatMap (
+    entry:
+    map (other: "${entry.directory} contains ${other.directory}") (
+      filter (
+        other: other.directory != entry.directory && hasPrefix "${entry.directory}/" other.directory
+      ) allDirectories
+    )
+  ) allDirectories;
+
+  systemdMountUnit = where: "${utils.escapeSystemdPath where}.mount";
+
+  zfsProvisionScript = ''
+    set -eu
+
+    ${toShellVars (
+      {
+        find = getExe uutils-findutils;
+        zfs = getExe config.boot.zfs.package;
+      }
+      // (
+        map (n: nameValuePair n (getExe' uutils-coreutils-noprefix n)) [
+          "mv"
+          "mkdir"
+          "rmdir"
+        ]
+        |> listToAttrs
+      )
+    )}
+
+    ensure_parents() {
+      for parent in "$@"; do
+        if ! "$zfs" list -H -o name "$parent" >/dev/null 2>&1; then
+          "$zfs" create -o mountpoint=none -o canmount=off "$parent"
+        fi
+      done
+    }
+
+    ensure() {
+      dataset="$1"
+      mountpoint="$2"
+      quota="$3"
+      shift 3
+      migration="$mountpoint.zfs-migration"
+      if ! "$zfs" list -H -o name "$dataset" >/dev/null 2>&1; then
+        ensure_parents "$@"
+        if [ -d "$mountpoint" ] && [ -n "$("$find" "$mountpoint" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
+          "$mkdir" -p "$migration"
+          "$zfs" create -o "mountpoint=$migration" -o canmount=on "$dataset"
+        else
+          "$mkdir" -p "$mountpoint"
+          "$zfs" create -o "mountpoint=$mountpoint" -o canmount=on "$dataset"
+        fi
+      fi
+      actual="$("$zfs" get -H -o value mountpoint "$dataset")"
+      if [ "$actual" = "$migration" ]; then
+        "$mkdir" -p "$migration"
+        if [ "$("$zfs" get -H -o value mounted "$dataset")" != "yes" ]; then
+          "$zfs" mount "$dataset"
+        fi
+        "$find" "$mountpoint" -mindepth 1 -maxdepth 1 -exec "$mv" -t "$migration" -- {} +
+        "$zfs" set "mountpoint=$mountpoint" "$dataset"
+        "$rmdir" "$migration" 2>/dev/null || true
+        actual="$mountpoint"
+      fi
+      if [ "$actual" != "$mountpoint" ]; then
+        echo "host-persistence-zfs: $dataset has mountpoint $actual, expected $mountpoint" >&2
+        exit 1
+      fi
+      if [ -n "$quota" ]; then
+        current="$("$zfs" get -H -o value refquota "$dataset")"
+        if [ "$current" != "$quota" ]; then
+          "$zfs" set "refquota=$quota" "$dataset"
+        fi
+      fi
+      if [ "$("$zfs" get -H -o value mounted "$dataset")" != "yes" ]; then
+        "$zfs" mount "$dataset"
+      fi
+    }
+
+  ''
+  + concatStringsSep "\n" (
+    map (
+      spec:
+      "ensure '${spec.dataset}' '${spec.mountpoint}' '${if spec.quota == null then "" else spec.quota}'${
+        concatStringsSep "" (map (parent: " '${parent}'") spec.parents)
+      }"
+    ) zfsDatasets
+  )
+  + "\n";
 in
 {
   options.host.persistence = {
@@ -484,6 +629,35 @@ in
         Every persisted path with its backup metadata, including the built-in system paths.
       '';
     };
+
+    zfs = mkOption {
+      default = { };
+      description = ''
+        ZFS dataset provisioning for persisted directories.
+      '';
+      type = submodule {
+        options = {
+          enable = mkOption {
+            type = bool;
+            default = config.hardware.storage.root.fsType == "zfs";
+            defaultText = literalExpression ''config.hardware.storage.root.fsType == "zfs"'';
+            description = ''
+              Give every persisted directory its own ZFS dataset below `dataset`,
+              mounted at its path under `host.persistence.root`.
+            '';
+          };
+
+          dataset = mkOption {
+            type = str;
+            default = "${config.hardware.storage.root.zfs.poolName}/persist";
+            defaultText = literalExpression ''"''${config.hardware.storage.root.zfs.poolName}/persist"'';
+            description = ''
+              Parent ZFS dataset mounted at `host.persistence.root`.
+            '';
+          };
+        };
+      };
+    };
   };
 
   imports = optional importExternals inputs.impermanence.nixosModules.impermanence;
@@ -512,6 +686,19 @@ in
         message = ''
           `host.persistence` entries in one restoreGroup must share the same backup policy:
           ''\t${concatStringsSep "\n\t" mixedRestoreGroups}
+        '';
+      }
+      {
+        assertion = !cfg.zfs.enable || config.hardware.storage.root.fsType == "zfs";
+        message = ''
+          `host.persistence.zfs` needs `hardware.storage.root.fsType = "zfs"`.
+        '';
+      }
+      {
+        assertion = !cfg.zfs.enable || nestedZfsDirectories == [ ];
+        message = ''
+          `host.persistence` ZFS datasets must not nest:
+          ''\t${concatStringsSep "\n\t" nestedZfsDirectories}
         '';
       }
     ];
@@ -545,6 +732,23 @@ in
         ))
         lib.listToAttrs
       ];
+    };
+
+    systemd.services = mkIf (cfg.zfs.enable && zfsDatasets != [ ]) {
+      host-persistence-zfs = {
+        description = "Create and mount ZFS datasets for persisted host directories";
+        wantedBy = [ "local-fs.target" ];
+        before = [ "local-fs.target" ] ++ map (entry: systemdMountUnit entry.directory) allDirectories;
+        unitConfig = {
+          DefaultDependencies = "no";
+          RequiresMountsFor = [ cfg.root ];
+        };
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        script = zfsProvisionScript;
+      };
     };
 
     # services.snapper.configs = mkIf (drive.format == "btrfs") (builtins.foldl' recursiveUpdate { }
