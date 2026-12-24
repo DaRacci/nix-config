@@ -28,7 +28,7 @@ import os
 import FreeCAD as App
 import Part
 
-__version__ = "2026.12.19b"
+__version__ = "2026.12.24b"
 
 PATTERNS = ("Square", "Round", "Diamond", "Hex")
 DEFAULTS = {
@@ -494,8 +494,146 @@ def _centroid_of_faces(faces, placement):
     return local.x, local.y
 
 
+# ------------------------------------------------------------ result + fit caches
+_RESULT_CACHE = {}
+_FIT_CACHE = {}
+_CACHE_LIMIT = 8
+
+
+def _shape_fingerprint(shape):
+    """Exact identity for a solid; None when there is nothing to hash."""
+    if shape is None:
+        return None
+    try:
+        if shape.isNull():
+            return None
+        return shape.hashCode()
+    except Exception:
+        try:
+            box = shape.BoundBox
+            return (
+                len(shape.Faces),
+                len(shape.Edges),
+                round(shape.Volume, 6),
+                round(box.XMin, 6),
+                round(box.XMax, 6),
+                round(box.YMin, 6),
+                round(box.YMax, 6),
+                round(box.ZMin, 6),
+                round(box.ZMax, 6),
+            )
+        except Exception:
+            return None
+
+
+def _sketch_fingerprint(sketch):
+    """Profile + placement identity; what the fit and the cutter depend on."""
+    if sketch is None:
+        return None
+    try:
+        shapes = [w.hashCode() for w in sketch.Shape.Wires if w.isClosed()]
+    except Exception:
+        shapes = []
+    try:
+        place = sketch.Placement
+        rot = place.Rotation
+        placed = (
+            round(place.Base.x, 7),
+            round(place.Base.y, 7),
+            round(place.Base.z, 7),
+            round(rot.Q[0], 7),
+            round(rot.Q[1], 7),
+            round(rot.Q[2], 7),
+            round(rot.Q[3], 7),
+        )
+    except Exception:
+        placed = ()
+    return (tuple(shapes), placed)
+
+
+def _fit_key(faces, placement, aperture, pitch, pattern):
+    """Key for _fit_offsets: profile geometry + grid parameters.
+
+    Vertex positions (in sketch coordinates) are part of the signature: areas
+    and edge lengths alone would collide when a profile is dragged to a new
+    place unchanged, and the fit offset is a position.
+    """
+    try:
+        inverse = placement.inverse()
+    except Exception:
+        inverse = None
+    try:
+        rows = []
+        for face in faces:
+            pts = []
+            for wire in face.Wires:
+                for vertex in wire.Vertexes:
+                    point = vertex.Point
+                    if inverse is not None:
+                        point = inverse.multVec(point)
+                    pts.append((round(point.x, 6), round(point.y, 6)))
+            lengths = tuple(sorted(round(e.Length, 6) for e in face.OuterWire.Edges))
+            rows.append((round(face.Area, 6), tuple(sorted(set(pts))), lengths))
+        sig = tuple(sorted(rows))
+    except Exception:
+        sig = ()
+    try:
+        rot = placement.Rotation
+        base = placement.Base
+        placed = (
+            round(base.x, 7),
+            round(base.y, 7),
+            round(base.z, 7),
+            round(rot.Q[0], 7),
+            round(rot.Q[1], 7),
+            round(rot.Q[2], 7),
+            round(rot.Q[3], 7),
+        )
+    except Exception:
+        placed = ()
+    return (
+        sig,
+        placed,
+        round(float(aperture), 7),
+        round(float(pitch), 7),
+        pattern,
+    )
+
+
+def _cache_put(cache, slot, value, limit=_CACHE_LIMIT):
+    cache[slot] = value
+    while len(cache) > limit:
+        cache.pop(next(iter(cache)))
+
+
+def clear_cache(doc=None):
+    """Drop remembered results, so the next recompute rebuilds for real.
+
+    The cached shapes are the biggest thing this module holds (a dense vent's
+    cut solid is megabytes); dropping the cache releases them.
+    """
+    _FIT_CACHE.clear()
+    if doc is None:
+        _RESULT_CACHE.clear()
+        return
+    for slot in [s for s in _RESULT_CACHE if s[0] == doc.Name]:
+        del _RESULT_CACHE[slot]
+
+
 def _fit_offsets(faces, placement, aperture, pitch, pattern="Square"):
     """Offset (dx, dy) that fits the most whole apertures, centred on the profile."""
+    fit_key = _fit_key(faces, placement, aperture, pitch, pattern)
+    hit = _FIT_CACHE.get(fit_key)
+    if hit is not None:
+        return hit
+    result = _fit_offsets_uncached(faces, placement, aperture, pitch, pattern)
+    _cache_put(_FIT_CACHE, fit_key, result)
+    return result
+
+
+def _fit_offsets_uncached(faces, placement, aperture, pitch, pattern="Square"):
+    """Memoised by _fit_offsets. Exact prunes (same winner/tie-breaks):
+    merged-span bounds, corners-first ordering, bbox-intersect clipping."""
     spots, _nx, _ny = _centres(faces, placement, aperture, pitch, 0.0, 0.0, pattern)
     if not spots:
         return 0.0, 0.0
@@ -518,23 +656,147 @@ def _fit_offsets(faces, placement, aperture, pitch, pattern="Square"):
     target_x, target_y = _centroid_of_faces(faces, placement)
     best = None
     best_key = None
-    for dx in dxs:
-        for dy in dys:
-            kept = []
-            for cx, cy in spots:
-                mx, my = cx + dx, cy + dy
-                if _whole_in(polygons, mx, my, aperture, pattern=pattern):
-                    kept.append((mx, my))
-            if kept:
-                mid_x = (min(p[0] for p in kept) + max(p[0] for p in kept)) / 2.0
-                mid_y = (min(p[1] for p in kept) + max(p[1] for p in kept)) / 2.0
-                centre_dist = abs(mid_x - target_x) + abs(mid_y - target_y)
-                key = (len(kept), -centre_dist, -(abs(dx) + abs(dy)))
+
+    outline_pts = _aperture_points(pattern, aperture)
+    ahx = max(abs(x) for x, _y in outline_pts)
+    ahy = max(abs(y) for _x, y in outline_pts)
+    profile_bboxes = []
+    for outer, _holes in polygons:
+        if outer:
+            profile_bboxes.append(
+                (
+                    min(x for x, _y in outer),
+                    max(x for x, _y in outer),
+                    min(y for _x, y in outer),
+                    max(y for _x, y in outer),
+                )
+            )
+        else:
+            profile_bboxes.append(None)
+    full_area = _aperture_poly_area(pattern, aperture)
+    whole_tol = max(1e-4, 1e-6 * full_area)
+
+    def whole_local(mx, my):
+        # Clip only against profiles whose bbox intersects the aperture bbox;
+        # the rest contribute zero area. Exact under union semantics.
+        cands = []
+        for i, bbox in enumerate(profile_bboxes):
+            if bbox is None:
+                continue
+            x0, x1, y0, y1 = bbox
+            if (
+                mx - ahx <= x1 + 1e-9
+                and mx + ahx >= x0 - 1e-9
+                and my - ahy <= y1 + 1e-9
+                and my + ahy >= y0 - 1e-9
+            ):
+                cands.append(polygons[i])
+        if not cands:
+            return False
+        got = _profile_area_in_aperture(cands, pattern, aperture, mx, my)
+        return got >= full_area - whole_tol
+
+    def kept_at(dx, dy):
+        """Whole-hole centres at a phase, clipping only span-passing spots."""
+        if x_ok and y_ok:
+            passing = x_ok.get(dx, set()) & y_ok.get(dy, set())
+        else:
+            passing = None
+        kept = []
+        for index, (cx, cy) in enumerate(spots):
+            if passing is not None and index not in passing:
+                continue
+            mx, my = cx + dx, cy + dy
+            if whole_local(mx, my):
+                kept.append((mx, my))
+        return kept
+
+    def evaluate(dx, dy):
+        nonlocal best, best_key
+        kept = kept_at(dx, dy)
+        if kept:
+            mid_x = (min(p[0] for p in kept) + max(p[0] for p in kept)) / 2.0
+            mid_y = (min(p[1] for p in kept) + max(p[1] for p in kept)) / 2.0
+            centre_dist = abs(mid_x - target_x) + abs(mid_y - target_y)
+            key = (len(kept), -centre_dist, -(abs(dx) + abs(dy)))
+        else:
+            key = (0, 0.0, -(abs(dx) + abs(dy)))
+        if best_key is None or key > best_key:
+            best_key = key
+            best = (dx, dy)
+
+    def merged_spans(spans):
+        merged = []
+        for lo, hi in sorted(spans):
+            if merged and lo <= merged[-1][1] + 1e-9:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
             else:
-                key = (0, 0.0, -(abs(dx) + abs(dy)))
-            if best_key is None or key > best_key:
-                best_key = key
-                best = (dx, dy)
+                merged.append((lo, hi))
+        return merged
+
+    profile_spans_x = merged_spans(
+        [
+            (min(x for x, _y in outer), max(x for x, _y in outer))
+            for outer, _holes in polygons
+            if outer
+        ]
+    )
+    profile_spans_y = merged_spans(
+        [
+            (min(y for _x, y in outer), max(y for _x, y in outer))
+            for outer, _holes in polygons
+            if outer
+        ]
+    )
+
+    def fits_some_span(value, half, spans):
+        # Margin covers phase rounding and _whole_in's area tolerance, so a
+        # hole it would accept is never filtered out here.
+        lo = value - half
+        hi = value + half
+        for span_lo, span_hi in spans:
+            if lo >= span_lo - 0.05 and hi <= span_hi + 0.05:
+                return True
+        return False
+
+    def axis_filter(centres, phases, half, spans):
+        """Per phase, the set of spot indices whose interval fits some span."""
+        kept_by_phase = {}
+        for phase in phases:
+            kept = set()
+            for index, centre in enumerate(centres):
+                if fits_some_span(centre + phase, half, spans):
+                    kept.add(index)
+            kept_by_phase[phase] = kept
+        return kept_by_phase
+
+    centres_x = [sx for sx, _sy in spots]
+    centres_y = [sy for _sx, sy in spots]
+    if profile_spans_x and profile_spans_y:
+        x_ok = axis_filter(centres_x, dxs, half_x, profile_spans_x)
+        y_ok = axis_filter(centres_y, dys, half_y, profile_spans_y)
+        counts_x = {phase: len(kept) for phase, kept in x_ok.items()}
+        counts_y = {phase: len(kept) for phase, kept in y_ok.items()}
+    else:
+        x_ok = {}
+        y_ok = {}
+        counts_x = {dx: len(spots) for dx in dxs}
+        counts_y = {dy: len(spots) for dy in dys}
+
+    corners = []
+    for cdx in (dxs[0], dxs[-1]):
+        for cdy in (dys[0], dys[-1]):
+            if (cdx, cdy) not in corners:
+                corners.append((cdx, cdy))
+    for cdx, cdy in corners:
+        evaluate(cdx, cdy)
+
+    rest = [(dx, dy) for dx in dxs for dy in dys if (dx, dy) not in corners]
+    rest.sort(key=lambda pair: -min(counts_x[pair[0]], counts_y[pair[1]]))
+    for dx, dy in rest:
+        if best_key is not None and min(counts_x[dx], counts_y[dy]) < best_key[0]:
+            continue
+        evaluate(dx, dy)
     return best if best is not None else (0.0, 0.0)
 
 
@@ -659,6 +921,39 @@ class Vent:
             aperture = float(obj.Aperture)
             pitch = aperture + float(obj.Strut)
             offx, offy = float(obj.OffsetX), float(obj.OffsetY)
+            # Exact-input result cache: every upstream touch re-executes us, and
+            # the whole-only fit alone cost 62.6 s on the rear panel. When base,
+            # sketches and properties are provably unchanged, hand back the last
+            # result instead of re-running the booleans (ThreadCut does the same).
+            key = (
+                _shape_fingerprint(base),
+                _sketch_fingerprint(obj.Zone),
+                _sketch_fingerprint(obj.Fill),
+                round(aperture, 7),
+                round(float(obj.Strut), 7),
+                pattern,
+                whole_only,
+                round(offx, 7),
+                round(offy, 7),
+                round(float(obj.CutDepth), 7),
+                round(float(obj.Overshoot), 7),
+            )
+            slot = (obj.Document.Name, obj.Name)
+            hit = _RESULT_CACHE.get(slot)
+            if (
+                hit is not None
+                and hit["key"] == key
+                and str(hit["status"]).startswith("ok")
+                and hit["shape"] is not None
+                and not hit["shape"].isNull()
+            ):
+                obj.Shape = hit["shape"]
+                obj.Grid = hit["grid"]
+                obj.Depth = hit["depth"]
+                obj.Openness = hit["openness"]
+                obj.Removed = hit["removed"]
+                obj.Status = hit["status"]
+                return
             # Depth: the wall the zone sits on, measured - or the override.
             span = None
             thickness = 0.0
@@ -731,9 +1026,26 @@ class Vent:
             )
             obj.Removed = round(cut, 2)
             obj.Status = "ok"
+            _cache_put(
+                _RESULT_CACHE,
+                slot,
+                {
+                    "key": key,
+                    "shape": obj.Shape,
+                    "grid": obj.Grid,
+                    "depth": obj.Depth,
+                    "openness": obj.Openness,
+                    "removed": obj.Removed,
+                    "status": obj.Status,
+                },
+            )
         except Exception as exc:
-            # Never wipe the Body because a sketch was mid-edit: hand back the
-            # shape the feature was given and say what went wrong.
+            # Never wipe the Body because a sketch was mid-edit - and never let a
+            # cached result stand in for a build that just failed.
+            try:
+                _RESULT_CACHE.pop((obj.Document.Name, obj.Name), None)
+            except Exception:
+                pass
             obj.Shape = keep
             obj.Status = f"failed: {exc}"
             App.Console.PrintWarning(f"VentFeature: {exc}\n")
