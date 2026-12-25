@@ -32,7 +32,7 @@ The module asserts that every child switch is only enabled while its parent is, 
 - **History and navigation** - `atuin` and `zoxide` are enabled with the set, and their data directories are added to `user.files.persistence`.
   Atuin keeps shell history in sync with the self-hosted server at `atuin.racci.dev`.
 - **Fish** - enabled through `enableFish`, with history persisted.
-- **Nushell** - enabled through `enableNushell`, with a carapace-backed external completer, fish as a fallback completer and zoxide for directory jumps.
+- **Nushell** - enabled through `enableNushell`, with a carapace-backed external completer, and zoxide for directory jumps.
   The `z` and `zi` wrappers carry `@complete` completers, since Nushell only runs the external completer for external commands.
 - **Prompt** - `starship` is enabled whenever the set is enabled.
 - **Completions** - `carapace` is enabled for non-server hosts.
@@ -52,8 +52,7 @@ Every switch is declared in `modules/home-manager/programs/shell/`; read the mod
 - Server hosts get no shell set by default.
   A server that wants one enables `programSets.shell.enable` explicitly and usually leaves `minimal` at its default.
 - `programSets.shell.tools` puts `helix` on the host even when `purpose.development` is disabled; the editor is configured by the shell set, not by the development purpose.
-- Nushell completion behaviour depends on `carapace` and `fish` being installed, which the same set provides.
-- Persistence entries are declared by this module, so a host that disables the set stops persisting atuin and zoxide data.
+- Nushell completion behaviour depends on `carapace`.
 
 ## References
 

@@ -58,47 +58,6 @@ in
           nuut = "sudo nu -i --env-config $nu.env-path --config $nu.config-path";
         };
 
-        extraConfig = ''
-          let carapace_completer = {|place: record|
-            load-env {
-             	CARAPACE_SHELL_BUILTINS: (help commands | where category != "" | get name | each { split row " " | first } | uniq  | str join "\n")
-             	CARAPACE_SHELL_FUNCTIONS: (help commands | where category == "" | get name | each { split row " " | first } | uniq  | str join "\n")
-            }
-
-            ${lib.getExe config.programs.carapace.package} $place.command.0 nushell ...$place.command
-              | from json
-          }
-
-          let fish_completer = {|place: record|
-            ${lib.getExe config.programs.fish.package} --command $'complete "--do-complete=($place.command | str join " ")"'
-              | $"value(char tab)description(char newline)" + $in
-              | from tsv --flexible --no-infer
-          }
-
-          let external_completer = {|place|
-            # nixcommunity/nh's autoload wrapper forwards the old spans list which we need to normalise.
-            let place = if ($place | describe) == "record" { $place } else { { command: $place } }
-
-            # if the current command is an alias, get it's expansion
-            let expanded_alias = (scope aliases | where name == $place.command.0 | $in.0?.expansion?)
-
-            # overwrite
-            let place = (if $expanded_alias != null  {
-              # put the first word of the expanded alias first in the span
-              $place | update command ($place.command | skip 1 | prepend ($expanded_alias | split row " " | take 1))
-            } else {
-              $place | update command ($place.command | skip 1 | prepend ($place.command.0))
-            })
-
-            match $place.command.0 {
-              # git | nix | nix-shell | nix-store | nix-* => $fish_completer
-              _ => $carapace_completer
-            } | do $in $place
-          }
-
-          $env.config.completions.external.completer = $external_completer
-        '';
-
         settings = {
           show_banner = false;
           completions = {
