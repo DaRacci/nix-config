@@ -155,13 +155,16 @@ Do not wipe the passphrase slot until another unlock path is confirmed working.
 ## 5. Re-enrol after PCR changes
 
 Firmware updates, UEFI setting changes, Secure Boot key changes and fTPM resets change PCR values and leave the existing TPM2 slot unusable.
-Boot once with the passphrase, then replace the slot:
+This includes enrolling a TPM2 token before Secure Boot was enabled or before Lanzaboote/Secure Boot keys were changed.
+Boot once with the passphrase, then replace the slot using the same PCR policy as the original enrolment.
 
 ```bash
-systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=0+2+4 /dev/disk/by-partlabel/root
+systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/root
 ```
 
 `--wipe-slot=tpm2` removes the old TPM2 keyslots before the new one is written; use the same PCR policy as the original enrolment.
+The passphrase keyslot is preserved, so a future PCR change again falls back to the passphrase prompt.
+If you later rotate Secure Boot keys or update firmware, re-enrol the token again after the change.
 
 ## Operational Notes / Assumptions
 

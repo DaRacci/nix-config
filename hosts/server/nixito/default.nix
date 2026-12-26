@@ -31,7 +31,8 @@ in
   disabledModules = [ "${modulesPath}/profiles/headless.nix" ];
   boot = {
     secure.enable = true;
-
+    # Temporary during PVE migration because the old ZFS pool has the same name as nixito root.
+    zfs.devNodes = "/dev/mapper";
     kernelParams = [
       "panic=1"
       "boot.panic_on_fail"
