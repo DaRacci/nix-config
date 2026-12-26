@@ -39,7 +39,6 @@ Nextcloud
 nixpkgs
 Noctalia
 NVIDIA
-Ollama
 Polkit
 Prowlarr
 Proxmox

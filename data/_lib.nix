@@ -5,12 +5,16 @@ let
     filter
     length
     ;
+  inherit (lib)
+    subtractLists
+    unique
+    ;
 in
 {
   unique =
     { values }:
     let
-      duplicates = lib.unique (filter (value: length (filter (other: other == value) values) > 1) values);
+      duplicates = unique (filter (value: length (filter (other: other == value) values) > 1) values);
     in
     [
       {
@@ -38,8 +42,8 @@ in
   keys =
     { expected, actual }:
     let
-      missing = lib.subtractLists actual expected;
-      stale = lib.subtractLists expected actual;
+      missing = subtractLists actual expected;
+      stale = subtractLists expected actual;
     in
     [
       {

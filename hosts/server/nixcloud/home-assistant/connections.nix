@@ -49,7 +49,6 @@ in
       "transmission"
 
       # Assistant
-      "ollama"
       "rhasspy"
       "wyoming"
       "mcp"

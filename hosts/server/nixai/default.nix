@@ -8,6 +8,6 @@ _: {
 
   server.dashboard = {
     name = "NixAI";
-    icon = "sh-ollama";
+    icon = "sh-llama-cpp";
   };
 }

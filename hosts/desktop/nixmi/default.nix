@@ -50,6 +50,7 @@ in
   imports = [
     inputs.jovian.nixosModules.default
 
+    ./backend.nix
     ./hardware.nix
 
     "${self}/hosts/desktop/shared/sessions/hyprland.nix"
@@ -183,7 +184,6 @@ in
     firewall = {
       allowedUDPPorts = [
         7860
-        11434
         27031
         27036
       ];
@@ -194,7 +194,6 @@ in
         9943
         8080
         7860
-        11434
         27036
         27037
         10400
@@ -215,22 +214,6 @@ in
         "magic"
         "phy"
       ];
-    };
-  };
-
-  services = {
-    ollama = {
-      enable = true;
-      openFirewall = true;
-      host = "0.0.0.0";
-      package = pkgs.ollama;
-      environmentVariables = {
-        OLLAMA_ORIGINS = "http://192.168.0.0:*,app://obsidian.md:*";
-        OLLAMA_KV_CACHE_TYPE = "q8_0";
-        OLLAMA_FLASH_ATTENTION = "1";
-        OLLAMA_NEW_ENGINE = "1";
-        OLLAMA_NO_CLOUD = "1";
-      };
     };
   };
 

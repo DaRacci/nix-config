@@ -17,15 +17,18 @@ in
       light = "Catppuccin Mocha";
     };
 
-    language_models = {
-      ollama.api_url = "http://localhost:11434";
+    language_models."llama.cpp" = {
+      api_url = "http://localhost:11434";
     };
 
-    edit_predictions.ollama = {
-      max_output_tokens = 256;
-      prompt_format = "zeta2";
-      api_url = "http://localhost:11434";
-      model = "hf.co/bluevoid-pl/zeta2-GUFF:Q8_0";
+    edit_predictions = {
+      provider = "open_ai_compatible_api";
+      open_ai_compatible_api = {
+        api_url = "http://localhost:11434/v1/completions";
+        model = "sweep-next-edit";
+        prompt_format = "sweep";
+        max_output_tokens = 256;
+      };
     };
 
     agent_servers = {
