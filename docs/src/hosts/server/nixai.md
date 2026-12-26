@@ -23,6 +23,7 @@ It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and
 
 - Runs local models on the host's AMD iGPU through Vulkan, loading chat, edit, decision,
   embedding, TTS, ASR and vision models.
+- Configured through the [`ai.inference`](../../modules/nixos/ai/llama-swap.md) module with the Vulkan llama.cpp package.
 - Used by the agent for local model access.
 - The IO Coordinator Caddy proxy exposes the llama-swap at `https://inference.racci.dev`.
 
@@ -51,6 +52,7 @@ It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and
 ## References
 
 - [Hermes Agent](https://hermes-agent.nousresearch.com/)
+- [Llama-swap module](../../modules/nixos/ai/llama-swap.md)
 - [llama-swap](https://llama-swap.ai)
 - [llama-swap performance monitoring](https://llama-swap.ai/docs/guides/operations/performance-monitoring)
 - [Mnemosyne](../../modules/nixos/ai/mnemosyne.md)
