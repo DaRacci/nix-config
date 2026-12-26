@@ -1,8 +1,14 @@
 {
   inputs,
   pkgs,
+  lib,
   ...
 }:
+let
+  inherit (lib)
+    mkForce
+    ;
+in
 {
   imports = [
     inputs.nixos-hardware.nixosModules.common-cpu-amd
@@ -13,6 +19,9 @@
     kernelPackages = pkgs.linuxPackages_latest;
     systemd.enable = true;
   };
+
+  proxmoxLXC.enable = mkForce false;
+  host.device.isVirtual = false;
 
   hardware = {
     cpu.amd.updateMicrocode = true;
