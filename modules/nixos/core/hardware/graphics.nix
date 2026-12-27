@@ -1,4 +1,5 @@
 {
+  self,
   config,
   pkgs,
   lib,
@@ -213,7 +214,21 @@ in
           amdgpuBusId = mkIf (amdgpuBusId != null) (mkDefault amdgpuBusId);
         };
 
-        package = config.boot.kernelPackages.nvidiaPackages.latest;
+        #TODO:https://github.com/NVIDIA/open-gpu-kernel-modules/pull/1542
+        # NVIDIA 620.x open kernel modules unlink an uninserted DevMemoryTable node when a DMA mapping insert fails,
+        # corrupting the btree and crashing or hanging on client teardown.
+        package =
+          let
+            nvidiaPackage = config.boot.kernelPackages.nvidiaPackages.latest;
+          in
+          nvidiaPackage
+          // {
+            open = nvidiaPackage.open.overrideAttrs (old: {
+              patches = (old.patches or [ ]) ++ [
+                "${self}/overlays/patches/nvidia-620-devmemo-table-insert-failure.patch"
+              ];
+            });
+          };
         open = true;
         nvidiaSettings = true;
         nvidiaPersistenced = false;
