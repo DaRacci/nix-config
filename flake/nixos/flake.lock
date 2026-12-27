@@ -580,16 +580,15 @@
     },
     "vpnconfinement": {
       "locked": {
-        "lastModified": 1797158492,
-        "narHash": "sha256-icASmAKNHrvvVxWCEmH3o8ZBO4462l/W3FbV+VxbwT8=",
-        "owner": "DaRacci",
+        "lastModified": 1798381449,
+        "narHash": "sha256-LEaVLhtL3xaT/nM9/Lh0KbT+lPt9A+O5kTTr7htNh9Q=",
+        "owner": "Maroka-chan",
         "repo": "VPN-Confinement",
-        "rev": "06d2cbfe3f499ea14284b3341e2fde42f70072f9",
+        "rev": "f5f5e5419077ae6328fe269b3c69a5bee2da314f",
         "type": "github"
       },
       "original": {
-        "owner": "DaRacci",
-        "ref": "fix/ping-group-range",
+        "owner": "Maroka-chan",
         "repo": "VPN-Confinement",
         "type": "github"
       }
