@@ -7,29 +7,66 @@
 }:
 let
   inherit (lib)
+    getExe
+    mapAttrsToList
     mkAfter
     mkIf
+    mkOption
+    types
+    unique
     ;
-
-  modelLib = import "${self}/modules/fragments/ai/models/lib.nix" { inherit lib; };
+  inherit (types)
+    attrsOf
+    str
+    submodule
+    ;
+  inherit (import "${self}/modules/fragments/ai/models/lib.nix" { inherit lib; })
+    mapFallbacks
+    providerBaseUrls
+    providerName
+    resolveChain
+    ;
 
   cfg = config.services.ai-agent;
   models = config.ai.models;
   hermes = config.services.hermes-agent;
 
-  primaryChain = modelLib.resolveChain models.primary;
-  visionChain = modelLib.resolveChain models.vision;
-  compressionChain = modelLib.resolveChain models.compression;
-  simpletonChain = modelLib.resolveChain models.simpleton;
-  brainsChain = modelLib.resolveChain models.brains;
+  homeFileType = submodule {
+    options = {
+      content = mkOption {
+        type = str;
+        description = "Contents written to the file inside the container shell home.";
+      };
+      mode = mkOption {
+        type = str;
+        default = "0644";
+        description = "File mode applied on activation.";
+      };
+    };
+  };
+
+  homeDest = path: "${hermes.stateDir}/home/${path}";
+  homeDirs = unique (mapAttrsToList (path: _: dirOf (homeDest path)) cfg.homeFiles);
+
+  primaryChain = resolveChain models.primary;
+  visionChain = resolveChain models.vision;
+  compressionChain = resolveChain models.compression;
+  simpletonChain = resolveChain models.simpleton;
+  brainsChain = resolveChain models.brains;
 
   auxiliaryModel = chain: {
-    provider = modelLib.providerName "hermes" chain.primary.provider;
+    provider = providerName "hermes" chain.primary.provider;
     inherit (chain.primary) model;
-    fallback_chain = modelLib.mapFallbacks "hermes" chain.fallbacks;
+    fallback_chain = mapFallbacks "hermes" chain.fallbacks;
   };
 in
 {
+  options.services.ai-agent.homeFiles = mkOption {
+    type = attrsOf homeFileType;
+    default = { };
+    description = "Files to install into the container's shell home.";
+  };
+
   config = mkIf cfg.enable {
     services = {
       hermes-agent = {
@@ -59,12 +96,12 @@ in
         };
 
         model = {
-          provider = modelLib.providerName "hermes" primaryChain.primary.provider;
-          base_url = modelLib.providerBaseUrls.${primaryChain.primary.provider};
+          provider = providerName "hermes" primaryChain.primary.provider;
+          base_url = providerBaseUrls.${primaryChain.primary.provider};
           default = primaryChain.primary.model;
         };
 
-        fallback_providers = modelLib.mapFallbacks "hermes" primaryChain.fallbacks;
+        fallback_providers = mapFallbacks "hermes" primaryChain.fallbacks;
 
         toolsets = [ "all" ];
         checkpoints.enabled = true;
@@ -119,9 +156,9 @@ in
         delegation = {
           max_concurrent_children = 24;
           max_spawn_depth = 3;
-          provider = modelLib.providerName "hermes" primaryChain.primary.provider;
+          provider = providerName "hermes" primaryChain.primary.provider;
           inherit (primaryChain.primary) model;
-          fallback_providers = modelLib.mapFallbacks "hermes" primaryChain.fallbacks;
+          fallback_providers = mapFallbacks "hermes" primaryChain.fallbacks;
         };
 
         terminal = {
@@ -172,7 +209,7 @@ in
         security = {
           redact_secrets = true;
           tirith_enabled = true;
-          tirith_path = lib.getExe pkgs.tirith;
+          tirith_path = getExe pkgs.tirith;
           tirith_timeout = 5;
           tirith_fail_open = false;
         };
@@ -190,8 +227,15 @@ in
     # (home_mode_unsafe in hermes_cli/gateway_runtime_discovery.py), while the
     # upstream module creates this one 2770 so container hostUsers can share it.
     # `z` and not `d`: tmpfiles drops a second `d` line for a path that exists.
-    systemd.tmpfiles.rules = mkAfter [
-      "z ${hermes.stateDir}/.hermes 0750 ${hermes.user} ${hermes.group} - -"
-    ];
+    systemd.tmpfiles.rules = mkAfter (
+      [
+        "z ${hermes.stateDir}/.hermes 0750 ${hermes.user} ${hermes.group} - -"
+      ]
+      ++ map (dir: "d ${dir} 0755 ${hermes.user} ${hermes.group} - -") homeDirs
+      ++ mapAttrsToList (
+        path: file:
+        "C ${homeDest path} ${file.mode} ${hermes.user} ${hermes.group} - ${pkgs.writeText "hermes-home-${baseNameOf path}" file.content}"
+      ) cfg.homeFiles
+    );
   };
 }

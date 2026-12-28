@@ -18,6 +18,9 @@ It runs the AI agent, local inference via llama-swap, Mnemosyne memory sync, and
 - Memory is enabled, backed by Mnemosyne sync.
 - Voice is enabled, using the local Wyoming STT server.
 - A hardened SSH daemon is provisioned inside the container for agent administration.
+- Nix builds run through the host's `nix-daemon` via a mounted `/nix/var/nix/daemon-socket`.
+- `/home/hermes/.config/nix/nix.conf` and the `nix` client wrapper are declared through `services.ai-agent.homeFiles`.
+- `services.ai-agent.nixGcroot` watches container direnv requests and registers host-side GC roots only for `.direnv` profiles.
 
 ### Local Inference
 

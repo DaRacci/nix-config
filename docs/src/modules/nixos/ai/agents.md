@@ -22,6 +22,7 @@ The module is provider-oriented. `default.nix` holds universal defaults, while e
 - `hermes/core.nix` - the agent container plus universal agent settings such as models wiring, auxiliary models, display, security and approvals.
 - `hermes/dashboard.nix` - web dashboard unit and OIDC authentication.
 - `hermes/memory.nix` - Mnemosyne long-term memory provider.
+- `hermes/nix-gcroot.nix` - host-side GC roots for container direnv profiles.
 - `hermes/post-start.nix` - `services.ai-agent.containerPostStart` commands.
 - `hermes/profile-sync.nix` - per-profile `config.yaml` and `.env` reconciliation, plus the shared link matrix.
 - `hermes/voice.nix` - voice input/output via Wyoming STT.
@@ -47,6 +48,8 @@ The module enables `services.hermes-agent` and adds optional components on top:
 - **Memory**, backed by Mnemosyne.
   With `services.ai-agent.memory.enable`, the memory provider switches to **Mnemosyne**,
   a local SQLite-backed memory system with semantic recall.
+- **Host Nix GC roots** - optional `services.ai-agent.nixGcroot.enable` watches `$HERMES_HOME/state/gcroots/requests`
+  and registers host-side indirect roots for container-side direnv profiles.
 
 ## Model Providers
 

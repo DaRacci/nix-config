@@ -7,6 +7,7 @@
 let
   inherit (lib)
     getExe
+    getExe'
     toShellVars
     ;
 
@@ -197,6 +198,7 @@ in
               [
                 ".gitconfig"
                 ".config/git"
+                ".config/nix"
                 ".config/jj/config.toml"
                 ".config/gh"
                 ".config/tea"
@@ -215,6 +217,74 @@ in
             );
         };
       };
+
+      nixGcroot.enable = true;
+
+      homeFiles = {
+        ".config/nix/nix.conf" = {
+          content = ''
+            experimental-features = nix-command flakes pipe-operator
+            store = daemon
+          '';
+        };
+
+        ".local/bin/nix" = {
+          mode = "0755";
+          content = ''
+            #!/bin/sh
+            set -e
+
+            requests=/data/.hermes/state/gcroots/requests
+            real_nix=${getExe pkgs.nix}
+
+            outlinks=""
+            prev=""
+            for arg in "$@"; do
+              if [ "$prev" = "--out-link" ] || [ "$prev" = "-o" ]; then
+                outlinks="$outlinks$arg
+            "
+                prev=""
+                continue
+              fi
+              case "$arg" in
+                --out-link=*)
+                  outlinks="$outlinks''${arg#--out-link=}
+            "
+                  ;;
+                --out-link|-o) prev="$arg" ;;
+                *) prev="" ;;
+              esac
+            done
+
+            status=0
+            "$real_nix" "$@" || status=$?
+
+            if [ "$status" -eq 0 ] && [ -n "$outlinks" ]; then
+              mkdir -p "$requests" 2>/dev/null || true
+              printf '%s\n' "$outlinks" | while IFS= read -r link; do
+                [ -n "$link" ] || continue
+                case "$link" in
+                  /*) abs="$link" ;;
+                  *) abs="$PWD/$link" ;;
+                esac
+                case "$abs" in
+                  */.direnv/*) ;;
+                  *) continue ;;
+                esac
+                [ -L "$abs" ] || continue
+                tmp=$(mktemp "$requests/.req.XXXXXX" 2>/dev/null) || continue
+                printf '%s\n' "$abs" > "$tmp"
+                mv -f "$tmp" "$requests/req-$$-$(date +%s%N)" 2>/dev/null || {
+                  rm -f "$tmp"
+                  continue
+                }
+              done
+            fi
+
+            exit "$status"
+          '';
+        };
+      };
     };
 
     hermes-agent = {
@@ -225,6 +295,7 @@ in
           slug = "megumin";
         };
       };
+      container.extraVolumes = [ "/nix/var/nix/daemon-socket:/nix/var/nix/daemon-socket" ];
       environmentFiles = [ config.sops.templates."HERMES_ENV".path ];
       environment = {
         MNEMOSYNE_SYNC_REMOTE = "http://127.0.0.1:8765";
@@ -235,7 +306,7 @@ in
 
   services.ai-agent.containerPostStart = [
     {
-      command = "${pkgs.docker}/bin/docker cp /etc/ssh/authorized_keys.d/root hermes-agent:/home/hermes/.ssh/authorized_keys";
+      command = "${getExe pkgs.docker} cp /etc/ssh/authorized_keys.d/root hermes-agent:/home/hermes/.ssh/authorized_keys";
       host = true;
     }
     ''
@@ -244,7 +315,7 @@ in
       mkdir -p /var/empty && chmod 755 /var/empty
       mkdir -p /etc/ssh
 
-      ${pkgs.openssh}/bin/ssh-keygen -A
+      ${getExe' pkgs.openssh "ssh-keygen"} -A
 
       cat > /etc/ssh/sshd_config_hermes <<'SSHDCFG'
       Port 2222
@@ -278,7 +349,7 @@ in
     ''
       pkill -f "sshd.*-f /etc/ssh/sshd_config_hermes" 2>/dev/null || true
       sleep 1
-      ${pkgs.openssh}/bin/sshd -f /etc/ssh/sshd_config_hermes -E /tmp/sshd-container.log
+      ${getExe' pkgs.openssh "sshd"} -f /etc/ssh/sshd_config_hermes -E /tmp/sshd-container.log
     ''
 
     # Hermes requires a more up to date version than the ubuntu image provides.

@@ -19,6 +19,7 @@ in
     ./core.nix
     ./dashboard.nix
     ./memory.nix
+    ./nix-gcroot.nix
     ./post-start.nix
     ./profile-sync.nix
     ./scraper.nix
