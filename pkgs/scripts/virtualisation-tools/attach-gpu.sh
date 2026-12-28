@@ -21,7 +21,7 @@ start_service_from_input() {
       echo "$date_stamp Starting $service_name"
       systemctl start "$service_name"
     fi
-  done < "$input_file"
+  done <"$input_file"
 }
 
 unload_vfio_drivers() {
@@ -72,10 +72,10 @@ bind_vtconsoles() {
     if [ -e "$vtconsole_root/vtcon$console_number" ]; then
       if [ "$(grep -c 'frame buffer' "$vtconsole_root/vtcon$console_number/name")" = '1' ]; then
         echo "$date_stamp Rebinding console $console_number"
-        echo 1 > "$vtconsole_root/vtcon$console_number/bind"
+        echo 1 >"$vtconsole_root/vtcon$console_number/bind"
       fi
     fi
-  done < "$input_file"
+  done <"$input_file"
 }
 
 echo "$date_stamp Beginning of Teardown!"

@@ -2,8 +2,8 @@
 
 set -euo pipefail
 
-if [ $# -ne 3 ]; then
-  echo "Usage: per-machine <guest-name> <hook-name> <state-name>"
+if [ $# -lt 3 ] || [ $# -gt 4 ]; then
+  echo "Usage: per-machine <guest-name> <hook-name> <state-name> [extra]"
   exit 1
 fi
 
@@ -15,16 +15,16 @@ hook_path="$hooks_root/$guest_name/$hook_name/$state_name"
 log_file=${VIRT_TOOLS_HOOK_LOG_FILE:-/var/log/libvirt/hooks.log}
 
 log() {
-  printf '%s\n' "$*" >> "$log_file"
+  printf '%s\n' "$*" >>"$log_file"
 }
 
 case "$hook_name" in
-  start)
-    systemctl start "libvirt-nosleep@$guest_name"
-    ;;
-  stopped)
-    systemctl stop "libvirt-nosleep@$guest_name"
-    ;;
+start)
+  systemctl start "libvirt-nosleep@$guest_name"
+  ;;
+stopped)
+  systemctl stop "libvirt-nosleep@$guest_name"
+  ;;
 esac
 
 log "Attempting to run $hook_path"

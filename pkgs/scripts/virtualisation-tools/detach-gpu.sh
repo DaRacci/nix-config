@@ -15,7 +15,7 @@ stop_save_service() {
 
   if systemctl is-active --quiet "$service_name"; then
     touch "$output_file"
-    grep -qsF "$service_name" "$output_file" || echo "$service_name" >> "$output_file"
+    grep -qsF "$service_name" "$output_file" || echo "$service_name" >>"$output_file"
     echo "$date_stamp Stopping $service_name"
     systemctl stop "$service_name"
 
@@ -35,12 +35,12 @@ stop_services() {
 unbind_vtconsoles() {
   rm -f "$state_dir/vfio-bound-consoles"
 
-  for (( i = 0; i < 16; i++ )); do
+  for ((i = 0; i < 16; i++)); do
     if [ -e "$vtconsole_root/vtcon$i" ]; then
       if [ "$(grep -c 'frame buffer' "$vtconsole_root/vtcon$i/name")" = '1' ]; then
-        echo 0 > "$vtconsole_root/vtcon$i/bind"
+        echo 0 >"$vtconsole_root/vtcon$i/bind"
         echo "$date_stamp Unbinding Console $i"
-        echo "$i" >> "$state_dir/vfio-bound-consoles"
+        echo "$i" >>"$state_dir/vfio-bound-consoles"
       fi
     fi
   done
@@ -54,9 +54,9 @@ unload_gpu_drivers() {
 
   if lspci -nn | grep -e VGA | grep -s NVIDIA; then
     echo "$date_stamp System has an NVIDIA GPU"
-    echo true > "$state_dir/vfio-is-nvidia"
+    echo true >"$state_dir/vfio-is-nvidia"
 
-    if ! printf '%s\n' 'efi-framebuffer.0' > "$efi_framebuffer_unbind_path"; then
+    if ! printf '%s\n' 'efi-framebuffer.0' >"$efi_framebuffer_unbind_path"; then
       echo "$date_stamp Failed to unbind frame buffer"
     fi
 
@@ -76,8 +76,8 @@ unload_gpu_drivers() {
 
   if lspci -nn | grep -e VGA | grep -s AMD; then
     echo "$date_stamp System has an AMD GPU"
-    echo true > "$state_dir/vfio-is-amd"
-    printf '%s\n' 'efi-framebuffer.0' > "$efi_framebuffer_unbind_path"
+    echo true >"$state_dir/vfio-is-amd"
+    printf '%s\n' 'efi-framebuffer.0' >"$efi_framebuffer_unbind_path"
 
     modprobe -r drm_kms_helper
     modprobe -r amdgpu
