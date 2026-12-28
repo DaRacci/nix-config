@@ -20,11 +20,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796659854,
-        "narHash": "sha256-BUi60Z1LQH5IGW6yu6RUz9ElP0SgLRf9n7kQsLZrtGE=",
+        "lastModified": 1798386289,
+        "narHash": "sha256-BGHYpw8PP3+Fq00ajYXqUR7Zqx9VY+Cf62oAsfNZzKg=",
         "owner": "emmanuelrosa",
         "repo": "erosanix",
-        "rev": "7c0e23dc65b3b3610c73ad6a85b75627e9a089cc",
+        "rev": "bd9040a2f85687f00a46da1d3a2b3349959f4f35",
         "type": "github"
       },
       "original": {
@@ -87,11 +87,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1797135482,
-        "narHash": "sha256-kKP3wDSuRVxv201CsA6OtqgFdgV6QjoIgljlSn1ALpI=",
+        "lastModified": 1798463463,
+        "narHash": "sha256-AVEsYE4fKj8RiBLMSQlP8AH1fgZ0KliWBHVaCXKDQqc=",
         "owner": "DaRacci",
         "repo": "hermes-agent",
-        "rev": "43aefd2188c94352ad5eabeb2c224ae406505e80",
+        "rev": "99158baeef33c7d9436134a4aae19b16d81ccaca",
         "type": "github"
       },
       "original": {
@@ -150,11 +150,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796840808,
-        "narHash": "sha256-CiN1yJeCXmymj87irCF6TEvUCqZU7dRwN0C91bQ5t/Y=",
+        "lastModified": 1798271609,
+        "narHash": "sha256-RyqXT19cGiIB62mtaHsO+FqelbvC+LbF0q211xQyCxY=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+        "rev": "08188e72276848880a783b2a36619fe3766f3173",
         "type": "github"
       },
       "original": {
