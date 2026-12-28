@@ -72,8 +72,12 @@ steps:
     when:
       evaluate: 'BUILD_PUBLISH == "true"'
     environment:
+      CODEBERG_TOKEN:
+        from_secret: CODEBERG_TOKEN
       REGISTRY_USER:
         from_secret: REGISTRY_USER
       REGISTRY_TOKEN:
         from_secret: REGISTRY_TOKEN
-    commands: nix run ".#lix-woodpecker.copyToRegistry" -- --dest-creds "$REGISTRY_USER:$REGISTRY_TOKEN"
+    commands: |
+      nix run .#setup-git
+      nix run ".#lix-woodpecker.copyToRegistry" -- --dest-creds "$REGISTRY_USER:$REGISTRY_TOKEN"

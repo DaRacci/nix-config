@@ -1,6 +1,7 @@
 # Pipeline to update all flake.lock files and create a single PR with all changes.
 # Required secrets:
 #   - GITHUB_TOKEN: Fine-grained PAT with `contents:write` and `pull-requests:write` scopes
+#   - CODEBERG_TOKEN: Codeberg token with `read:repository` scope for flake inputs
 #   - GPG_PRIVATE_KEY: GPG private key for signing commits (optional)
 #   - GPG_FINGERPRINT: GPG key fingerprint (optional)
 #   - GPG_PASSPHRASE: GPG key passphrase (optional)
@@ -20,6 +21,8 @@ steps:
     environment:
       GITHUB_TOKEN:
         from_secret: GITHUB_TOKEN
+      CODEBERG_TOKEN:
+        from_secret: CODEBERG_TOKEN
       GPG_PRIVATE_KEY:
         from_secret: GPG_PRIVATE_KEY
       GPG_FINGERPRINT:
@@ -48,7 +51,10 @@ steps:
     environment:
       GITHUB_TOKEN:
         from_secret: GITHUB_TOKEN
+      CODEBERG_TOKEN:
+        from_secret: CODEBERG_TOKEN
     commands: |
+      nix run .#setup-git
       nix run .#create-pr -- \
         --title "chore(deps): Update flake inputs" \
         --body "This PR updates the flake inputs to their latest versions, see individual commits for changes." \

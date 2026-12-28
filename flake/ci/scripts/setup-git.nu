@@ -226,7 +226,23 @@ export def setup-github-credentials [] {
   log info "Setting up GitHub credential helper..."
 
   git config --global credential.helper store
-  git config --global url."https://x-access-token:${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
+  git config --global $"url.https://x-access-token:($github_token)@github.com/.insteadOf" "https://github.com/"
+
+  true
+}
+
+# Send Codeberg token on the first request, since unauthenticated requests hang or return 504
+export def setup-codeberg-credentials [] {
+  let codeberg_token = $env.CODEBERG_TOKEN? | default ""
+
+  if ($codeberg_token | is-empty) {
+    log info "CODEBERG_TOKEN not provided, skipping Codeberg credential setup."
+    return true # Not an error, just skipping
+  }
+
+  log info "Setting up Codeberg credential header..."
+
+  git config --global http.https://codeberg.org/.extraHeader $"Authorization: token ($codeberg_token)"
 
   true
 }
@@ -239,7 +255,9 @@ export def setup-git [
 
   let user_configured = setup-user --name $name --email $email
   let gpg_configured = setup-gpg
-  let credentials_configured = setup-github-credentials
+  let github_configured = setup-github-credentials
+  let codeberg_configured = setup-codeberg-credentials
+  let credentials_configured = $github_configured and $codeberg_configured
 
   let status = {
     user: $user_configured
@@ -265,6 +283,7 @@ export def setup-git [
 #
 # Optional environment variables (for authentication):
 #   GITHUB_TOKEN     - GitHub token for HTTPS authentication with scopes: contents:write
+#   CODEBERG_TOKEN   - Codeberg token for HTTPS authentication with read:repository scope
 def main [
   --name: string
   --email: string

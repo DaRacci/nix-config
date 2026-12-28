@@ -35,6 +35,10 @@ jobs:
       - name: Build matrix
         id: build-matrix
         shell: bash
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: "http.https://codeberg.org/.extraHeader"
+          GIT_CONFIG_VALUE_0: "Authorization: token ${{ secrets.CODEBERG_TOKEN }}"
         run: |
           set -euo pipefail
 
@@ -98,6 +102,10 @@ jobs:
       - name: Run nix-update
         id: update
         shell: bash
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: "http.https://codeberg.org/.extraHeader"
+          GIT_CONFIG_VALUE_0: "Authorization: token ${{ secrets.CODEBERG_TOKEN }}"
         run: |
           set -euo pipefail
 

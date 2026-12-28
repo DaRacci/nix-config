@@ -32,6 +32,10 @@ jobs:
 
       - name: Get packages from flake
         id: get-packages
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: "http.https://codeberg.org/.extraHeader"
+          GIT_CONFIG_VALUE_0: "Authorization: token ${{ secrets.CODEBERG_TOKEN }}"
         run: |
           ARCHS=$(
             nix eval --json --no-pure-eval --allow-import-from-derivation .#packages --apply builtins.attrNames \
@@ -261,4 +265,8 @@ jobs:
           ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
 
       - name: Build Package
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: "http.https://codeberg.org/.extraHeader"
+          GIT_CONFIG_VALUE_0: "Authorization: token ${{ secrets.CODEBERG_TOKEN }}"
         run: nix build .#${{ matrix.package }} -L --show-trace --no-link --print-out-paths

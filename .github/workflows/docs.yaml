@@ -30,6 +30,10 @@ jobs:
           persist-credentials: false
 
       - name: Build Documentation
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: "http.https://codeberg.org/.extraHeader"
+          GIT_CONFIG_VALUE_0: "Authorization: token ${{ secrets.CODEBERG_TOKEN }}"
         run: nix build .#docs
 
       - name: Upload Pages Artifact

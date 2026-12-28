@@ -12,4 +12,9 @@ steps:
   - name: Check upstream TODOs
     image: registry.racci.dev/lix-woodpecker:latest
     pull: true
-    commands: nix run .#check-upstream-todos
+    environment:
+      CODEBERG_TOKEN:
+        from_secret: CODEBERG_TOKEN
+    commands: |
+      nix run .#setup-git
+      nix run .#check-upstream-todos

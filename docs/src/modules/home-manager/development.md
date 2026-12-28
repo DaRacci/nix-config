@@ -105,6 +105,10 @@ so modules only declare `languages = [ "csharp" ]`, never `"C#"` and `"c-sharp"`
 - **`enableJJDescWrapper`** installs a `jj-desc` wrapper using `ai.aliases.singleTurn`.
   `jj-desc` is a single-turn, non-agentic LLM consumer: one request, no repeated turns over generated output.
   Its API-key secret is declared from the provider registry.
+- **Codeberg authentication** - when `CODEBERG_TOKEN` is present in the user's SOPS file, the module renders
+  `$XDG_CONFIG_HOME/git/codeberg.conf` from a SOPS template and includes it from git's config.
+  The file adds `Authorization: token <token>` to `https://codeberg.org/` requests,
+  which Nix's `git+https` fetcher needs because sometimes Codeberg rejects unauthenticated requests when they are under heavy load.
 
 ### Options
 

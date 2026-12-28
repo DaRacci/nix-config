@@ -27,6 +27,10 @@ jobs:
 
       - name: Vale
         uses: workflow/nix-shell-action@031bcb0eb0396e0a585e86906809af10fe3bd499 # v4.0.0
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: "http.https://codeberg.org/.extraHeader"
+          GIT_CONFIG_VALUE_0: "Authorization: token ${{ secrets.CODEBERG_TOKEN }}"
         with:
           flakes: nixpkgs#vale
           script: |
@@ -35,6 +39,10 @@ jobs:
 
       - name: rumdl
         uses: workflow/nix-shell-action@031bcb0eb0396e0a585e86906809af10fe3bd499 # v4.0.0
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: "http.https://codeberg.org/.extraHeader"
+          GIT_CONFIG_VALUE_0: "Authorization: token ${{ secrets.CODEBERG_TOKEN }}"
         with:
           flakes: nixpkgs#rumdl
           script: |
@@ -57,6 +65,10 @@ jobs:
         id: set-matrix
         # Do not update until https://github.com/workflow/nix-shell-action/issues/364 is fixed.
         uses: workflow/nix-shell-action@031bcb0eb0396e0a585e86906809af10fe3bd499 # v4.0.0
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: "http.https://codeberg.org/.extraHeader"
+          GIT_CONFIG_VALUE_0: "Authorization: token ${{ secrets.CODEBERG_TOKEN }}"
         with:
           flakes: nixpkgs#jq,nixpkgs#nushell
           script: |
@@ -146,10 +158,16 @@ jobs:
       - name: Evaluate ${{ matrix.attr }}
         env:
           _system: ${{ matrix.system }}
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: "http.https://codeberg.org/.extraHeader"
+          GIT_CONFIG_VALUE_0: "Authorization: token ${{ secrets.CODEBERG_TOKEN }}"
         run: nix eval --accept-flake-config .#${{ matrix.attr }}
 
       - name: Build ${{ matrix.attr }}
         if: ${{ !matrix.noBuild }}
         env:
           _system: ${{ matrix.system }}
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: "http.https://codeberg.org/.extraHeader"
+          GIT_CONFIG_VALUE_0: "Authorization: token ${{ secrets.CODEBERG_TOKEN }}"
         run: nix build --accept-flake-config .#${{ matrix.attr }}

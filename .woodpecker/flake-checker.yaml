@@ -12,4 +12,9 @@ steps:
   - name: Run flake checker
     image: registry.racci.dev/lix-woodpecker:latest
     pull: true
-    commands: nix run nixpkgs#flake-checker
+    environment:
+      CODEBERG_TOKEN:
+        from_secret: CODEBERG_TOKEN
+    commands: |
+      nix run .#setup-git
+      nix run nixpkgs#flake-checker

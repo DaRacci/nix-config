@@ -10,8 +10,13 @@ steps:
   - name: Evaluate home configurations
     image: registry.racci.dev/lix-woodpecker:latest
     pull: true
+    environment:
+      CODEBERG_TOKEN:
+        from_secret: CODEBERG_TOKEN
     commands: |
       set -eu
+
+      nix run .#setup-git
 
       configs=$(nix eval --json .#homeConfigurations --apply builtins.attrNames | jq -r '.[]')
       if [ -z "$configs" ]; then
@@ -31,11 +36,19 @@ steps:
     environment:
       binary_cache_token:
         from_secret: binary_cache_token
+      CODEBERG_TOKEN:
+        from_secret: CODEBERG_TOKEN
     commands: |
+      nix run .#setup-git
       nix run .#setup-attic -- --watch
       nix run .#archive-flakes -- "." "flake/ci" "flake/dev"
       nix run nixpkgs#nix-fast-build -- --skip-cached --no-nom --flake ".#checks.$(nix eval --raw --impure --expr builtins.currentSystem)"
 
   - name: Run flake checks
     image: registry.racci.dev/lix-woodpecker:latest
-    commands: nix flake check
+    environment:
+      CODEBERG_TOKEN:
+        from_secret: CODEBERG_TOKEN
+    commands: |
+      nix run .#setup-git
+      nix flake check

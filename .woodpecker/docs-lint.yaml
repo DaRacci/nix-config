@@ -20,7 +20,11 @@ steps:
     image: registry.racci.dev/lix-woodpecker:latest
     pull: true
     depends_on: [] # Parallelise
+    environment:
+      CODEBERG_TOKEN:
+        from_secret: CODEBERG_TOKEN
     commands: |
+      nix run .#setup-git
       nix run .#install-vale-dictionaries
 
       nix run nixpkgs#vale -- docs/ AGENTS.md
@@ -28,7 +32,11 @@ steps:
   - name: rumdl
     image: registry.racci.dev/lix-woodpecker:latest
     pull: true
+    environment:
+      CODEBERG_TOKEN:
+        from_secret: CODEBERG_TOKEN
     commands: |
+      nix run .#setup-git
       mkdir -p .devenv
       pwd > .devenv/root
       nix develop .#default \

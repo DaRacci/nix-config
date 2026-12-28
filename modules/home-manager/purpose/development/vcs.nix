@@ -107,6 +107,17 @@ in
     }
 
     (mkIf cfg.enable {
+      sops = {
+        secrets.CODEBERG_TOKEN = { };
+        templates."git-codeberg" = {
+          path = "${config.xdg.configHome}/git/codeberg.conf";
+          content = ''
+            [http "https://codeberg.org/"]
+              extraHeader = Authorization: token ${config.sops.placeholder.CODEBERG_TOKEN}
+          '';
+        };
+      };
+
       home.packages = [
         pkgs.lumen
       ];
@@ -123,6 +134,7 @@ in
           lfs.enable = true;
 
           settings = {
+            include.path = "${config.xdg.configHome}/git/codeberg.conf";
             user = {
               inherit (cfg.user) name email;
             };
