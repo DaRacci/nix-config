@@ -48,7 +48,7 @@ The options themselves only hold what modules and hosts assign, so an assignment
 
 ### Resolved entries
 
-`host.persistence.entries` is the read-only list of all persisted paths with `path`, `kind`, `backup`, `consistency` and the hook fields.
+`host.persistence.entries` is the read-only list of all persisted paths with `path`, `kind`, `backup`, `consistency`, `restoreGroup` and the hook fields.
 It is empty while `host.persistence.enable` is false.
 The list is the input for the server backup policy resolution and for a backup runner.
 
@@ -69,7 +69,8 @@ For every persisted directory except `/var/lib/nixos` and `/var/log`, it creates
 Missing parent datasets between `<host.persistence.zfs.dataset>` and the directory dataset are created with `mountpoint=none` and `canmount=off`, so the dataset name mirrors the directory path without mounting intermediate levels.
 Home-manager user directories are not part of `host.persistence.entries` and do not get datasets.
 The parent dataset mounted at `host.persistence.root` has to exist; a fresh install creates it from `hardware.storage.root.zfs`, while an existing pool needs it created once before persistence is enabled.
-When the directory under the parent dataset already contains data, the service creates the dataset at `<mountpoint>.zfs-migration`, moves the entries into it, then switches the mountpoint. An interrupted move resumes on the next run.
+When the directory under the parent dataset already contains data, the service creates the dataset at `<mountpoint>.zfs-migration`, moves the entries into it, then switches the mountpoint.
+An interrupted move resumes on the next run.
 Directory entries are rejected when one is an ancestor of another, including the boot-critical directories, because the datasets would nest.
 `/var/lib/nixos` stays in the parent dataset and `/var/log` is its own dataset from `hardware.storage.root.zfs` (`persist/var/log`); both are excluded from provisioning because impermanence binds them in initrd, before this service runs.
 `files` entries stay in the dataset of the parent directory because ZFS datasets mount directories, not files.

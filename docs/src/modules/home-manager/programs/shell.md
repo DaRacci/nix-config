@@ -35,8 +35,7 @@ The module asserts that every child switch is only enabled while its parent is, 
 - **Nushell** - enabled through `enableNushell`, with a carapace-backed external completer, and zoxide for directory jumps.
   The `z` and `zi` wrappers carry `@complete` completers, since Nushell only runs the external completer for external commands.
 - **Prompt** - `starship` is enabled whenever the set is enabled.
-- **Completions** - `carapace` is enabled for non-server hosts.
-  The Nushell integration is configured by hand rather than by the module, so it is switched off in `completions.nix`.
+- **Completions** - `carapace` is enabled for non-server hosts and provides the Nushell external completer.
 - **Multiplexer** - `zellij` is enabled with session and viewport serialisation, and Nushell attaches to a session on start when it is not already inside one.
 - **Tools** - `helix` is the default editor.
   The modern replacements install `bat`, `fd`, `ripgrep`, `duf`, `dust`, `gping`, `procs`, `sd` and `xh`, and alias `cat`, `grep` and `ping` to their replacements.
