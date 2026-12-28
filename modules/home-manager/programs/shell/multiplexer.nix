@@ -6,9 +6,9 @@
 }:
 let
   inherit (lib)
-    mkIf
-    mkEnableOption
     literalExpression
+    mkEnableOption
+    mkIf
     ;
   cfg = config.programSets.shell;
 in
@@ -47,7 +47,7 @@ in
       };
 
       nushell.extraConfig = lib.mkAfter ''
-        if 'ZELLIJ' not-in ($env | columns) {
+        if $nu.is-interactive and 'ZELLIJ' not-in ($env | columns) {
           zellij attach -c
         }
       '';
