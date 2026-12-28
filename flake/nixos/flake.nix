@@ -38,8 +38,7 @@
     ucodenix.url = "github:e-tho/ucodenix";
 
     # Services
-    # TODO:https://github.com/Maroka-chan/VPN-Confinement/pull/69
-    vpnconfinement.url = "github:DaRacci/VPN-Confinement/fix/ping-group-range";
+    vpnconfinement.url = "github:Maroka-chan/VPN-Confinement";
 
     nixarr = {
       #TODO:https://github.com/nix-media-server/nixarr/pull/195
