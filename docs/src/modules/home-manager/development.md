@@ -77,7 +77,7 @@ Renderers live beside the editor they serve and flatten descriptors across every
 The `editors.<name>` field on a descriptor is the escape hatch for editor quirks such as custom commands, formatter flags and language identifiers.
 Language names are otherwise derived from the canonical id
 via [`languages/names.nix`](../../../../modules/home-manager/purpose/development/languages/names.nix),
-so modules only declare `languages = [ "csharp" ]`, never `"C#"` and `"c-sharp"` separately.
+so modules only declare `languages = [ "csharp" ]`, never `"CSharp"` and `"c-sharp"` separately.
 
 ### Editors
 

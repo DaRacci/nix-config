@@ -18,7 +18,7 @@
     helix = "cpp";
   };
   csharp = {
-    zed = "C#";
+    zed = "CSharp";
     helix = "c-sharp";
   };
   css = {
