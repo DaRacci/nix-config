@@ -155,7 +155,7 @@ Do not wipe the passphrase slot until another unlock path is confirmed working.
 ## 5. Re-enrol after PCR changes
 
 Firmware updates, UEFI setting changes, Secure Boot key changes and fTPM resets change PCR values and leave the existing TPM2 slot unusable.
-This includes a slot enrolled before Secure Boot was enabled, or before Lanzaboote or the Secure Boot keys changed, when the new boot policy needs a different PCR set.
+This includes a slot enrolled before Secure Boot was enabled, or before Lanzaboote or the Secure Boot keys changed.
 Boot once with the passphrase, then replace the slot using the PCR policy that matches the current boot state:
 
 ```bash
