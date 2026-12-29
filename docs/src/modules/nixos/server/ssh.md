@@ -20,9 +20,13 @@ The module consists of two parts:
 
 ### Auto-entry Logic
 
-- Creates an indirect GC root for the SSH shell at login time by instantiating the shell expression to a derivation,
-  then realising it with `nix-store --add-root --indirect --realise`.
-  This keeps the realised shell alive across upgrades without referencing `config.system.build.toplevel` during system evaluation.
+- Evaluates `shell.nix` at system build time with the host's pinned `pkgs` and generates a `bin/ssh-shell` launcher
+  from the `mkShellNoCC` package list and `shellHook`.
+- Each package path is stripped of store context and resolved at login with `nix-store --realise --option max-jobs 0`.
+  Packages available in the binary cache are fetched and given per-package indirect GC roots.
+  Packages that arent cached are skipped instead of being built locally, and skipped packages are remembered per launcher under `/run/ssh-shell` until reboot.
+- Fetches show an updating `[X/Y] fetching package from <cache url>...` spinner on stderr, parsed from `nix-store`'s `copying path ... from '<url>'` output.
+- Stale `ssh-shell-*` roots are removed on activation and on every login, keeping only roots for the current package list.
 - Modifies `/etc/bashrc` to detect interactive root logins via SSH.
   It evaluates several conditions before launching the session shell:
   - User must be root.
@@ -34,11 +38,11 @@ The module consists of two parts:
 
 ### Session Environment
 
-- The default session shell is a `nix-shell` environment containing:
+- The default session environment contains:
   - **Modern Shells**: Fish shell with Starship prompt, Zoxide navigation, and Carapace completions.
   - **Enhanced Tooling**: Replacements for standard utilities, so `bat` replaces `cat`, `fd` replaces `find`, `ripgrep` replaces `grep` and `procs` replaces `ps`.
   - **System Diagnostics**: Tools like `btop`, `doggo`, `gping`, `inxi`, and `hyfetch`.
-- The `shellHook` in `shell.nix` starts an interactive Fish session and immediately exits the `nix-shell` wrapper once the Fish session concludes.
+- `shell.nix` remains a normal `mkShellNoCC` definition; the launcher builds `PATH` from its inputs and runs its `shellHook`.
 
 ## Operational Notes / Assumptions
 
@@ -55,9 +59,15 @@ This is particularly useful for automated scripts or troubleshooting scenarios w
 ### Guard Mechanism
 
 The auto-entry script uses the `SSH_NIX_SHELL` environment variable to prevent recursive shell entries.
-It runs `nix-shell --add-root --indirect` to build and enter the environment in a single call (pinning a GC root
-under `/nix/var/nix/gcroots/per-user/root/ssh-shell-result`), which triggers the `shellHook` and exec's Fish.
-If that fails, the system falls back to the default shell, clears the guard, and prints a message to stderr.
+
+### GC Roots
+
+- Package paths in the launcher are plain strings without store context, so the system closure does not depend on them.
+  Only the launcher and Fish init are in the system closure.
+- Each realised package gets an indirect root at `/nix/var/nix/gcroots/per-user/root/ssh-shell-<store-basename>`.
+- On a new generation's activation, roots that no longer match the current launcher package list are deleted.
+  The next `nix-collect-garbage` can then remove the old package store paths.
+- Old system generations still root their own launcher and Fish init until those generations are removed, but they do not reference old shell packages.
 
 ## References
 

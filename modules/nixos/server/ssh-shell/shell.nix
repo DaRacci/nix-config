@@ -31,20 +31,6 @@ let
     uutils-findutils
     zoxide
     ;
-  fishInit = pkgs.writeText "fish-init.fish" ''
-    zoxide init fish | source
-    starship init fish | source
-    carapace _carapace fish | source
-
-    alias grep='rg'
-    alias cat='bat'
-    alias ps='procs'
-    alias find='fd'
-  '';
-in
-pkgs.mkShellNoCC {
-  name = "ssh-shell";
-
   packages = [
     # Prompts and shells
     starship
@@ -81,11 +67,34 @@ pkgs.mkShellNoCC {
     pciutils
     hyfetch
   ];
+  fishInit = pkgs.writeText "fish-init.fish" ''
+    # Fish 4.10 embeds its functions, so share/fish/functions does not exist.
+    # Preload zoxide's internal cd wrapper from the embedded cd.fish when available.
+    if status list-files functions/cd.fish &>/dev/null
+      status get-file functions/cd.fish | string replace --regex -- '^function cd\s' 'function __zoxide_cd_internal ' | source
+    else
+      function __zoxide_cd_internal
+        builtin cd $argv
+      end
+    end
 
-  # Configure the interactive session. Runs when nix-shell evaluates this.
-  # exec replaces the shellHook subprocess with fish, keeping it as the
-  # interactive session until the user exits.
+    zoxide init fish | source
+    starship init fish | source
+    carapace _carapace fish | source
+
+    alias grep='rg'
+    alias cat='bat'
+    alias ps='procs'
+    alias find='fd'
+  '';
+in
+pkgs.mkShellNoCC {
+  name = "ssh-shell";
+
+  inherit packages;
+  passthru.sshShellPackages = packages;
+
   shellHook = ''
-    exec fish -C 'source ${fishInit}'
+    exec fish --no-config -C 'source ${fishInit}'
   '';
 }
