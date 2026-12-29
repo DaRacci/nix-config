@@ -11,9 +11,6 @@ let
   hermesPythonVersion = pkgs.hermes-agent.python.pkgs;
 in
 {
-  # VR Stuff
-  alvr-bin = pkgs.callPackage ./alvr-bin { };
-
   # Racing Games
   monocoque = pkgs.callPackage ./monocoque { };
 
@@ -26,10 +23,8 @@ in
   backup-runner = pkgs.callPackage ./backup-runner { };
   huntress = pkgs.callPackage ./huntress { };
   drive-stats = pkgs.callPackage ./drive-stats { };
-  lidarr-plugins = pkgs.callPackage ./lidarr-plugins { };
   hypr-gamemode = pkgs.callPackage ./hypr-gamemode { };
   on-demand = pkgs.callPackage ./on-demand { nixPackage = pkgs.lix; };
-  uvtools = pkgs.callPackage ./uvtools { };
   split-tree-overlay = pkgs.callPackage ./split-tree-overlay { };
   freecad-fasteners = (pkgs.callPackage ./freecad-addons { }).fasteners;
   freecad-mcp = (pkgs.callPackage ./freecad-addons { }).freecad-mcp;

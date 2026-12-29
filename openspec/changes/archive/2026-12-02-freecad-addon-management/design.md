@@ -22,7 +22,6 @@ The repository already has the pieces this change should reuse:
 
 - `purpose.diy.cad` owns the CAD package set.
 - `modules/nixos/hm-helper/` opens ports based on Home-Manager user options.
-- `pkgs/lidarr-plugins` and similar packages wrap upstream plugin trees.
 - `sops.templates` is already used for runtime configuration files containing secrets.
 - `modules/home-manager/user/autorun.nix` shows the `attrsOf (submodule ...)` pattern used for extensible entries.
 
