@@ -30,7 +30,7 @@ A profile-root target may not name `config.yaml` or `.env`, and no target may es
 An `exclude` is a deletion: an existing link to the excluded spec's own source is unlinked and reported as `REMOVED`, while a real file or a link to another source stays put.
 `--dry-run` reports the removal and writes nothing.
 
-| Status Label | Meanning |
+| Status Label | Meaning |
 | --- | --- |
 | `NEW` | link created |
 | `RELINK` | link repointed |
@@ -46,7 +46,7 @@ An `exclude` is a deletion: an existing link to the excluded spec's own source i
 ```text
 --dry-run        print a unified diff and write nothing
 --profile NAME   restrict to one profile (repeatable)
---force          convert a divergent real file into a link
+--force          convert a divergent real file into a link (backed up first)
 --json           print the run report as JSON
 --quiet          print nothing unless a run fails
 --verbose        also report OK / KEPT / REDUNDANT outcomes
