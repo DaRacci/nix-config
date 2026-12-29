@@ -15,7 +15,7 @@ let
       pname = "alloy-dynamic-capture-${component}";
       version = "1.0.0";
 
-      format = "other";
+      pyproject = false;
       src = ./.;
       dontBuild = true;
 
