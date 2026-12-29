@@ -22,7 +22,7 @@ in
         virtualHosts =
           if cfg.mtls.enable then
             {
-              "https://:3019".extraConfig = ''
+              "https://:${toString cfg.exporters.caddy.port}".extraConfig = ''
                 tls ${config.sops.secrets."metrics-tls/SERVER_CERT".path} ${
                   config.sops.secrets."metrics-tls/SERVER_KEY".path
                 } {
@@ -37,13 +37,15 @@ in
             }
           else
             {
-              ":3019".extraConfig = ''
+              ":${toString cfg.exporters.caddy.port}".extraConfig = ''
                 metrics
               '';
             };
       };
 
-      server.network.openPortsForSources.${config.server.monitoringPrimaryHost}.tcp = [ 3019 ];
+      server.network.openPortsForSources.${config.server.monitoringPrimaryHost}.tcp = [
+        cfg.exporters.caddy.port
+      ];
     })
 
     (mkIf (cfg.enable && cfg.exporters.caddy.enable && cfg.logs.enable) {

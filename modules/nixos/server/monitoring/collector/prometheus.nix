@@ -100,36 +100,62 @@ let
   transientUnitsRegex = "node_systemd_unit_state;(${concatStringsSep "|" transientUnits}).*\\.(scope|service)";
   containerIrrelevantUnitsRegex = "(${concatStringsSep "|" containerIrrelevantUnits}).*\\.service";
 
-  # Build scrape targets from all server configurations
-  nodeTargets =
-    serverConfigurations
-    |> filter (c: c.server.monitoring.enable && c.server.monitoring.exporters.node.enable)
-    |> map (c: "${clusterHost c}:9100");
+  nodeRelabelConfigs = [
+    {
+      source_labels = [
+        "__name__"
+        "name"
+      ];
+      regex = transientUnitsRegex;
+      action = "drop";
+    }
+    {
+      source_labels = [ "name" ];
+      regex = containerIrrelevantUnitsRegex;
+      action = "drop";
+    }
+  ];
 
-  caddyTargets =
-    serverConfigurations
-    |> filter (c: c.server.monitoring.enable && c.server.monitoring.exporters.caddy.enable)
-    |> map (c: "${clusterHost c}:3019");
+  exporterJobs =
+    exporter:
+    let
+      exporterCfg = c: c.server.monitoring.exporters.${exporter};
+      enabledConfigs = filter (
+        c: c.server.monitoring.enable && (exporterCfg c).enable
+      ) serverConfigurations;
+      mtlsConfigs = filter (c: (exporterCfg c).supportsMtls) enabledConfigs;
+      plainConfigs = filter (c: !(exporterCfg c).supportsMtls) enabledConfigs;
 
-  postgresTargets =
-    serverConfigurations
-    |> filter (c: c.server.monitoring.enable && c.server.monitoring.exporters.postgres.enable)
-    |> map (c: "${clusterHost c}:9187");
+      mkJob =
+        jobName: configs:
+        optional (configs != [ ]) {
+          mtls = (exporterCfg (builtins.head configs)).supportsMtls;
+          job = {
+            job_name = jobName;
+            inherit sample_limit;
+            static_configs = [
+              {
+                targets = map (c: "${clusterHost c}:${toString (exporterCfg c).port}") configs;
+              }
+            ];
+            metric_relabel_configs =
+              dropSelfMetrics ++ (if exporter == "node" then nodeRelabelConfigs else [ ]);
+          };
+        };
+    in
+    if mtlsConfigs != [ ] && plainConfigs != [ ] then
+      mkJob "${exporter}-mtls" mtlsConfigs ++ mkJob "${exporter}-plain" plainConfigs
+    else
+      mkJob exporter (mtlsConfigs ++ plainConfigs);
 
-  redisTargets =
-    serverConfigurations
-    |> filter (c: c.server.monitoring.enable && c.server.monitoring.exporters.redis.enable)
-    |> map (c: "${clusterHost c}:9121");
-
-  fail2banTargets =
-    serverConfigurations
-    |> filter (c: c.server.monitoring.enable && c.server.monitoring.exporters.fail2ban.enable)
-    |> map (c: "${clusterHost c}:9191");
-
-  processTargets =
-    serverConfigurations
-    |> filter (c: c.server.monitoring.enable && c.server.monitoring.exporters.process.enable)
-    |> map (c: "${clusterHost c}:9256");
+  builtinScrapeConfigs = concatMap exporterJobs [
+    "node"
+    "caddy"
+    "postgres"
+    "redis"
+    "fail2ban"
+    "process"
+  ];
 
   # Collect declarative scrape configs from all servers (postgres pattern).
   # Each host declares server.monitoring.scrapeConfigs.<name> = { port = X; ... };
@@ -143,51 +169,49 @@ let
     |> concatMap (
       c:
       attrValues c.server.monitoring.scrapeConfigs
-      |> map (
-        sc:
-        applyMtls sc.mtls (
-          {
-            inherit (sc) job_name metrics_path scheme;
-            inherit sample_limit;
-            metric_relabel_configs = dropSelfMetrics;
-            static_configs = [
-              {
-                targets = [ "${sc.host}:${toString sc.port}" ];
-              }
-            ];
-          }
-          // optionalAttrs (sc.bearer_token_secret != null) {
-            bearer_token_file = config.sops.secrets.${sc.bearer_token_secret}.path;
-          }
-          //
-            optionalAttrs
-              (
-                sc.tls_skip_verify
-                || sc.tls_client_cert_secret != null
-                || sc.tls_client_key_secret != null
-                || sc.tls_ca_file != null
-                || sc.tls_server_name != null
-              )
-              {
-                tls_config =
-                  optionalAttrs sc.tls_skip_verify {
-                    insecure_skip_verify = true;
-                  }
-                  // optionalAttrs (sc.tls_client_cert_secret != null) {
-                    cert_file = config.sops.secrets.${sc.tls_client_cert_secret}.path;
-                  }
-                  // optionalAttrs (sc.tls_client_key_secret != null) {
-                    key_file = config.sops.secrets.${sc.tls_client_key_secret}.path;
-                  }
-                  // optionalAttrs (sc.tls_ca_file != null) {
-                    ca_file = toString sc.tls_ca_file;
-                  }
-                  // optionalAttrs (sc.tls_server_name != null) {
-                    server_name = sc.tls_server_name;
-                  };
-              }
-        )
-      )
+      |> map (sc: {
+        mtls = sc.mtls;
+        job = {
+          inherit (sc) job_name metrics_path scheme;
+          inherit sample_limit;
+          metric_relabel_configs = dropSelfMetrics;
+          static_configs = [
+            {
+              targets = [ "${sc.host}:${toString sc.port}" ];
+            }
+          ];
+        }
+        // optionalAttrs (sc.bearer_token_secret != null) {
+          bearer_token_file = config.sops.secrets.${sc.bearer_token_secret}.path;
+        }
+        //
+          optionalAttrs
+            (
+              sc.tls_skip_verify
+              || sc.tls_client_cert_secret != null
+              || sc.tls_client_key_secret != null
+              || sc.tls_ca_file != null
+              || sc.tls_server_name != null
+            )
+            {
+              tls_config =
+                optionalAttrs sc.tls_skip_verify {
+                  insecure_skip_verify = true;
+                }
+                // optionalAttrs (sc.tls_client_cert_secret != null) {
+                  cert_file = config.sops.secrets.${sc.tls_client_cert_secret}.path;
+                }
+                // optionalAttrs (sc.tls_client_key_secret != null) {
+                  key_file = config.sops.secrets.${sc.tls_client_key_secret}.path;
+                }
+                // optionalAttrs (sc.tls_ca_file != null) {
+                  ca_file = toString sc.tls_ca_file;
+                }
+                // optionalAttrs (sc.tls_server_name != null) {
+                  server_name = sc.tls_server_name;
+                };
+            };
+      })
     );
 in
 {
@@ -258,87 +282,9 @@ in
         evaluation_interval = "15s";
       };
 
-      scrapeConfigs =
-        map (entry: applyMtls entry.mtls entry.job) (
-          optional (nodeTargets != [ ]) {
-            job = {
-              inherit sample_limit;
-              job_name = "node";
-              static_configs = [
-                { targets = nodeTargets; }
-              ];
-
-              metric_relabel_configs = dropSelfMetrics ++ [
-                {
-                  source_labels = [
-                    "__name__"
-                    "name"
-                  ];
-                  regex = transientUnitsRegex;
-                  action = "drop";
-                }
-                {
-                  source_labels = [ "name" ];
-                  regex = containerIrrelevantUnitsRegex;
-                  action = "drop";
-                }
-              ];
-            };
-          }
-          ++ optional (caddyTargets != [ ]) {
-            job = {
-              job_name = "caddy";
-              sample_limit = 100000;
-              static_configs = [
-                { targets = caddyTargets; }
-              ];
-              metric_relabel_configs = dropSelfMetrics;
-            };
-          }
-          ++ optional (postgresTargets != [ ]) {
-            job = {
-              inherit sample_limit;
-              job_name = "postgres";
-              static_configs = [
-                { targets = postgresTargets; }
-              ];
-              metric_relabel_configs = dropSelfMetrics;
-            };
-          }
-          ++ optional (redisTargets != [ ]) {
-            job = {
-              inherit sample_limit;
-              job_name = "redis";
-              static_configs = [
-                { targets = redisTargets; }
-              ];
-              metric_relabel_configs = dropSelfMetrics;
-            };
-          }
-          ++ optional (fail2banTargets != [ ]) {
-            # FIXME:Fail2ban exporter has no TLS support
-            mtls = false;
-            job = {
-              inherit sample_limit;
-              job_name = "fail2ban";
-              static_configs = [
-                { targets = fail2banTargets; }
-              ];
-              metric_relabel_configs = dropSelfMetrics;
-            };
-          }
-          ++ optional (processTargets != [ ]) {
-            job = {
-              inherit sample_limit;
-              job_name = "process";
-              static_configs = [
-                { targets = processTargets; }
-              ];
-              metric_relabel_configs = dropSelfMetrics;
-            };
-          }
-        )
-        ++ hostScrapeConfigs;
+      scrapeConfigs = map (entry: applyMtls entry.mtls entry.job) (
+        builtinScrapeConfigs ++ hostScrapeConfigs
+      );
     };
   };
 }

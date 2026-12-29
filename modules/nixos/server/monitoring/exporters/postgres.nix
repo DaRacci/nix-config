@@ -23,6 +23,7 @@ in
         services = {
           prometheus.exporters.postgres = {
             enable = true;
+            port = cfg.exporters.postgres.port;
             listenAddress = "[::]";
           };
 

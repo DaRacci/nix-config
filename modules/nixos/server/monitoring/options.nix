@@ -10,6 +10,10 @@
   ...
 }:
 let
+  inherit (builtins)
+    length
+    attrNames
+    ;
   inherit (lib)
     literalExpression
     mkEnableOption
@@ -21,17 +25,46 @@ let
     int
     nullOr
     path
+    port
     str
     submodule
     enum
     ;
 
-  hasPostgresDatabases =
-    (collectAllAttrs "server.database.postgres" |> builtins.attrNames |> builtins.length) > 0;
-  hasRedisInstances =
-    (collectAllAttrs "server.database.redis" |> builtins.attrNames |> builtins.length) > 0;
-
   cfg = config.server.monitoring;
+
+  hasPostgresDatabases = (collectAllAttrs "server.database.postgres" |> attrNames |> length) > 0;
+  hasRedisInstances = (collectAllAttrs "server.database.redis" |> attrNames |> length) > 0;
+
+  mkExporterOption =
+    {
+      name,
+
+      enableDescription,
+      enableDefault ? cfg.enable,
+      enableDefaultText ? literalExpression "cfg.enable",
+
+      exporterPort,
+      supportsMtls ? true,
+    }:
+    {
+      enable = mkEnableOption enableDescription // {
+        default = enableDefault;
+        defaultText = enableDefaultText;
+      };
+
+      port = mkOption {
+        type = port;
+        default = exporterPort;
+        description = "Port the ${name} exporter listens on.";
+      };
+
+      supportsMtls = mkOption {
+        type = bool;
+        default = supportsMtls;
+        description = "Whether to enable mTLS transport for the ${name} exporter.";
+      };
+    };
 in
 {
   options.server.monitoring = {
@@ -54,54 +87,60 @@ in
     };
 
     exporters = {
-      node = {
-        enable = mkEnableOption "node_exporter for system-level metrics" // {
-          default = cfg.enable;
-          defaultText = literalExpression "cfg.enable";
+      node =
+        mkExporterOption {
+          name = "node";
+          enableDescription = "node_exporter for system-level metrics";
+          exporterPort = 9100;
+        }
+        // {
+          textfileDir = mkOption {
+            type = str;
+            default = "/var/lib/prometheus-node-exporter/textfile";
+            description = ''
+              Root-owned directory read by the node_exporter textfile collector and written by local metric scripts.
+            '';
+          };
         };
 
-        textfileDir = mkOption {
-          type = str;
-          default = "/var/lib/prometheus-node-exporter/textfile";
-          description = ''
-            Root-owned directory read by the node_exporter textfile collector and written by local metric scripts.
-          '';
-        };
+      process = mkExporterOption {
+        name = "process";
+        enableDescription = "Process exporter for monitoring specific process";
+        exporterPort = 9256;
       };
 
-      process = {
-        enable = mkEnableOption "Process exporter for monitoring specific processes" // {
-          default = cfg.enable;
-          defaultText = literalExpression "cfg.enable";
-        };
+      caddy = mkExporterOption {
+        name = "caddy";
+        enableDescription = "Caddy metrics exporter";
+        enableDefault = cfg.enable && config.services.caddy.enable;
+        enableDefaultText = literalExpression "cfg.enable && config.services.caddy.enable";
+        exporterPort = 3019;
       };
 
-      caddy = {
-        enable = mkEnableOption "Caddy metrics exporter" // {
-          default = cfg.enable && config.services.caddy.enable;
-          defaultText = literalExpression "cfg.enable && config.services.caddy.enable";
-        };
+      postgres = mkExporterOption {
+        name = "postgres";
+        enableDescription = "PostgreSQL exporter";
+        enableDefault = cfg.enable && isThisIOPrimaryHost && hasPostgresDatabases;
+        enableDefaultText = literalExpression "cfg.enable && thisIsIOPrimaryHost && hasPostgresDatabases";
+        exporterPort = 9187;
       };
 
-      postgres = {
-        enable = mkEnableOption "PostgreSQL exporter" // {
-          default = cfg.enable && isThisIOPrimaryHost && hasPostgresDatabases;
-          defaultText = literalExpression "cfg.enable && thisIsIOPrimaryHost && hasPostgresDatabases";
-        };
+      redis = mkExporterOption {
+        name = "redis";
+
+        enableDescription = "Redis exporter";
+        enableDefault = cfg.enable && isThisIOPrimaryHost && hasRedisInstances;
+        enableDefaultText = literalExpression "cfg.enable && thisIsIOPrimaryHost && hasRedisInstances";
+        exporterPort = 9121;
       };
 
-      redis = {
-        enable = mkEnableOption "Redis exporter" // {
-          default = cfg.enable && isThisIOPrimaryHost && hasRedisInstances;
-          defaultText = literalExpression "cfg.enable && thisIsIOPrimaryHost && hasRedisInstances";
-        };
-      };
-
-      fail2ban = {
-        enable = mkEnableOption "fail2ban metrics exporter" // {
-          default = cfg.enable && isThisIOPrimaryHost && config.server.fail2ban.enable or false;
-          defaultText = literalExpression "cfg.enable && isThisIOPrimaryHost && config.server.fail2ban.enable";
-        };
+      fail2ban = mkExporterOption {
+        name = "fail2ban";
+        enableDescription = "fail2ban metrics exporter";
+        enableDefault = cfg.enable && isThisIOPrimaryHost && config.server.fail2ban.enable or false;
+        enableDefaultText = literalExpression "cfg.enable && isThisIOPrimaryHost && config.server.fail2ban.enable";
+        exporterPort = 9191;
+        supportsMtls = false;
       };
     };
 
@@ -150,7 +189,7 @@ in
                 default = true;
                 description = ''
                   Apply the fleet mTLS client certificate and pinned Metrics Intermediate CA to this scrape target.
-                  Disable only for targets that do not support fleet mTLS yet (or do not use fleet TLS).
+                  Disable only for targets that do not support mTLS yet.
                 '';
               };
 

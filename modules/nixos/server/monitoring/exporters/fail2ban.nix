@@ -13,7 +13,7 @@ in
   config = mkIf (cfg.enable && cfg.exporters.fail2ban.enable) {
     services.prometheus.exporters.fail2ban = {
       enable = true;
-      port = 9191;
+      port = cfg.exporters.fail2ban.port;
       host = "[::]";
     };
 

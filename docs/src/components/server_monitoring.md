@@ -44,6 +44,9 @@ The system consists of three layers:
 
 Monitoring is enabled by default on all servers, this can be disabled with `server.monitoring.enable = false`.
 
+Built-in exporter scrape jobs derive their endpoint port and fleet mTLS capability from the corresponding `server.monitoring.exporters.<name>` options.
+Custom scrape targets are declared through `server.monitoring.scrapeConfigs`.
+
 ### Options
 
 {{#include ../../generated/server-monitoring-options.md}}

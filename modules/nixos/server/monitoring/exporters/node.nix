@@ -65,7 +65,7 @@ in
   config = mkIf (cfg.enable && cfg.exporters.node.enable) {
     services.prometheus.exporters.node = {
       enable = true;
-      port = 9100;
+      port = cfg.exporters.node.port;
       listenAddress = "[::]";
 
       # enabledCollectors is additive, so defaults must be disabled explicitly.
