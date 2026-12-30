@@ -24,4 +24,4 @@ When enabled, module:
 
 - Intended for graphical, non-headless hosts; enabled by default there.
 - Theme source comes from the `tinted-schemes` input.
-- Stylix warns when its supported release differs from the NixOS and Home Manager releases in use, so the module disables that check while `nixpkgs-unstable` runs ahead of the release Stylix targets.
+- Stylix warns when its supported release differs from the NixOS and Home Manager releases in use; the pinned Stylix release matches `nixpkgs-unstable`, so the module leaves the check enabled.
