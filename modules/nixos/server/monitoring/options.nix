@@ -142,6 +142,15 @@ in
         exporterPort = 9191;
         supportsMtls = false;
       };
+
+      blackbox = mkExporterOption {
+        name = "blackbox";
+        enableDescription = "blackbox exporter for probing external endpoints";
+        enableDefault = cfg.enable && isThisMonitoringPrimaryHost;
+        enableDefaultText = literalExpression "cfg.enable && isThisMonitoringPrimaryHost";
+        exporterPort = 9115;
+        supportsMtls = false;
+      };
     };
 
     scrapeConfigs = mkOption {
@@ -317,6 +326,45 @@ in
           default = "otlp";
           description = "Subdomain used for the OTLP/HTTP ingestion endpoint.";
         };
+      };
+
+      probes = mkOption {
+        default = { };
+        type = attrsOf (
+          submodule (
+            { name, ... }:
+            {
+              options = {
+                job_name = mkOption {
+                  type = str;
+                  default = "probe-${name}";
+                  description = "Prometheus job name for this probe.";
+                };
+
+                target = mkOption {
+                  type = str;
+                  description = ''
+                    Endpoint to probe: `host:port` for `tcp_connect`, bare host for `icmp`.
+                  '';
+                };
+
+                module = mkOption {
+                  type = enum [
+                    "tcp_connect"
+                    "icmp"
+                  ];
+                  default = "tcp_connect";
+                  description = "blackbox_exporter module used to run this probe.";
+                };
+              };
+            }
+          )
+        );
+        description = ''
+          External endpoints probed by the blackbox exporter on this host.
+          Each entry becomes a `/probe` scrape job, so `probe_success` is available
+          for endpoints that cannot run an exporter of their own.
+        '';
       };
 
       alerting = {

@@ -213,6 +213,35 @@ let
             };
       })
     );
+  probeScrapeConfigs = lib.mapAttrsToList (_name: probe: {
+    mtls = false;
+    job = {
+      job_name = probe.job_name;
+      metrics_path = "/probe";
+      params = {
+        module = [ probe.module ];
+      };
+      static_configs = [
+        {
+          targets = [ probe.target ];
+        }
+      ];
+      relabel_configs = [
+        {
+          source_labels = [ "__address__" ];
+          target_label = "__param_target";
+        }
+        {
+          source_labels = [ "__param_target" ];
+          target_label = "instance";
+        }
+        {
+          target_label = "__address__";
+          replacement = "127.0.0.1:9115";
+        }
+      ];
+    };
+  }) cfg.collector.probes;
 in
 {
   config = mkIf (cfg.enable && cfg.collector.enable) {
@@ -283,7 +312,7 @@ in
       };
 
       scrapeConfigs = map (entry: applyMtls entry.mtls entry.job) (
-        builtinScrapeConfigs ++ hostScrapeConfigs
+        builtinScrapeConfigs ++ hostScrapeConfigs ++ probeScrapeConfigs
       );
     };
   };

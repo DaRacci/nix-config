@@ -23,6 +23,19 @@
         reverse_proxy http://localhost:3001
       '';
     };
+
+    monitoring = {
+      collector.probes = {
+        # Racci's desktop (Stash GraphQL on 9999, FreeCAD MCP on 9875).
+        # Physical machine outside the cluster, so probe it over TCP instead of scraping.
+        racci-desktop-stash = {
+          target = "192.168.2.133:9999";
+        };
+        racci-desktop-ssh = {
+          target = "192.168.2.133:22";
+        };
+      };
+    };
   };
 
   services = {

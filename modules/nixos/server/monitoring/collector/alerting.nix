@@ -109,6 +109,23 @@ let
             }
           ];
         }
+      ]
+      ++ [
+        {
+          name = "probe-alerts";
+          rules = [
+            {
+              alert = "ProbeFailed";
+              expr = "probe_success == 0";
+              "for" = "2m";
+              labels.severity = "critical";
+              annotations = {
+                summary = "Probe target {{ $labels.instance }} is unreachable";
+                description = "{{ $labels.job }} probe of {{ $labels.instance }} has failed for more than 2 minutes.";
+              };
+            }
+          ];
+        }
       ];
     }
   );

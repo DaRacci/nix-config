@@ -82,6 +82,27 @@ The textfile collector exposes:
 | `nixos_system_install_timestamp_seconds` | Unix timestamp of the current system activation. |
 | `nixos_system_build_info` | Gauge with `version`, `code_name`, `nixpkgs_revision`, and `configuration_revision` labels. |
 
+### `blackbox_exporter` Probes
+
+Some endpoints cannot run an exporter of their own — physical machines outside the cluster, or services on hosts that are not NixOS.
+The `blackbox_exporter` on the Monitoring Coordinator probes them and exposes `probe_success` (1 = up, 0 = down) so they alert like any other service.
+
+Probe targets are declared on the collector host:
+
+```nix
+server.monitoring.collector.probes = {
+  racci-desktop-ssh = { target = "192.168.2.133:22"; };
+};
+```
+
+| Field | Default | Description |
+| ------------------- | ------------- | ----------------------------------------------------------- |
+| `target` | — | `host:port` for `tcp_connect`, bare host for `icmp`. |
+| `module` | `tcp_connect` | Probe module: `tcp_connect` or `icmp`. |
+| `job_name` | `probe-<name>` | Prometheus job name. |
+
+Each entry becomes a `/probe` scrape job against `127.0.0.1:9115`, with `instance` relabelled to the probed target, and raises `ProbeFailed` after 2 minutes of failure.
+
 ## Secrets
 
 ### Declared secrets
@@ -222,6 +243,7 @@ The following alerts are configured by default:
 | `HighCPUUsage` | CPU usage > 90% for 5 minutes | Warning |
 | `HighMemoryUsage` | Memory usage > 90% for 5 minutes | Warning |
 | `ServiceDown` | `up{job!="node"} == 0` for 2 minutes | Critical |
+| `ProbeFailed` | `probe_success == 0` for 2 minutes | Critical |
 
 Alerts are routed to:
 
@@ -250,7 +272,8 @@ modules/nixos/server/monitoring/
 │   ├── caddy.nix            # Caddy metrics
 │   ├── postgres.nix         # PostgreSQL exporter
 │   ├── redis.nix            # Redis exporter
-│   └── fail2ban.nix         # fail2ban metrics exporter
+│   ├── fail2ban.nix         # fail2ban metrics exporter
+│   └── blackbox.nix         # blackbox exporter for external probes
 ├── logs/
 │   └── alloy.nix            # Alloy log shipping
 └── integrations/
