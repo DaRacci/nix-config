@@ -24,4 +24,3 @@ When enabled, module:
 
 - Intended for graphical, non-headless hosts; enabled by default there.
 - Theme source comes from the `tinted-schemes` input.
-- Stylix warns when its supported release differs from the NixOS and Home Manager releases in use; the module leaves the check enabled so a mismatch surfaces at build time.
