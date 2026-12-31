@@ -90,7 +90,17 @@ let
     else
       variant "onnx" "voxtype-onnx-unwrapped";
 
-  defaultModel = if cfg.engine == "parakeet" then "parakeet-tdt-0.6b-v3" else null;
+  # Voxtype 2.0 removed ONNX Runtime and runs Parakeet on native GGUF
+  # checkpoints, refusing the 1.x ONNX model names at runtime. The GGUF
+  # checkpoints only exist from 2.0 on, so name the model for the version the
+  # `voxtype` input pins.
+  parakeetModel =
+    if lib.versionAtLeast upstream.voxtype-unwrapped.version "2.0" then
+      "parakeet-tdt-0.6b-v3-Q8_0.gguf"
+    else
+      "parakeet-tdt-0.6b-v3";
+
+  defaultModel = if cfg.engine == "parakeet" then parakeetModel else null;
 
   settings =
     recursiveUpdate
@@ -155,12 +165,14 @@ in
     model = mkOption {
       type = nullOr str;
       default = defaultModel;
-      defaultText = literalExpression ''
-        if config.programs.voxtype.engine == "parakeet" then "parakeet-tdt-0.6b-v3" else null
-      '';
+      defaultText = "parakeet-tdt-0.6b-v3-Q8_0.gguf on Voxtype 2.0+, parakeet-tdt-0.6b-v3 before";
       description = ''
         Model to download and select for the active engine.
         Set to null to let Voxtype use its built-in default.
+
+        For `parakeet` this is `parakeet-tdt-0.6b-v3-Q8_0.gguf` when the pinned
+        Voxtype is 2.0 or later and `parakeet-tdt-0.6b-v3` before that, because
+        2.0 rejects the 1.x ONNX model names.
       '';
     };
 

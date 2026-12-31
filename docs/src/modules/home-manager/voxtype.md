@@ -29,6 +29,9 @@ The `voxtype` flake input follows the main `nixpkgs`, so all variants use the ho
 System `onnxruntime` no longer propagates `oniguruma` or `sqlite`, so the module adds both to the unwrapped variant and OSD frontend.
 The config is written with `pkgs.writers.writeTOML` to `~/.config/voxtype/config.toml`.
 
+For `parakeet`, the default model follows the pinned upstream version: `parakeet-tdt-0.6b-v3-Q8_0.gguf` on Voxtype 2.0 and later, `parakeet-tdt-0.6b-v3` before.
+Voxtype 2.0 removed ONNX Runtime and runs every engine on native GGUF weights, so it rejects the 1.x ONNX model names at runtime.
+
 ### Options
 
 {{#include ../../../generated/programs-voxtype-options.md}}
